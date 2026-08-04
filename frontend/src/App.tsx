@@ -21,12 +21,13 @@ function App() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ url }),
+        signal: AbortSignal.timeout(60_000),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
-      if (!response.ok) {
-        throw new Error(data.error || data.errors?.[0]?.msg || 'Failed to scan URL');
+      if (!response.ok || !data) {
+        throw new Error(data?.error || `Failed to scan URL (HTTP ${response.status})`);
       }
 
       if (data.success) {
@@ -35,7 +36,11 @@ function App() {
         throw new Error(data.error || 'Failed to scan URL');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      if (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+        setError('The scan timed out. The target site may be slow — please try again.');
+      } else {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+      }
     } finally {
       setLoading(false);
     }

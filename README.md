@@ -255,22 +255,31 @@ SEO Readiness Checker/
 ### 4. Content Structure
 - H1 tag presence and uniqueness
 - Heading hierarchy (H1-H6)
+- Content length (visible word count, scripts/styles excluded)
+- Internal vs external link analysis
 
-### 5. Technical SEO
+### 5. Crawlability
+- robots.txt presence (and detection of site-wide `Disallow: /`)
+- XML sitemap (declared in robots.txt or at /sitemap.xml)
+
+### 6. Technical SEO
 - HTTPS implementation
-- Structured data (JSON-LD schema)
+- Mixed content detection (http:// resources on HTTPS pages)
+- Favicon (declared in HTML or at /favicon.ico)
+- Structured data (JSON-LD schema, with JSON validity check and @type extraction)
 - Image alt attributes
 
-### 6. Performance
+### 7. Performance
 - Page load time
 - Page size (KB)
 
 ## Scoring System
 
-The SEO score is calculated based on all checks:
+The SEO score is calculated across **all** checks:
 - **Pass**: 1 point
 - **Warning**: 0.5 points
 - **Fail**: 0 points
+- **Info** (not applicable, e.g. mixed content on an http page): excluded from scoring
 
 Score ranges:
 - **80-100**: Excellent SEO readiness (Green)

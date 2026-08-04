@@ -1,20 +1,22 @@
-import { SeoReport, SeoCheck } from '../types/seo';
+import { SeoReport, SeoCheck, CheckStatus } from '../types/seo';
 
 interface ReportViewProps {
   report: SeoReport;
 }
 
-const StatusBadge = ({ status }: { status: 'pass' | 'warning' | 'fail' }) => {
+const StatusBadge = ({ status }: { status: CheckStatus }) => {
   const styles = {
     pass: 'bg-green-100 text-green-800 border-green-200',
     warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     fail: 'bg-red-100 text-red-800 border-red-200',
+    info: 'bg-gray-100 text-gray-600 border-gray-200',
   };
 
   const icons = {
     pass: '✓',
     warning: '⚠',
     fail: '✗',
+    info: 'ℹ',
   };
 
   return (
@@ -134,11 +136,21 @@ const ReportView = ({ report }: ReportViewProps) => {
       <Section title="Content Structure">
         <CheckItem check={report.headings.h1} label="H1 Heading" />
         <CheckItem check={report.headings.structure} label="Heading Hierarchy" />
+        <CheckItem check={report.content.wordCount} label="Content Length" />
+        <CheckItem check={report.content.links} label="Internal Linking" />
+      </Section>
+
+      {/* Crawlability */}
+      <Section title="Crawlability">
+        <CheckItem check={report.robotsTxt} label="robots.txt" />
+        <CheckItem check={report.sitemap} label="XML Sitemap" />
       </Section>
 
       {/* Technical SEO */}
       <Section title="Technical SEO">
         <CheckItem check={report.https} label="HTTPS Security" />
+        <CheckItem check={report.mixedContent} label="Mixed Content" />
+        <CheckItem check={report.favicon} label="Favicon" />
         <CheckItem check={report.structuredData} label="Structured Data (Schema)" />
         <div className="border-b border-gray-100 py-3">
           <div className="flex items-start justify-between gap-4">

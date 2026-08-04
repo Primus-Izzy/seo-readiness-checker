@@ -4,8 +4,10 @@ export interface MetaTag {
   content: string;
 }
 
+export type CheckStatus = 'pass' | 'warning' | 'fail' | 'info';
+
 export interface SeoCheck {
-  status: 'pass' | 'warning' | 'fail';
+  status: CheckStatus;
   message: string;
   value?: string | number;
 }
@@ -44,9 +46,19 @@ export interface SeoReport {
     h1: SeoCheck;
     structure: SeoCheck;
   };
+  content: {
+    wordCount: SeoCheck;
+    links: SeoCheck;
+    internalLinks: number;
+    externalLinks: number;
+  };
 
   // Technical
   https: SeoCheck;
+  mixedContent: SeoCheck;
+  favicon: SeoCheck;
+  robotsTxt: SeoCheck;
+  sitemap: SeoCheck;
   performance: {
     loadTime: SeoCheck;
     pageSize: SeoCheck;

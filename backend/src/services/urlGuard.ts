@@ -163,12 +163,93 @@ export async function safeFetchPage(input: string): Promise<FetchResult> {
       }
     }
 
-    const html = Buffer.concat(chunks).toString('utf8');
+    const html = decodeBody(Buffer.concat(chunks), contentType);
     return {
       html,
       finalUrl: url.href,
       loadTime: Date.now() - startTime,
       size,
     };
+  }
+}
+
+/** Decode a response body using the charset from its Content-Type, falling back to UTF-8. */
+function decodeBody(buffer: Buffer, contentType: string): string {
+  const match = contentType.match(/charset=["']?([\w-]+)/i);
+  if (match) {
+    try {
+      return new TextDecoder(match[1].toLowerCase()).decode(buffer);
+    } catch {
+      // unknown label — fall through to UTF-8
+    }
+  }
+  return buffer.toString('utf8');
+}
+
+export interface ProbeResult {
+  ok: boolean;
+  status?: number;
+  contentType?: string;
+  text?: string;
+}
+
+const PROBE_TIMEOUT_MS = 6_000;
+const PROBE_MAX_BYTES = 200 * 1024; // enough for any sane robots.txt / sitemap head
+
+/**
+ * SSRF-safe lightweight GET for auxiliary resources (robots.txt, sitemap.xml,
+ * favicon.ico). Never throws — network errors report as { ok: false }.
+ */
+export async function safeProbe(target: string): Promise<ProbeResult> {
+  try {
+    let url = normalizeUrl(target);
+
+    for (let redirects = 0; redirects <= 3; redirects++) {
+      await assertPublicHost(url);
+
+      const response = await fetch(url, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SEOReadinessChecker/1.0)' },
+      });
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        await response.body?.cancel();
+        if (!location) return { ok: false, status: response.status };
+        url = normalizeUrl(new URL(location, url).href);
+        continue;
+      }
+
+      if (!response.ok) {
+        await response.body?.cancel();
+        return { ok: false, status: response.status };
+      }
+
+      const reader = response.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      if (reader) {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > PROBE_MAX_BYTES) {
+            await reader.cancel();
+            break; // truncate — we only need the head of the file
+          }
+          chunks.push(value);
+        }
+      }
+      return {
+        ok: true,
+        status: response.status,
+        contentType: response.headers.get('content-type') || '',
+        text: Buffer.concat(chunks).toString('utf8'),
+      };
+    }
+    return { ok: false };
+  } catch {
+    return { ok: false };
   }
 }
