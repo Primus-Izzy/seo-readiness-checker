@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Score History, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:16px;font-weight:700;color:var(--ink);}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.main{max-width:1200px;margin:0 auto;padding:24px 32px;display:grid;grid-template-columns:1fr 300px;gap:24px;}
+.surface-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.card-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;}
+
+/* DOMAIN HEADER */
+.domain-header{background:linear-gradient(135deg,#064E3B,var(--primary));border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+.dh-left h2{font-size:22px;font-weight:800;margin-bottom:4px;}
+.dh-left p{font-size:12px;opacity:.8;}
+.dh-score-ring{width:80px;height:80px;border-radius:50%;background:conic-gradient(#4ADE80 0% 78%,rgba(255,255,255,.2) 78% 100%);display:flex;align-items:center;justify-content:center;}
+.dh-score-inner{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#064E3B,#15803d);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.dh-score-num{font-size:22px;font-weight:800;}
+.dh-score-lbl{font-size:9px;opacity:.7;}
+.dh-kpis{display:flex;gap:20px;flex-wrap:wrap;}
+.dh-kpi{text-align:center;}
+.dh-kpi-num{font-size:20px;font-weight:700;}
+.dh-kpi-lbl{font-size:10px;opacity:.7;margin-top:2px;}
+
+/* CHART AREA */
+.chart-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.chart-container{position:relative;height:200px;margin-top:10px;}
+.chart-grid{display:flex;flex-direction:column;gap:0;height:100%;position:relative;}
+.chart-line{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:0;padding:0 10px;}
+.chart-point-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;}
+.chart-bar{width:16px;border-radius:3px 3px 0 0;cursor:pointer;transition:opacity .15s;}
+.chart-bar:hover{opacity:.8;}
+.chart-bar.below-target{background:var(--warning);}
+.chart-bar.above-target{background:var(--primary);}
+.chart-bar.current{background:var(--accent);}
+.chart-label{font-size:9px;color:var(--ink3);margin-top:4px;text-align:center;}
+.chart-score{font-size:9px;font-weight:700;margin-bottom:2px;}
+.target-line{position:absolute;left:0;right:0;height:1px;background:rgba(202,138,4,.5);border-top:1px dashed var(--warning);}
+.target-label{position:absolute;right:0;font-size:10px;color:var(--warning);font-weight:600;}
+
+/* EVENT ANNOTATIONS */
+.events-section{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.event-items{display:flex;flex-direction:column;gap:10px;}
+.event-item{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);transition:border-color .2s;}
+.event-item:hover{border-color:var(--primary);}
+.event-item.positive{border-left:3px solid var(--success);}
+.event-item.negative{border-left:3px solid var(--danger);}
+.event-date{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap;width:80px;flex-shrink:0;}
+.event-icon{font-size:16px;flex-shrink:0;}
+.event-desc{font-size:12px;color:var(--ink2);flex:1;}
+.event-impact{font-size:11px;font-weight:700;flex-shrink:0;}
+.impact-pos{color:var(--success);}
+.impact-neg{color:var(--danger);}
+
+/* COMPONENT HISTORY */
+.component-chart{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.comp-rows{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+.comp-row{display:flex;align-items:center;gap:10px;}
+.comp-name{font-size:11px;font-weight:600;color:var(--ink3);width:100px;flex-shrink:0;}
+.comp-bars{flex:1;display:flex;gap:3px;align-items:flex-end;height:30px;}
+.comp-bar{flex:1;border-radius:1px 1px 0 0;}
+.comp-latest{font-size:12px;font-weight:700;width:36px;text-align:right;}
+
+/* GOAL */
+.goal-card{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+.goal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.goal-title{font-size:13px;font-weight:700;color:var(--primary);}
+.goal-target{font-size:11px;color:var(--ink3);}
+.goal-progress{height:12px;background:#bbf7d0;border-radius:6px;overflow:hidden;margin-bottom:8px;}
+.goal-fill{height:100%;background:var(--primary);border-radius:6px;}
+.goal-stats{display:flex;justify-content:space-between;font-size:12px;}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:16px;}
+.side-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;}
+.side-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link">Batch Scan</span>
+    <span class="nav-link active">Score History</span>
+    <span class="nav-link">Analytics</span>
+  </div>
+  <button class="nav-btn">Scan Now</button>
+</nav>
+
+<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="page-title">Score History</span>
+    <span style="font-size:12px;color:var(--ink3);">example.com · 12 scans · Last 90 days</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <select style="background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;color:var(--ink);outline:none;">
+      <option>example.com</option>
+      <option>paystack.com</option>
+      <option>learnnigeria.com</option>
+    </select>
+    <button class="btn btn-outline btn-sm">Export Chart</button>
+    <button class="btn btn-primary btn-sm">Share Progress</button>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+    <!-- DOMAIN HEADER -->
+    <div class="domain-header">
+      <div class="dh-left">
+        <h2>example.com</h2>
+        <p>Technology blog &middot; Nigerian tech news &middot; Last scanned May 21, 2026</p>
+      </div>
+      <div class="dh-kpis">
+        <div class="dh-kpi"><div class="dh-kpi-num">+24</div><div class="dh-kpi-lbl">Score change (90d)</div></div>
+        <div class="dh-kpi"><div class="dh-kpi-num">78</div><div class="dh-kpi-lbl">Current score</div></div>
+        <div class="dh-kpi"><div class="dh-kpi-num">85</div><div class="dh-kpi-lbl">Target score</div></div>
+      </div>
+      <div class="dh-score-ring">
+        <div class="dh-score-inner">
+          <div class="dh-score-num">78</div>
+          <div class="dh-score-lbl">/ 100</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCORE HISTORY CHART -->
+    <div class="chart-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="card-title" style="margin-bottom:0;">Score History (12 scans, last 90 days)</div>
+        <div style="display:flex;gap:6px;font-size:11px;color:var(--ink3);">
+          <span style="display:flex;align-items:center;gap:3px;"><span style="width:10px;height:3px;background:var(--warning);display:inline-block;border-radius:2px;"></span> Below target</span>
+          <span style="display:flex;align-items:center;gap:3px;"><span style="width:10px;height:3px;background:var(--primary);display:inline-block;border-radius:2px;"></span> Above target</span>
+        </div>
+      </div>
+      <div class="chart-container">
+        <div style="position:absolute;top:0;left:0;right:0;font-size:9px;color:var(--warning);display:flex;align-items:center;gap:4px;">
+          <span style="flex:1;height:1px;background:rgba(202,138,4,.4);"></span>Target: 85
+        </div>
+        <div class="chart-line">
+          <div class="chart-point-wrap"><div class="chart-bar below-target" style="height:54%;"></div><div class="chart-label">Mar 1</div><div class="chart-score">54</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar below-target" style="height:56%;"></div><div class="chart-label">Mar 8</div><div class="chart-score">56</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar below-target" style="height:58%;"></div><div class="chart-label">Mar 15</div><div class="chart-score">58</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar below-target" style="height:65%;"></div><div class="chart-label">Mar 22</div><div class="chart-score">65</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar below-target" style="height:64%;"></div><div class="chart-label">Apr 1</div><div class="chart-score">64</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:74%;"></div><div class="chart-label">Apr 8</div><div class="chart-score" style="color:var(--primary);">74</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:74%;"></div><div class="chart-label">Apr 15</div><div class="chart-score" style="color:var(--primary);">74</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:75%;"></div><div class="chart-label">Apr 22</div><div class="chart-score" style="color:var(--primary);">75</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:76%;"></div><div class="chart-label">May 1</div><div class="chart-score" style="color:var(--primary);">76</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:76%;"></div><div class="chart-label">May 8</div><div class="chart-score" style="color:var(--primary);">76</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar above-target" style="height:77%;"></div><div class="chart-label">May 15</div><div class="chart-score" style="color:var(--primary);">77</div></div>
+          <div class="chart-point-wrap"><div class="chart-bar current" style="height:78%;"></div><div class="chart-label">May 21</div><div class="chart-score" style="color:var(--accent);">78</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KEY EVENTS -->
+    <div class="events-section">
+      <div class="card-title">What Changed Your Score</div>
+      <div class="event-items">
+        <div class="event-item positive">
+          <span class="event-date">Apr 7</span>
+          <span class="event-icon">⬆️</span>
+          <span class="event-desc">Added JSON-LD schema markup to all article pages (Organization + Article schema)</span>
+          <span class="event-impact impact-pos">+10</span>
+        </div>
+        <div class="event-item positive">
+          <span class="event-date">Mar 22</span>
+          <span class="event-icon">⬆️</span>
+          <span class="event-desc">Fixed H1 tags on 12 category pages, all now have unique, keyword-rich H1 headings</span>
+          <span class="event-impact impact-pos">+7</span>
+        </div>
+        <div class="event-item positive">
+          <span class="event-date">Mar 10</span>
+          <span class="event-icon">⬆️</span>
+          <span class="event-desc">Added meta descriptions to 47 blog posts that were missing them</span>
+          <span class="event-impact impact-pos">+4</span>
+        </div>
+        <div class="event-item negative">
+          <span class="event-date">Apr 15</span>
+          <span class="event-icon">⬇️</span>
+          <span class="event-desc">Core Web Vitals regression, LCP increased from 1.8s to 3.2s after new banner image added (unoptimized)</span>
+          <span class="event-impact impact-neg">-1</span>
+        </div>
+        <div class="event-item positive">
+          <span class="event-date">May 1</span>
+          <span class="event-icon">⬆️</span>
+          <span class="event-desc">Submitted updated XML sitemap to Google Search Console, 284 URLs indexed within 48h</span>
+          <span class="event-impact impact-pos">+1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPONENT HISTORY -->
+    <div class="component-chart">
+      <div class="card-title">Score Components Over Time</div>
+      <div class="comp-rows">
+        <div class="comp-row">
+          <span class="comp-name">Technical SEO</span>
+          <div class="comp-bars">
+            <div class="comp-bar" style="height:60%;background:rgba(202,138,4,.3);"></div>
+            <div class="comp-bar" style="height:62%;background:rgba(202,138,4,.4);"></div>
+            <div class="comp-bar" style="height:68%;background:rgba(202,138,4,.5);"></div>
+            <div class="comp-bar" style="height:80%;background:rgba(202,138,4,.7);"></div>
+            <div class="comp-bar" style="height:82%;background:rgba(202,138,4,.8);"></div>
+            <div class="comp-bar" style="height:85%;background:var(--primary);"></div>
+          </div>
+          <span class="comp-latest" style="color:var(--primary);">85</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-name">Content Quality</span>
+          <div class="comp-bars">
+            <div class="comp-bar" style="height:70%;background:rgba(22,163,74,.3);"></div>
+            <div class="comp-bar" style="height:72%;background:rgba(22,163,74,.4);"></div>
+            <div class="comp-bar" style="height:74%;background:rgba(22,163,74,.5);"></div>
+            <div class="comp-bar" style="height:74%;background:rgba(22,163,74,.6);"></div>
+            <div class="comp-bar" style="height:74%;background:rgba(22,163,74,.7);"></div>
+            <div class="comp-bar" style="height:76%;background:var(--primary);"></div>
+          </div>
+          <span class="comp-latest" style="color:var(--primary);">76</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-name">Performance</span>
+          <div class="comp-bars">
+            <div class="comp-bar" style="height:50%;background:rgba(8,145,178,.3);"></div>
+            <div class="comp-bar" style="height:55%;background:rgba(8,145,178,.4);"></div>
+            <div class="comp-bar" style="height:58%;background:rgba(8,145,178,.5);"></div>
+            <div class="comp-bar" style="height:60%;background:rgba(8,145,178,.6);"></div>
+            <div class="comp-bar" style="height:55%;background:rgba(8,145,178,.5);"></div>
+            <div class="comp-bar" style="height:62%;background:var(--accent);"></div>
+          </div>
+          <span class="comp-latest" style="color:var(--accent);">62</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-name">Social / Schema</span>
+          <div class="comp-bars">
+            <div class="comp-bar" style="height:20%;background:rgba(220,38,38,.3);"></div>
+            <div class="comp-bar" style="height:20%;background:rgba(220,38,38,.3);"></div>
+            <div class="comp-bar" style="height:20%;background:rgba(220,38,38,.3);"></div>
+            <div class="comp-bar" style="height:90%;background:rgba(22,163,74,.7);"></div>
+            <div class="comp-bar" style="height:90%;background:rgba(22,163,74,.7);"></div>
+            <div class="comp-bar" style="height:92%;background:var(--primary);"></div>
+          </div>
+          <span class="comp-latest" style="color:var(--primary);">92</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GOAL TRACKER -->
+    <div class="goal-card">
+      <div class="goal-header">
+        <div class="goal-title">Score Goal: 85 by August 2026</div>
+        <div class="goal-target">Current: 78 · Need: +7 more</div>
+      </div>
+      <div class="goal-progress"><div class="goal-fill" style="width:78%;"></div></div>
+      <div class="goal-stats">
+        <span style="font-size:12px;color:var(--ink2);">Started at 54 · Mar 1, 2026</span>
+        <span style="font-size:12px;font-weight:700;color:var(--primary);">78% of the way to goal</span>
+        <span style="font-size:12px;color:var(--success);">On track ✓</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="side-card">
+      <div class="side-title">Next Steps to Reach 85</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink2);">
+        <div style="background:var(--surface2);border-radius:6px;padding:8px 10px;">Fix LCP (3.2s → under 2.5s) · +3 points</div>
+        <div style="background:var(--surface2);border-radius:6px;padding:8px 10px;">Add BreadcrumbList schema · +2 points</div>
+        <div style="background:var(--surface2);border-radius:6px;padding:8px 10px;">Internal linking improvement · +2 points</div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;margin-top:10px;">View Full Fix Plan</button>
+    </div>
+
+    <div class="side-card">
+      <div class="side-title">All Tracked Domains (3)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:rgba(22,163,74,.06);border:1px solid rgba(22,163,74,.15);border-radius:6px;">
+          <span style="font-size:12px;font-weight:600;">example.com</span>
+          <span style="font-size:12px;font-weight:700;color:var(--primary);">78 →</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;">
+          <span style="font-size:12px;color:var(--ink3);">paystack.com</span>
+          <span style="font-size:12px;font-weight:700;color:var(--warning);">64</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;">
+          <span style="font-size:12px;color:var(--ink3);">learnnigeria.com</span>
+          <span style="font-size:12px;font-weight:700;color:var(--warning);">71</span>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:8px;font-size:11px;">Add Domain</button>
+    </div>
+
+    <div class="side-card" style="background:var(--surface2);">
+      <div class="side-title">Export for Client</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:8px;">Export score progress chart as image for client presentations, shows your SEO work impact visually.</div>
+      <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">Export Chart as PNG</button>
+    </div>
+  </div>
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, Score History, example.com · 12 scans · +24 improvement</footer>
+</body>
+</html>

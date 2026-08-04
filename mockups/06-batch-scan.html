@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Batch Scan, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:16px;font-weight:700;color:var(--ink);}
+.badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;}
+.badge-info{background:#e0f2fe;border:1px solid #bae6fd;color:var(--accent);}
+.badge-success{background:var(--surface2);border:1px solid var(--border);color:var(--success);}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-outline:hover{border-color:var(--primary);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.main{max-width:1300px;margin:0 auto;padding:24px 32px;display:grid;grid-template-columns:1fr 320px;gap:24px;}
+.surface-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.card-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;}
+
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:36px;text-align:center;cursor:pointer;transition:all .2s;background:#f0fdf4;}
+.upload-zone:hover{border-color:var(--primary);}
+.upload-zone.uploaded{border-color:var(--success);background:#f0fdf4;}
+.upload-icon{font-size:40px;margin-bottom:10px;}
+.upload-zone h3{font-size:15px;font-weight:700;margin-bottom:5px;}
+.upload-zone p{font-size:12px;color:var(--ink3);}
+
+/* PROGRESS */
+.progress-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.progress-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.progress-count{font-size:26px;font-weight:800;color:var(--primary);}
+.prog-track{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden;margin-bottom:8px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:6px;transition:width .5s;}
+.prog-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);}
+.prog-stat{display:flex;align-items:center;gap:4px;}
+.prog-dot{width:6px;height:6px;border-radius:50%;}
+
+/* RESULTS GRID */
+.results-grid{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.rg-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:10px 13px;font-size:10px;font-weight:700;color:var(--ink3);background:var(--surface2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;}
+th:hover{color:var(--primary);}
+td{padding:10px 13px;border-bottom:1px solid var(--border);color:var(--ink2);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f0fdf4;}
+.url-cell{font-weight:600;color:var(--ink);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.score-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.score-good{background:rgba(22,163,74,.12);color:var(--success);border:1px solid rgba(22,163,74,.2);}
+.score-warn{background:rgba(202,138,4,.1);color:var(--warning);border:1px solid rgba(202,138,4,.2);}
+.score-bad{background:rgba(220,38,38,.1);color:var(--danger);border:1px solid rgba(220,38,38,.2);}
+.load-time{font-size:11px;}
+.lt-fast{color:var(--success);}
+.lt-med{color:var(--warning);}
+.lt-slow{color:var(--danger);}
+.issue-pill{font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);}
+
+/* BULK INSIGHTS */
+.insights-card{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.ins-title{font-size:14px;font-weight:700;color:var(--primary);margin-bottom:12px;}
+.insight-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;font-size:13px;color:var(--ink2);}
+.insight-icon{font-size:16px;flex-shrink:0;}
+.insight-bold{font-weight:700;color:var(--ink);}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:16px;}
+.side-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;}
+.side-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;}
+.dist-bar-item{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.dist-label{font-size:11px;color:var(--ink3);width:80px;}
+.dist-track{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.dist-fill{height:100%;border-radius:3px;}
+.dist-count{font-size:11px;font-weight:700;width:28px;text-align:right;}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link active">Batch Scan</span>
+    <span class="nav-link">Score History</span>
+    <span class="nav-link">Analytics</span>
+  </div>
+  <button class="nav-btn">Upgrade to Pro</button>
+</nav>
+
+<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="page-title">Bulk URL Scanner</span>
+    <span class="badge badge-info">Pro Feature</span>
+    <span class="badge badge-success">47/500 Scanned</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-outline btn-sm">Pause Scan</button>
+    <button class="btn btn-primary btn-sm">Export Results CSV</button>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+
+    <!-- UPLOAD ZONE -->
+    <div class="surface-card">
+      <div class="card-title">Upload URLs (up to 500)</div>
+      <div class="upload-zone uploaded">
+        <div class="upload-icon">✅</div>
+        <h3 style="color:var(--success);">client-sites-batch-3.csv, Loaded</h3>
+        <p>500 URLs ready &middot; Agency monthly audit &middot; Uploaded May 21, 2026 at 09:00</p>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-outline btn-sm">Replace File</button>
+        <button class="btn btn-primary btn-sm">Start New Scan</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-card">
+      <div class="progress-header">
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:2px;">Scan in Progress</div>
+          <div style="font-size:12px;color:var(--ink3);">Running 17-point check on each URL &middot; ~12 seconds per site</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="progress-count">47 <span style="font-size:14px;color:var(--ink3);font-weight:400;">/ 500</span></div>
+          <div style="font-size:11px;color:var(--ink3);">ETA: ~74 minutes remaining</div>
+        </div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:9.4%;"></div></div>
+      <div class="prog-labels">
+        <div class="prog-stat"><div class="prog-dot" style="background:var(--success);"></div>41 scanned OK</div>
+        <div class="prog-stat"><div class="prog-dot" style="background:var(--warning);"></div>4 timeouts (retrying)</div>
+        <div class="prog-stat"><div class="prog-dot" style="background:var(--danger);"></div>2 errors</div>
+        <span>9.4% complete</span>
+      </div>
+    </div>
+
+    <!-- RESULTS GRID -->
+    <div class="results-grid">
+      <div class="rg-header">
+        <span style="font-size:14px;font-weight:700;color:var(--ink);">Results (47 scanned)</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select style="background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;color:var(--ink);outline:none;">
+            <option>Show all scores</option>
+            <option>Below 70 only</option>
+            <option>Above 80 only</option>
+          </select>
+          <input type="text" placeholder="Filter URL…" style="background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;color:var(--ink);outline:none;width:150px;"/>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>URL ↓</th><th>Score</th><th>Top Issue</th><th>Load Time</th><th>Social Tags</th><th>Schema</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="url-cell">example.com</td>
+            <td><span class="score-badge score-good">89</span></td>
+            <td><span class="issue-pill">No sitemap</span></td>
+            <td class="load-time lt-fast">1.2s</td>
+            <td style="color:var(--success);">✓</td>
+            <td style="color:var(--success);">✓</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+          <tr>
+            <td class="url-cell">paystack.com</td>
+            <td><span class="score-badge score-warn">64</span></td>
+            <td><span class="issue-pill">No blog</span></td>
+            <td class="load-time lt-fast">1.8s</td>
+            <td style="color:var(--success);">✓</td>
+            <td style="color:var(--danger);">✗</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+          <tr>
+            <td class="url-cell">learnnigeria.com</td>
+            <td><span class="score-badge score-warn">71</span></td>
+            <td><span class="issue-pill">Missing H1 on 5 pages</span></td>
+            <td class="load-time lt-med">2.4s</td>
+            <td style="color:var(--warning);">Partial</td>
+            <td style="color:var(--danger);">✗</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+          <tr>
+            <td class="url-cell">konga.com</td>
+            <td><span class="score-badge score-good">82</span></td>
+            <td><span class="issue-pill">Slow LCP</span></td>
+            <td class="load-time lt-med">3.1s</td>
+            <td style="color:var(--success);">✓</td>
+            <td style="color:var(--success);">✓</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+          <tr>
+            <td class="url-cell">moniepoint.com</td>
+            <td><span class="score-badge score-bad">51</span></td>
+            <td><span class="issue-pill">No meta desc on 12 pages</span></td>
+            <td class="load-time lt-slow">5.8s</td>
+            <td style="color:var(--danger);">✗</td>
+            <td style="color:var(--danger);">✗</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+          <tr>
+            <td class="url-cell">cowrywise.com</td>
+            <td><span class="score-badge score-warn">74</span></td>
+            <td><span class="issue-pill">Missing schema</span></td>
+            <td class="load-time lt-fast">1.4s</td>
+            <td style="color:var(--success);">✓</td>
+            <td style="color:var(--danger);">✗</td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">Details</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--ink3);">Showing 6 of 47 results · Scan still running</div>
+    </div>
+
+    <!-- BULK INSIGHTS -->
+    <div class="insights-card">
+      <div class="ins-title">Bulk Insights (from 47 scanned)</div>
+      <div class="insight-item"><div class="insight-icon">📊</div><span>Average score: <span class="insight-bold">68/100</span>, below 75 agency benchmark</span></div>
+      <div class="insight-item"><div class="insight-icon">⚠️</div><span>Most common issue: <span class="insight-bold">Missing schema markup (67% of sites)</span>, fixable in 30 minutes per site</span></div>
+      <div class="insight-item"><div class="insight-icon">🏆</div><span>Best performer so far: <span class="insight-bold">example.com (89)</span>, only 1 critical issue</span></div>
+      <div class="insight-item"><div class="insight-icon">🐌</div><span><span class="insight-bold">8 sites</span> have Core Web Vitals issues, LCP above 2.5s</span></div>
+      <div class="insight-item"><div class="insight-icon">📱</div><span><span class="insight-bold">2 sites</span> are not mobile-friendly, critical ranking factor</span></div>
+    </div>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div class="side-card">
+      <div class="side-title">Score Distribution (47 scanned)</div>
+      <div class="dist-bar-item">
+        <span class="dist-label" style="color:var(--success);">80–100</span>
+        <div class="dist-track"><div class="dist-fill" style="width:51%;background:var(--success);"></div></div>
+        <span class="dist-count" style="color:var(--success);">24</span>
+      </div>
+      <div class="dist-bar-item">
+        <span class="dist-label" style="color:var(--warning);">60–79</span>
+        <div class="dist-track"><div class="dist-fill" style="width:40%;background:var(--warning);"></div></div>
+        <span class="dist-count" style="color:var(--warning);">19</span>
+      </div>
+      <div class="dist-bar-item">
+        <span class="dist-label" style="color:var(--danger);">0–59</span>
+        <div class="dist-track"><div class="dist-fill" style="width:8%;background:var(--danger);"></div></div>
+        <span class="dist-count" style="color:var(--danger);">4</span>
+      </div>
+    </div>
+
+    <div class="side-card">
+      <div class="side-title">Use Case</div>
+      <div style="font-size:12px;color:var(--ink2);line-height:1.6;">This tool is used by agencies to scan all client sites monthly, identify which clients need urgent SEO work, and prioritise outreach to prospects with low scores.</div>
+    </div>
+
+    <div class="side-card">
+      <div class="side-title">Plan Limits</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--ink3);">Batch size</span><span style="font-weight:700;">500 URLs</span></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--ink3);">Scans/month</span><span style="font-weight:700;">5 batches</span></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--ink3);">Used this month</span><span style="font-weight:700;color:var(--primary);">3 / 5</span></div>
+      </div>
+    </div>
+
+    <div class="side-card" style="background:var(--surface2);">
+      <div class="side-title">Export Options</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">Export All Results CSV</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;">Export Below-70 Only</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;">Export Summary PDF</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, Batch Scan, 500 URLs &middot; 47 scanned &middot; ~74 min remaining</footer>
+</body>
+</html>

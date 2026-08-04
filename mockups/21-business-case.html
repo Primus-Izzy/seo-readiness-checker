@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Business Case — SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{--p:#16A34A;--pd:#15803D;--acc:#0891B2;--bg:#F0FDF4;--surf:#FFFFFF;--surf2:#DCFCE7;
+--ink:#0F172A;--ink2:#475569;--ink3:#94A3B8;--line:#E2E8F0;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;}
+a{text-decoration:none;color:inherit;}
+h1,h2,h3,h4{line-height:1.14;font-weight:800;letter-spacing:-0.02em;}
+.mono{font-variant-numeric:tabular-nums;}
+.container{max-width:1120px;margin:0 auto;padding:0 40px;}
+.nav{background:var(--surf);border-bottom:1px solid var(--line);padding:0 40px;display:flex;align-items:center;position:sticky;top:0;z-index:100;}
+.nav-logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;color:var(--p);margin-right:36px;padding:16px 0;letter-spacing:-0.03em;}
+.dot{width:11px;height:11px;border-radius:3px;background:var(--p);box-shadow:0 0 0 3px #16A34A22;}
+.nav-links{display:flex;gap:4px;flex:1;}
+.nav-link{padding:18px 12px;font-size:13.5px;font-weight:500;color:var(--ink2);border-bottom:3px solid transparent;}
+.nav-link:hover,.nav-link.active{color:var(--p);border-bottom-color:var(--p);}
+.nav-cta{background:var(--p);color:#fff;border-radius:9px;padding:9px 18px;font-size:13.5px;font-weight:600;margin-left:auto;}
+.hero{background:linear-gradient(140deg,#15803D 0%,#16A34A 60%,#0891B2 150%);padding:78px 0 64px;color:#fff;}
+.eyebrow{display:inline-block;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);padding:5px 15px;border-radius:100px;font-size:0.7rem;letter-spacing:1.6px;text-transform:uppercase;font-weight:600;margin-bottom:18px;color:#fff;}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3rem);max-width:20ch;color:#fff;}
+.hero p{margin-top:14px;max-width:62ch;color:rgba(255,255,255,0.92);font-size:1.04rem;font-weight:300;}
+.method{margin-top:22px;background:rgba(0,0,0,0.16);border-left:3px solid #0891B2;border-radius:10px;padding:14px 18px;max-width:76ch;font-size:0.86rem;color:rgba(255,255,255,0.95);font-weight:300;}
+.method strong{color:#fff;font-weight:600;}
+section{padding:54px 0;}
+section.alt{background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.tag{font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--p);margin-bottom:10px;}
+.s-title{font-size:clamp(1.55rem,2.9vw,2.1rem);max-width:26ch;}
+.s-sub{color:var(--ink2);margin-top:10px;max-width:66ch;font-weight:300;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:32px;}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:22px;}
+.stat .n{font-size:1.7rem;color:var(--p);font-weight:800;}
+.stat .l{font-size:0.8rem;color:var(--ink2);margin-top:7px;font-weight:300;}
+.stat .src{font-size:0.64rem;color:var(--ink3);margin-top:7px;font-weight:600;}
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px;}
+.tier{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:24px;position:relative;}
+.tier.feat{border-color:var(--p);box-shadow:0 8px 30px #16A34A1f;}
+.ribbon{position:absolute;top:-11px;left:24px;background:var(--p);color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:100px;}
+.t-name{font-size:0.95rem;font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:1px;}
+.t-price{font-size:1.7rem;font-weight:800;color:var(--p);margin:8px 0 4px;}
+.t-note{font-size:0.86rem;color:var(--ink2);font-weight:300;}
+.econ{margin-top:28px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:8px 26px;}
+.econ li{list-style:none;padding:15px 0;border-bottom:1px solid var(--line);font-size:0.92rem;color:var(--ink2);font-weight:300;}
+.econ li:last-child{border-bottom:none;}
+.econ strong{color:var(--ink);font-weight:600;}
+.funnel{display:grid;gap:13px;margin-top:30px;}
+.ftier{border:1px solid var(--line);border-radius:16px;background:var(--surf);padding:22px 24px;border-left:4px solid var(--p);}
+.ftier .fbadge{font-size:10px;letter-spacing:1.4px;color:#fff;background:var(--p);padding:3px 10px;border-radius:100px;font-weight:600;}
+.ftier h3{font-size:1.2rem;margin:9px 0 4px;}
+.ftier .fv{font-size:1.1rem;color:var(--pd);font-weight:700;}
+.ftier p{color:var(--ink2);font-size:0.88rem;margin-top:7px;max-width:74ch;font-weight:300;}
+.f-sam{margin-left:5%;} .f-som{margin-left:10%;}
+.callout{margin-top:26px;border-radius:16px;padding:24px;border:1px solid;}
+.callout.note{background:#16A34A0d;border-color:#16A34A40;} .callout.note h4{color:var(--pd);} .callout.note p{color:var(--ink2);font-size:0.92rem;margin-top:6px;font-weight:300;}
+.callout.win{background:#0891B212;border-color:#0891B255;} .callout.win h4{color:var(--pd);} .callout.win p{color:var(--ink2);font-size:0.92rem;margin-top:6px;font-weight:300;}
+.sources{background:#0F172A;color:#cdd7e3;}
+.sources .s-title{color:#fff;} .sources .tag{color:#0891B2;}
+.sources ol{margin-left:18px;font-size:0.83rem;line-height:1.9;margin-top:16px;font-weight:300;color:#aebccd;}
+.disc{margin-top:18px;font-size:0.75rem;color:#7d8da0;max-width:84ch;font-weight:300;}
+footer{background:#0F172A;border-top:1px solid rgba(255,255,255,0.07);color:#7d8da0;padding:24px 0;font-size:0.8rem;text-align:center;}
+@media(max-width:900px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.pricing{grid-template-columns:1fr;}.nav-links{display:none;}.f-sam,.f-som{margin-left:0;}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="index.html"><span class="dot"></span>SEO Readiness Checker</a>
+  <div class="nav-links">
+    <a class="nav-link" href="01-scanner.html">Scanner</a><a class="nav-link" href="01-scanner.html">Reports</a><a class="nav-link" href="01-scanner.html">Pricing</a>
+    <a class="nav-link active">Business Case</a>
+  </div>
+  <a class="nav-cta" href="01-scanner.html">Run a Scan</a>
+</nav>
+<header class="hero"><div class="container">
+  <span class="eyebrow">Business Case · Market &amp; Model</span>
+  <h1>Most sites launch with SEO problems nobody checked for.</h1>
+  <p>Founders and small teams ship websites without ever auditing whether search engines can crawl, read and rank them. SEO Readiness Checker is a fast, plain-English pre-launch scan that flags what is broken before it costs traffic.</p>
+  <div class="method"><strong>On the numbers.</strong> Market figures come from Grand View Research, Precedence Research, Fortune Business Insights and Business Research Insights. The $19/month price is the product's own. Sizing layers are clearly-labelled estimates.</div>
+</div></header>
+
+<section><div class="container">
+  <div class="tag">The market</div>
+  <h2 class="s-title">SEO software is a large, fast-growing, SME-led market.</h2>
+  <p class="s-sub">Organic search is the cheapest durable traffic a business can own, and spend on tools to win it keeps climbing. The fastest-growing slice is small and medium businesses, exactly the buyer a simple readiness scan serves.</p>
+  <div class="stat-grid"><div class="stat"><div class="n">~$85B</div><div class="l">Global SEO software market, 2025</div><div class="src">Fortune / Precedence</div></div><div class="stat"><div class="n">~13.5%</div><div class="l">Annual growth rate to the early 2030s</div><div class="src">Grand View Research</div></div><div class="stat"><div class="n">~$2.2B</div><div class="l">AI-SEO tools subset, 2025 (10.5% CAGR)</div><div class="src">Business Research Insights</div></div><div class="stat"><div class="n">~68%</div><div class="l">of marketers already use AI-based SEO tools</div><div class="src">Business Research Insights</div></div></div>
+</div></section>
+
+<section class="alt"><div class="container">
+  <div class="tag">Pricing model</div>
+  <h2 class="s-title">One simple subscription, priced for individuals and small teams.</h2>
+  <p class="s-sub">The big suites cost hundreds a month and assume an expert operator. SEO Readiness Checker does one job well at a price a founder approves without a meeting.</p>
+  <div class="pricing"><div class="tier"><div class="t-name">Free</div><div class="t-price">$0</div><div class="t-note">A single readiness scan with the top issues flagged, so anyone can try before paying.</div></div><div class="tier feat"><div class=ribbon>Most popular</div><div class="t-name">Pro</div><div class="t-price">$19/mo</div><div class="t-note">Unlimited scans, full issue detail, fix guidance and re-checks for one site owner or freelancer.</div></div><div class="tier"><div class="t-name">Team</div><div class="t-price">Custom</div><div class="t-note">Multiple sites, shared reports and white-label output for agencies managing many clients.</div></div></div>
+  <div class="callout note"><h4>The honest reality: this is a crowded shelf</h4><p>Ahrefs, SEMrush, Moz and Screaming Frog are established and powerful. SEO Readiness Checker does not out-feature them and should not try. Its wedge is the opposite: one clear job, plain language, and a price that gets a yes from people the big suites overwhelm or price out.</p></div>
+</div></section>
+
+<section><div class="container">
+  <div class="tag">Unit economics</div>
+  <h2 class="s-title">Low-touch software, recurring revenue, healthy margins.</h2>
+  <p class="s-sub">The model is classic self-serve SaaS: a cheap, automated product that a customer can buy and use without a sales call. The economics work when self-serve acquisition stays cheap and customers renew.</p>
+  <ul class="econ"><li><strong>Recurring by design.</strong> At $19/month, a single retained customer is worth about $228 a year, and more the longer they stay.</li><li><strong>Self-serve keeps CAC low.</strong> No sales team; growth comes from content, search and word of mouth. The cheaper the signup path, the better the LTV-to-CAC ratio.</li><li><strong>Software margins.</strong> Each scan is automated, so gross margin per customer stays high and most subscription revenue drops through.</li><li><strong>Churn is the lever.</strong> A readiness scan can feel one-and-done, so the product must add ongoing monitoring and re-checks to keep people subscribed past launch.</li></ul>
+</div></section>
+
+<section class="alt"><div class="container">
+  <div class="tag">Market sizing</div>
+  <h2 class="s-title">From the SEO-tools market down to a realistic slice.</h2>
+  <p class="s-sub">The tool earns from subscriptions and agency plans. We size three layers and keep capture conservative.</p>
+  <div class="funnel"><div class="ftier "><span class="fbadge">TAM · TOTAL</span><h3>Global SEO software spend</h3><div class="fv">~$85B in 2025, growing ~13.5% a year</div><p>Every business that pays for help winning organic search sits in this market. It is huge, but most of it is captured by full platforms, not single-purpose scanners.</p></div><div class="ftier f-sam"><span class="fbadge">SAM · SERVICEABLE</span><h3>Founders, freelancers and small agencies</h3><div class="fv">A slice of ~200M active websites worldwide; small-business owners are the realistic pool</div><p>The realistic pool is the long tail of people who own a website, care about search, and want a quick check without learning an enterprise suite. They are underserved by heavy tools.</p></div><div class="ftier f-som"><span class="fbadge">SOM · 3-YEAR CAPTURE</span><h3>A modest base of paying subscribers</h3><div class="fv">A steady book of Pro subscriptions plus a few agency Team plans</div><p>A realistic target: convert a small share of free scans to Pro, sign a handful of agencies, and keep churn down with monitoring. Recurring revenue from a low price point, at volume, is the engine.</p></div></div>
+</div></section>
+
+<section class="sources"><div class="container">
+  <div class="tag">Sources &amp; methodology</div>
+  <h2 class="s-title" style="font-size:1.5rem;">Where these numbers come from.</h2>
+  <ol><li>Global SEO software market ~$75–86B in 2025 with ~13.5% CAGR: Grand View Research, Precedence Research, Fortune Business Insights.</li><li>AI-SEO tools subset ~$2.2B in 2025 at ~10.5% CAGR; ~68% of marketers using AI SEO tools: Business Research Insights.</li><li>SMEs as the fastest-growing SEO-software segment: Grand View Research.</li>
+    <li>~200M active websites worldwide (of ~1.4B total): Siteefy, Hostinger and industry web statistics, 2025–26.</li><li>Pricing: SEO Readiness Checker's own plan.</li></ol>
+  <p class="disc">Market figures are drawn from the published industry-research sources listed above; analysts differ on exact totals and growth rates, so ranges are shown where they disagree. TAM/SAM/SOM layers and any illustrative revenue arithmetic combine those inputs with clearly-labelled estimates. They are order-of-magnitude planning aids, not forecasts or guarantees of revenue.</p>
+</div></section>
+
+<footer>© 2026 SEO Readiness Checker · Business Case · Market sizing and pricing are planning aids, not forecasts.</footer>
+</body>
+</html>

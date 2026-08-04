@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Recommendations Library, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:16px;font-weight:700;color:var(--ink);}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.body-wrap{display:grid;grid-template-columns:280px 1fr 320px;flex:1;min-height:0;}
+
+/* LEFT SIDEBAR */
+.left-sidebar{background:var(--surface);border-right:2px solid var(--border);padding:20px;overflow-y:auto;}
+.ls-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:12px;}
+.search-box{background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--ink);font-family:'Inter',sans-serif;outline:none;width:100%;margin-bottom:14px;transition:border-color .2s;}
+.search-box:focus{border-color:var(--primary);}
+.search-box::placeholder{color:var(--ink3);}
+.filter-group{margin-bottom:16px;}
+.filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:6px;}
+.filter-options{display:flex;flex-wrap:wrap;gap:5px;}
+.filter-opt{font-size:11px;font-weight:600;padding:3px 9px;border-radius:12px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--ink3);transition:all .15s;}
+.filter-opt.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+.filter-opt:not(.active):hover{border-color:var(--primary);color:var(--primary);}
+.rec-list{display:flex;flex-direction:column;gap:4px;}
+.rec-list-item{padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--ink2);transition:background .15s;border-left:3px solid transparent;}
+.rec-list-item:hover{background:var(--surface2);}
+.rec-list-item.active{background:rgba(22,163,74,.08);border-left-color:var(--primary);color:var(--primary);font-weight:600;}
+.rec-list-item.high{border-left-color:rgba(220,38,38,.4);}
+.rec-list-item.medium{border-left-color:rgba(202,138,4,.4);}
+.rec-list-item.low{border-left-color:rgba(148,163,184,.4);}
+
+/* MAIN CONTENT */
+.main-content{padding:24px;overflow-y:auto;background:var(--bg);}
+
+/* REC DETAIL */
+.rec-header{margin-bottom:20px;}
+.rec-title{font-size:22px;font-weight:800;color:var(--ink);margin-bottom:8px;}
+.rec-meta{display:flex;gap:10px;flex-wrap:wrap;}
+.impact-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.impact-high{background:rgba(220,38,38,.1);color:var(--danger);border:1px solid rgba(220,38,38,.2);}
+.impact-med{background:rgba(202,138,4,.1);color:var(--warning);border:1px solid rgba(202,138,4,.2);}
+.impact-low{background:rgba(148,163,184,.12);color:var(--ink3);border:1px solid rgba(148,163,184,.2);}
+.time-badge{font-size:11px;font-weight:600;background:var(--surface2);border:1px solid var(--border);color:var(--ink2);padding:4px 12px;border-radius:20px;}
+.autofix-badge{font-size:11px;font-weight:700;background:rgba(8,145,178,.1);border:1px solid rgba(8,145,178,.2);color:var(--accent);padding:4px 12px;border-radius:20px;}
+
+/* BEFORE AFTER */
+.before-after{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.ba-card{border-radius:var(--radius);overflow:hidden;}
+.ba-card.before{border:2px solid rgba(220,38,38,.3);}
+.ba-card.after{border:2px solid rgba(22,163,74,.3);}
+.ba-header{padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+.ba-header.before-h{background:rgba(220,38,38,.08);color:var(--danger);}
+.ba-header.after-h{background:rgba(22,163,74,.08);color:var(--success);}
+.ba-code{background:#1e293b;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:12px;padding:14px;line-height:1.6;}
+.code-bad{color:#fca5a5;}
+.code-good{color:#86efac;}
+
+/* EXPLANATION */
+.explanation-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:18px;}
+.exp-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;}
+.exp-text{font-size:12px;color:var(--ink2);line-height:1.7;}
+.exp-benefit{background:var(--surface2);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:12px;color:var(--ink2);}
+
+/* PRIORITY QUEUE (right sidebar) */
+.right-sidebar{background:var(--surface);border-left:2px solid var(--border);padding:20px;overflow-y:auto;}
+.rs-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:12px;}
+.priority-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.priority-item{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;cursor:pointer;transition:border-color .15s;}
+.priority-item:hover{border-color:var(--primary);}
+.priority-item.done{opacity:.5;}
+.pi-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.pi-rank{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.pi-name{font-size:12px;font-weight:600;color:var(--ink);flex:1;}
+.pi-impact{font-size:10px;font-weight:700;color:var(--danger);}
+.pi-time{font-size:10px;color:var(--ink3);}
+.pi-checkbox{width:14px;height:14px;border-radius:3px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;}
+.pi-checkbox.done{background:var(--primary);border-color:var(--primary);}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;flex-shrink:0;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link">Batch Scan</span>
+    <span class="nav-link active">Fix Library</span>
+    <span class="nav-link">Analytics</span>
+  </div>
+  <button class="nav-btn">Export Fix Guide</button>
+</nav>
+
+<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="page-title">Fix Recommendations Library</span>
+    <span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--success);font-weight:600;padding:3px 10px;border-radius:10px;">17 checks · example.com</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-outline btn-sm">Share with Developer</button>
+    <button class="btn btn-primary btn-sm">Export My Issues PDF</button>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="left-sidebar">
+    <div class="ls-title">All Recommendations (17)</div>
+    <input class="search-box" type="text" placeholder="Search recommendations…"/>
+    <div class="filter-group">
+      <div class="filter-label">Impact Level</div>
+      <div class="filter-options">
+        <div class="filter-opt active">All</div>
+        <div class="filter-opt">High</div>
+        <div class="filter-opt">Medium</div>
+        <div class="filter-opt">Low</div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Fix Time</div>
+      <div class="filter-options">
+        <div class="filter-opt">&lt;30min</div>
+        <div class="filter-opt">1–2hr</div>
+        <div class="filter-opt">Dev needed</div>
+      </div>
+    </div>
+    <div class="rec-list">
+      <div class="rec-list-item high active">Schema Markup</div>
+      <div class="rec-list-item high">Core Web Vitals, LCP</div>
+      <div class="rec-list-item high">Missing Alt Text</div>
+      <div class="rec-list-item high">H1 Heading Tag</div>
+      <div class="rec-list-item medium">Meta Description</div>
+      <div class="rec-list-item medium">Meta Title Length</div>
+      <div class="rec-list-item medium">XML Sitemap</div>
+      <div class="rec-list-item medium">Robots.txt</div>
+      <div class="rec-list-item medium">Open Graph Tags</div>
+      <div class="rec-list-item medium">Twitter Cards</div>
+      <div class="rec-list-item low">Canonical Tag</div>
+      <div class="rec-list-item low">SSL Certificate</div>
+      <div class="rec-list-item low">HTTPS Redirect</div>
+      <div class="rec-list-item low">Favicon</div>
+      <div class="rec-list-item low">Mobile Viewport</div>
+      <div class="rec-list-item low">404 Page</div>
+      <div class="rec-list-item low">Page Speed</div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <div class="rec-header">
+      <div class="rec-title">Schema Markup (Structured Data)</div>
+      <div class="rec-meta">
+        <span class="impact-badge impact-high">High Impact</span>
+        <span class="time-badge">1–2 hours to implement</span>
+        <span class="autofix-badge">⚡ Auto-generate available</span>
+      </div>
+    </div>
+
+    <!-- EXPLANATION -->
+    <div class="explanation-card">
+      <div class="exp-title">What is Schema Markup?</div>
+      <div class="exp-text">Schema markup (structured data) is code added to your HTML that helps Google understand the content of your page. Without it, Google has to guess, with it, you can get rich results (star ratings, FAQs, breadcrumbs, article dates) that dramatically increase click-through rates from search results.</div>
+      <div class="exp-benefit">Benefit: Rich snippets in search results can increase CTR by 20–30%. FAQ schema can double your real estate in the SERP.</div>
+    </div>
+
+    <!-- BEFORE / AFTER -->
+    <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;">Code Example</div>
+    <div class="before-after">
+      <div class="ba-card before">
+        <div class="ba-header before-h">Before (no schema)</div>
+        <div class="ba-code">
+<span class="code-bad">&lt;!-- No structured data --&gt;</span><br/>
+<span style="color:#e2e8f0;">&lt;article&gt;</span><br/>
+<span style="color:#e2e8f0;">  &lt;h1&gt;Best Tech Blogs Nigeria&lt;/h1&gt;</span><br/>
+<span style="color:#e2e8f0;">  &lt;p&gt;By John Doe | May 21&lt;/p&gt;</span><br/>
+<span style="color:#e2e8f0;">&lt;/article&gt;</span><br/>
+<br/>
+<span class="code-bad">→ Google sees plain text only</span>
+        </div>
+      </div>
+      <div class="ba-card after">
+        <div class="ba-header after-h">After (with Article schema)</div>
+        <div class="ba-code">
+<span class="code-good">&lt;script type="application/ld+json"&gt;</span><br/>
+{<br/>
+  <span style="color:#93c5fd;">"@context"</span>: <span class="code-good">"https://schema.org"</span>,<br/>
+  <span style="color:#93c5fd;">"@type"</span>: <span class="code-good">"Article"</span>,<br/>
+  <span style="color:#93c5fd;">"headline"</span>: <span class="code-good">"Best Tech Blogs Nigeria"</span>,<br/>
+  <span style="color:#93c5fd;">"author"</span>: { <span style="color:#93c5fd;">"@type"</span>: <span class="code-good">"Person"</span>, <span style="color:#93c5fd;">"name"</span>: <span class="code-good">"John Doe"</span> },<br/>
+  <span style="color:#93c5fd;">"datePublished"</span>: <span class="code-good">"2026-05-21"</span><br/>
+}<br/>
+<span class="code-good">&lt;/script&gt;</span><br/>
+<span class="code-good">→ Eligible for rich results in SERPs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TYPES OF SCHEMA -->
+    <div class="explanation-card">
+      <div class="exp-title">Recommended Schema Types for example.com</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:6px;font-size:12px;"><span>📰</span><span style="flex:1;"><strong>Article</strong>, for each blog post</span><span style="color:var(--success);font-size:10px;font-weight:700;">Recommended</span></div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:6px;font-size:12px;"><span>🏢</span><span style="flex:1;"><strong>Organization</strong>, for homepage/about</span><span style="color:var(--success);font-size:10px;font-weight:700;">Recommended</span></div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:6px;font-size:12px;"><span>🗂️</span><span style="flex:1;"><strong>BreadcrumbList</strong>, for category pages</span><span style="color:var(--warning);font-size:10px;font-weight:700;">Optional</span></div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:6px;font-size:12px;"><span>❓</span><span style="flex:1;"><strong>FAQPage</strong>, for FAQ sections</span><span style="color:var(--warning);font-size:10px;font-weight:700;">Optional</span></div>
+      </div>
+    </div>
+
+    <!-- AUTO-GENERATE -->
+    <div style="background:rgba(8,145,178,.06);border:2px solid rgba(8,145,178,.2);border-radius:var(--radius);padding:16px;margin-bottom:16px;">
+      <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;">⚡ Auto-Generate Schema for example.com</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:10px;">We detected 24 article pages and your organization info. Click to generate ready-to-paste schema code for all pages.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm">Generate Article Schema (24 pages)</button>
+        <button class="btn btn-outline btn-sm">Generate Organization Schema</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary btn-sm">Mark as Fixed</button>
+      <button class="btn btn-outline btn-sm">Save to Checklist</button>
+      <button class="btn btn-outline btn-sm">Share with Developer</button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT SIDEBAR, PRIORITY QUEUE -->
+  <div class="right-sidebar">
+    <div class="rs-title">Your Priority Fix Queue</div>
+    <div style="font-size:11px;color:var(--ink3);margin-bottom:12px;">Based on your example.com scan · Sorted by impact</div>
+
+    <div class="priority-list">
+      <div class="priority-item">
+        <div class="pi-header">
+          <div class="pi-rank">1</div>
+          <div class="pi-name">Schema Markup</div>
+          <div class="pi-impact">High</div>
+          <div class="pi-checkbox"></div>
+        </div>
+        <div class="pi-time">⏱ 1–2 hours · Auto-generate available</div>
+      </div>
+      <div class="priority-item">
+        <div class="pi-header">
+          <div class="pi-rank" style="background:var(--warning);">2</div>
+          <div class="pi-name">LCP Image Compression</div>
+          <div class="pi-impact" style="color:var(--warning);">High</div>
+          <div class="pi-checkbox"></div>
+        </div>
+        <div class="pi-time">⏱ 30 min · Compress hero image</div>
+      </div>
+      <div class="priority-item">
+        <div class="pi-header">
+          <div class="pi-rank" style="background:var(--accent);">3</div>
+          <div class="pi-name">Missing Alt Text (3 images)</div>
+          <div class="pi-impact" style="color:var(--danger);">High</div>
+          <div class="pi-checkbox"></div>
+        </div>
+        <div class="pi-time">⏱ 15 min · Quick fix</div>
+      </div>
+      <div class="priority-item done">
+        <div class="pi-header">
+          <div class="pi-rank" style="background:var(--ink3);">4</div>
+          <div class="pi-name">H1 Tag Added</div>
+          <div class="pi-impact" style="color:var(--success);">Fixed</div>
+          <div class="pi-checkbox done">✓</div>
+        </div>
+        <div class="pi-time">Completed Apr 7 · +10 score</div>
+      </div>
+      <div class="priority-item done">
+        <div class="pi-header">
+          <div class="pi-rank" style="background:var(--ink3);">5</div>
+          <div class="pi-name">Meta Descriptions</div>
+          <div class="pi-impact" style="color:var(--success);">Fixed</div>
+          <div class="pi-checkbox done">✓</div>
+        </div>
+        <div class="pi-time">Completed Mar 22 · +4 score</div>
+      </div>
+    </div>
+
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;">
+      <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:4px;">2 fixes away from score 85</div>
+      <div style="font-size:11px;color:var(--ink3);">Complete #1 and #2 to hit your target</div>
+    </div>
+  </div>
+
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, Fix Recommendations Library, 17 checks · example.com</footer>
+</body>
+</html>

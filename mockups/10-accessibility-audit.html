@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Accessibility Audit, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:16px;font-weight:700;color:var(--ink);}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.main{max-width:1200px;margin:0 auto;padding:24px 32px;display:grid;grid-template-columns:1fr 300px;gap:24px;}
+.surface-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.card-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;}
+
+/* SCORE HEADER */
+.score-header{background:linear-gradient(135deg,#0369a1,#0891b2);border-radius:var(--radius);padding:22px;color:#fff;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+.sh-left h2{font-size:20px;font-weight:800;margin-bottom:4px;}
+.sh-left p{font-size:12px;opacity:.8;}
+.sh-ring{width:80px;height:80px;border-radius:50%;background:conic-gradient(#93c5fd 0% 72%,rgba(255,255,255,.2) 72% 100%);display:flex;align-items:center;justify-content:center;}
+.sh-inner{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#0369a1,#0284c7);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.sh-num{font-size:22px;font-weight:800;}
+.sh-lbl{font-size:9px;opacity:.7;}
+.sh-wcag{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 14px;font-size:12px;}
+.sh-kpis{display:flex;gap:20px;flex-wrap:wrap;}
+.sh-kpi{text-align:center;}
+.sh-kpi-num{font-size:18px;font-weight:700;}
+.sh-kpi-lbl{font-size:10px;opacity:.7;margin-top:2px;}
+
+/* ISSUE CATEGORIES */
+.issue-categories{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.issue-cat{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;transition:all .2s;}
+.issue-cat.critical{border-color:rgba(220,38,38,.3);}
+.issue-cat.moderate{border-color:rgba(202,138,4,.3);}
+.issue-cat.minor{border-color:rgba(148,163,184,.3);}
+.issue-cat:hover{transform:translateY(-2px);}
+.ic-count{font-size:32px;font-weight:800;margin-bottom:4px;}
+.ic-crit{color:var(--danger);}
+.ic-mod{color:var(--warning);}
+.ic-min{color:var(--ink3);}
+.ic-label{font-size:12px;font-weight:700;color:var(--ink);}
+.ic-examples{font-size:11px;color:var(--ink3);margin-top:4px;}
+
+/* ISSUES LIST */
+.issues-list{display:flex;flex-direction:column;gap:12px;margin-bottom:20px;}
+.issue-item{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.issue-item.critical{border-left:4px solid var(--danger);}
+.issue-item.moderate{border-left:4px solid var(--warning);}
+.issue-item.minor{border-left:4px solid var(--ink3);}
+.issue-item.passing{border-left:4px solid var(--success);}
+.issue-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.issue-title{font-size:13px;font-weight:700;color:var(--ink);}
+.severity-pill{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;}
+.sev-critical{background:rgba(220,38,38,.1);color:var(--danger);border:1px solid rgba(220,38,38,.2);}
+.sev-moderate{background:rgba(202,138,4,.1);color:var(--warning);border:1px solid rgba(202,138,4,.2);}
+.sev-minor{background:var(--surface2);color:var(--ink3);border:1px solid var(--border);}
+.sev-passing{background:rgba(22,163,74,.1);color:var(--success);border:1px solid rgba(22,163,74,.2);}
+.issue-body{padding:0 18px 14px;}
+.issue-desc{font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:10px;}
+.issue-detail{background:var(--surface2);border-radius:6px;padding:10px 12px;font-size:11px;color:var(--ink3);line-height:1.6;}
+.issue-detail code{background:#fff;border:1px solid var(--border);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:11px;color:var(--ink);}
+.contrast-demo{display:flex;gap:10px;align-items:center;margin-top:8px;}
+.contrast-swatch{width:80px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid var(--border);}
+.contrast-val{font-size:12px;color:var(--ink2);}
+.fix-guide{background:#f0fdf4;border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-top:8px;font-size:11px;color:var(--ink2);}
+
+/* LEGAL NOTE */
+.legal-note{background:rgba(8,145,178,.06);border:2px solid rgba(8,145,178,.2);border-radius:var(--radius);padding:16px;margin-bottom:20px;display:flex;gap:12px;}
+.ln-icon{font-size:20px;flex-shrink:0;}
+.ln-text{font-size:12px;color:var(--ink2);line-height:1.6;}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:16px;}
+.side-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;}
+.side-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link">Batch Scan</span>
+    <span class="nav-link active">Accessibility</span>
+    <span class="nav-link">Analytics</span>
+  </div>
+  <button class="nav-btn">Export Audit</button>
+</nav>
+
+<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="page-title">Web Accessibility Checker</span>
+    <span style="font-size:11px;background:#e0f2fe;border:1px solid #bae6fd;color:var(--accent);font-weight:600;padding:3px 10px;border-radius:10px;">WCAG 2.1 AA Level</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <span style="font-size:12px;color:var(--ink3);align-self:center;">example.com</span>
+    <button class="btn btn-outline btn-sm">Change Domain</button>
+    <button class="btn btn-primary btn-sm">Re-run Audit</button>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+    <!-- SCORE HEADER -->
+    <div class="score-header">
+      <div class="sh-left">
+        <h2>Accessibility Audit, example.com</h2>
+        <p>WCAG 2.1 Level AA compliance check &middot; Scanned May 21, 2026</p>
+        <div class="sh-wcag" style="margin-top:10px;">WCAG 2.1 AA requires 4.5:1 contrast ratio for normal text / 3:1 for large text / keyboard navigation / semantic HTML</div>
+      </div>
+      <div class="sh-kpis">
+        <div class="sh-kpi"><div class="sh-kpi-num" style="color:#fca5a5;">4</div><div class="sh-kpi-lbl">Critical issues</div></div>
+        <div class="sh-kpi"><div class="sh-kpi-num" style="color:#fcd34d;">3</div><div class="sh-kpi-lbl">Moderate issues</div></div>
+        <div class="sh-kpi"><div class="sh-kpi-num" style="color:rgba(255,255,255,.5);">8</div><div class="sh-kpi-lbl">Minor issues</div></div>
+      </div>
+      <div class="sh-ring">
+        <div class="sh-inner">
+          <div class="sh-num">72</div>
+          <div class="sh-lbl">/ 100</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ISSUE CATEGORIES -->
+    <div class="issue-categories">
+      <div class="issue-cat critical">
+        <div class="ic-count ic-crit">4</div>
+        <div class="ic-label">Critical Issues</div>
+        <div class="ic-examples">Missing alt text · Contrast fails</div>
+      </div>
+      <div class="issue-cat moderate">
+        <div class="ic-count ic-mod">3</div>
+        <div class="ic-label">Moderate Issues</div>
+        <div class="ic-examples">Keyboard navigation · ARIA</div>
+      </div>
+      <div class="issue-cat minor">
+        <div class="ic-count ic-min">8</div>
+        <div class="ic-label">Minor Issues</div>
+        <div class="ic-examples">Language attr · Skip links</div>
+      </div>
+    </div>
+
+    <!-- ISSUES LIST -->
+    <div class="card-title">Issues Found (15 total)</div>
+    <div class="issues-list">
+
+      <div class="issue-item critical">
+        <div class="issue-header">
+          <div class="issue-title">Missing Alt Text on 3 Images</div>
+          <span class="severity-pill sev-critical">Critical</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">3 &lt;img&gt; elements have no alt attribute. Screen readers cannot describe these images to visually impaired users. This also affects image SEO.</div>
+          <div class="issue-detail">
+            Affected: <code>/uploads/hero-banner.jpg</code> · <code>/images/team-photo.jpg</code> · <code>/assets/sponsor-logo.png</code>
+          </div>
+          <div class="fix-guide">Fix: Add descriptive alt="..." to each image. Example: alt="Nigerian tech conference attendees at Lagos Tech Summit 2026"</div>
+        </div>
+      </div>
+
+      <div class="issue-item critical">
+        <div class="issue-header">
+          <div class="issue-title">Color Contrast Failure on CTA Buttons</div>
+          <span class="severity-pill sev-critical">Critical</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">The primary CTA button (white text on #4CAF50 green) fails WCAG AA contrast requirement. Measured ratio: 3.8:1. Required: 4.5:1 for normal text.</div>
+          <div class="contrast-demo">
+            <div class="contrast-swatch" style="background:#4CAF50;color:#fff;">Button Text</div>
+            <div class="contrast-val">3.8:1 (fails, need 4.5:1)</div>
+            <div class="contrast-swatch" style="background:#15803D;color:#fff;">Fixed Version</div>
+            <div class="contrast-val">5.2:1 (passes ✓)</div>
+          </div>
+          <div class="fix-guide">Fix: Change button background from #4CAF50 to #15803D (darker green). All text passes at 5.2:1 ratio.</div>
+        </div>
+      </div>
+
+      <div class="issue-item critical">
+        <div class="issue-header">
+          <div class="issue-title">Form Labels Missing on Newsletter Signup</div>
+          <span class="severity-pill sev-critical">Critical</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">Email input in footer newsletter form has no associated &lt;label&gt; element. Screen readers cannot identify the purpose of this field.</div>
+          <div class="issue-detail">Element: <code>&lt;input type="email" placeholder="Enter email"&gt;</code> (no label)</div>
+          <div class="fix-guide">Fix: Add <code>&lt;label for="email"&gt;Email address&lt;/label&gt;</code> or use aria-label="Email address"</div>
+        </div>
+      </div>
+
+      <div class="issue-item moderate">
+        <div class="issue-header">
+          <div class="issue-title">Keyboard Navigation, No Visible Focus Indicator</div>
+          <span class="severity-pill sev-moderate">Moderate</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">The site uses CSS outline:none on focused elements. Keyboard-only users cannot see which element is currently focused. WCAG 2.4.7 requires visible focus.</div>
+          <div class="fix-guide">Fix: Remove outline:none from global CSS. Add a custom focus style: :focus { outline: 3px solid #16A34A; outline-offset: 2px; }</div>
+        </div>
+      </div>
+
+      <div class="issue-item moderate">
+        <div class="issue-header">
+          <div class="issue-title">ARIA Labels Missing on Icon-Only Buttons</div>
+          <span class="severity-pill sev-moderate">Moderate</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">5 icon-only buttons (share, bookmark, search, menu, close) have no aria-label. Screen readers read them as "button" with no context.</div>
+          <div class="issue-detail">Example: <code>&lt;button&gt;&lt;svg...&gt;&lt;/svg&gt;&lt;/button&gt;</code> → needs <code>aria-label="Share article"</code></div>
+          <div class="fix-guide">Fix: Add aria-label="[action]" to each icon button. E.g. aria-label="Share this article on Twitter"</div>
+        </div>
+      </div>
+
+      <div class="issue-item passing">
+        <div class="issue-header">
+          <div class="issue-title">Heading Hierarchy, PASSES</div>
+          <span class="severity-pill sev-passing">Pass</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">Heading structure (H1→H2→H3) is logical and consistent across all article pages. No heading levels are skipped.</div>
+        </div>
+      </div>
+
+      <div class="issue-item passing">
+        <div class="issue-header">
+          <div class="issue-title">Language Attribute Present</div>
+          <span class="severity-pill sev-passing">Pass</span>
+        </div>
+        <div class="issue-body">
+          <div class="issue-desc">&lt;html lang="en"&gt; is correctly set. Screen readers use this to select the appropriate language voice.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- LEGAL NOTE -->
+    <div class="legal-note">
+      <div class="ln-icon">⚖️</div>
+      <div class="ln-text">
+        <strong style="color:var(--accent);">Legal note for Nigerian businesses:</strong> The Nigeria Data Protection Act 2023 (NDPA) and associated guidelines increasingly reference inclusive digital access. While specific WCAG mandates are still evolving in Nigerian law, serving customers with disabilities without accessible design may expose businesses to discrimination claims under the Discrimination Against Persons with Disabilities (Prohibition) Act 2018.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="side-card">
+      <div class="side-title">WCAG 2.1 AA Checklist</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--danger);">✗</span> 1.1.1 Alt text for images</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--danger);">✗</span> 1.4.3 Color contrast (4.5:1)</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--success);">✓</span> 1.3.1 Info &amp; relationships</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--danger);">✗</span> 2.4.7 Focus visible</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--success);">✓</span> 2.1.1 Keyboard accessible</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--success);">✓</span> 3.1.1 Language of page</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--danger);">✗</span> 4.1.2 Name/role/value (ARIA)</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--success);">✓</span> 1.4.4 Resize text</div>
+        <div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--warning);">⚠</span> 1.2.1 Video captions (n/a)</div>
+      </div>
+    </div>
+
+    <div class="side-card">
+      <div class="side-title">Quick Wins (Fix Today)</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+        <div style="background:rgba(220,38,38,.06);border:1px solid rgba(220,38,38,.15);border-radius:6px;padding:8px;">Add alt="" to 3 images, 10 min</div>
+        <div style="background:rgba(220,38,38,.06);border:1px solid rgba(220,38,38,.15);border-radius:6px;padding:8px;">Fix button colour, change #4CAF50 → #15803D, 5 min</div>
+        <div style="background:rgba(202,138,4,.06);border:1px solid rgba(202,138,4,.15);border-radius:6px;padding:8px;">Add aria-labels to 5 icon buttons, 20 min</div>
+      </div>
+    </div>
+
+    <div class="side-card" style="background:var(--surface2);">
+      <div class="side-title">Export Audit</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:8px;">Share the full accessibility audit with your developer as a structured fix checklist.</div>
+      <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">Export PDF</button>
+      <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:6px;">Share Dev Checklist</button>
+    </div>
+  </div>
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, Accessibility Audit, WCAG 2.1 AA · example.com · Score: 72/100</footer>
+</body>
+</html>

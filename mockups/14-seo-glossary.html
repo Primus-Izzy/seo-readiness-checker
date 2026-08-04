@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Glossary, SEO Readiness Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    .topnav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; gap: 16px; height: 56px; }
+    .nav-logo { font-weight: 800; font-size: 16px; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .nav-sep { color: var(--ink3); }
+    .nav-page { font-size: 14px; color: var(--ink2); font-weight: 500; }
+    .nav-back { margin-left: auto; font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 500; padding: 6px 14px; border: 1px solid rgba(8,145,178,0.3); border-radius: var(--radius); transition: background 0.2s; }
+    .nav-back:hover { background: rgba(8,145,178,0.08); }
+
+    .page-hero { background: linear-gradient(135deg, #0C4A6E 0%, #0891B2 100%); padding: 48px 40px 40px; color: #fff; }
+    .hero-kicker { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #BAE6FD; margin-bottom: 10px; }
+    .hero-title { font-size: 32px; font-weight: 800; margin-bottom: 10px; line-height: 1.2; }
+    .hero-sub { font-size: 15px; color: rgba(255,255,255,0.8); max-width: 560px; line-height: 1.6; margin-bottom: 6px; }
+    .hero-note { font-size: 13px; color: rgba(255,255,255,0.6); font-style: italic; }
+
+    .main-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px; display: grid; grid-template-columns: 240px 1fr; gap: 28px; }
+
+    /* SIDEBAR NAV */
+    .glossary-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 20px; align-self: start; }
+    .glossary-nav-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; }
+    .nav-cat-btn { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; color: var(--ink2); cursor: pointer; border: 1px solid transparent; transition: all 0.2s; background: none; text-align: left; width: 100%; }
+    .nav-cat-btn:hover { background: var(--surface); border-color: var(--border); }
+    .nav-cat-btn.active { background: var(--surface2); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .nav-cat-count { margin-left: auto; font-size: 11px; background: var(--surface2); color: var(--ink3); border-radius: 999px; padding: 1px 7px; }
+
+    /* SEARCH */
+    .search-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .search-icon { font-size: 16px; color: var(--ink3); }
+    .search-input { border: none; outline: none; font-size: 14px; color: var(--ink); flex: 1; background: transparent; font-family: 'Inter', sans-serif; }
+    .search-count { font-size: 12px; color: var(--ink3); white-space: nowrap; }
+
+    /* TERMS */
+    .category-section { margin-bottom: 32px; }
+    .cat-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .cat-heading-icon { font-size: 20px; }
+    .cat-heading-text { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .cat-heading-line { flex: 1; height: 1px; background: var(--border); }
+    .terms-grid { display: flex; flex-direction: column; gap: 12px; }
+    .term-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px 24px; transition: border-color 0.2s, box-shadow 0.2s; }
+    .term-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(22,163,74,0.08); }
+    .term-name { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .term-cat-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--primary-dark); }
+    .term-definition { font-size: 14px; color: var(--ink2); line-height: 1.7; margin-bottom: 10px; }
+    .term-why { background: #F0FDF4; border-left: 3px solid var(--primary); padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 10px; }
+    .term-why-label { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .term-why-text { font-size: 13px; color: var(--ink2); line-height: 1.5; }
+    .term-example { background: #F8FAFC; border: 1px solid var(--border); padding: 10px 14px; border-radius: var(--radius); }
+    .term-example-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .term-example-text { font-size: 13px; color: var(--ink2); line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="nav-logo" href="index.html">✅ SEO Readiness</a>
+  <span class="nav-sep">/</span>
+  <span class="nav-page">SEO Glossary</span>
+  <a class="nav-back" href="index.html">Back to Gallery</a>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-kicker">Screen 14</div>
+  <h1 class="hero-title">SEO Glossary</h1>
+  <p class="hero-sub">60+ SEO terms explained in plain English. Definitions, why each matters, and real examples. Written for business owners, not developers.</p>
+  <p class="hero-note">No jargon. No assumptions. Just clear explanations you can act on.</p>
+</div>
+
+<div class="main-wrap">
+
+  <!-- SIDEBAR NAV -->
+  <div class="glossary-nav">
+    <div class="glossary-nav-title">Categories</div>
+    <button class="nav-cat-btn active">🔍 All Terms <span class="nav-cat-count">60+</span></button>
+    <button class="nav-cat-btn">⚙️ Technical <span class="nav-cat-count">18</span></button>
+    <button class="nav-cat-btn">📝 On-Page <span class="nav-cat-count">14</span></button>
+    <button class="nav-cat-btn">🔗 Off-Page <span class="nav-cat-count">12</span></button>
+    <button class="nav-cat-btn">📊 Analytics <span class="nav-cat-count">10</span></button>
+    <button class="nav-cat-btn">📍 Local SEO <span class="nav-cat-count">8</span></button>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" type="text" placeholder="Search terms, e.g. canonical, sitemap, schema..." />
+      <span class="search-count">60 terms</span>
+    </div>
+
+    <!-- TECHNICAL -->
+    <div class="category-section">
+      <div class="cat-heading">
+        <span class="cat-heading-icon">⚙️</span>
+        <span class="cat-heading-text">Technical SEO</span>
+        <div class="cat-heading-line"></div>
+      </div>
+      <div class="terms-grid">
+
+        <div class="term-card">
+          <div class="term-name">Canonical Tag <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">A canonical tag is a piece of HTML code that tells search engines which version of a page is the "official" one. It looks like this: &lt;link rel="canonical" href="https://yoursite.com/page/" /&gt;</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">When Google finds similar content at multiple URLs, it splits ranking power between them. A canonical tag tells Google to give all that power to one URL, making it rank better.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">Your product page exists at /product/shoes and /product/shoes?color=red. A canonical on the second URL pointing to the first tells Google they are the same page.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">hreflang <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">hreflang is an HTML attribute that tells search engines which language and country a page is intended for. It helps Google show the right version of your site to users in different countries.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Without hreflang, a Nigerian user might see your US English page instead of your Nigerian English page. With it, Google serves the right version, improving click-through rates and conversions.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">hreflang="en-NG" means this page is in English for users in Nigeria. hreflang="x-default" means "use this page if no other language matches."</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Crawl Budget <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">Crawl budget is the number of pages Googlebot will crawl on your website within a given time period. Google does not have unlimited time to crawl every page of every site.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">For large sites, wasting crawl budget on low-value pages (thank you pages, filtered URLs, duplicate content) means important pages get crawled less often and may rank slower.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">An e-commerce site with 50,000 products and 200,000 filtered URLs (e.g., /shop?color=red&size=L) is wasting crawl budget on those filter pages if they are not indexed.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Core Web Vitals <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">Core Web Vitals are three specific Google metrics: Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS). They measure speed, responsiveness, and visual stability.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Since 2021, Core Web Vitals are an official Google ranking factor. Sites that fail these thresholds rank lower than otherwise equal competitors who pass them.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">LCP should be under 2.5 seconds. CLS should be under 0.1. INP should be under 200ms. Our tool checks all three and shows you what is failing.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Robots.txt <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">A robots.txt file is a text file that tells search engine crawlers which pages or sections of your site they should not crawl or index. It lives at yourdomain.com/robots.txt.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">A missing or incorrectly configured robots.txt can accidentally block Google from crawling your entire site, causing your rankings to disappear overnight. This happens more often than you think.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">"Disallow: /admin/" tells crawlers not to index your admin section. "Disallow: /" (with a slash) tells crawlers not to index your entire site, which is a catastrophic mistake.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">XML Sitemap <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">An XML sitemap is a file that lists all the important URLs on your website. It helps search engines discover and index your content faster, especially new pages.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Without a sitemap, Google discovers pages only through links. A sitemap is a direct invitation, ensuring all your important pages get crawled and indexed quickly.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">Your sitemap lives at yourdomain.com/sitemap.xml. It lists every page with its last-modified date, helping Google prioritize which pages to recrawl after updates.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Schema Markup <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">Schema markup (also called structured data) is code you add to your pages that helps search engines understand your content in detail, enabling rich results like star ratings, FAQs, and recipe cards in search results.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Rich results stand out in search results and get 20-30% higher click-through rates than standard blue links. Schema is one of the few direct levers you have to improve CTR without ranking higher.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">Adding Product schema to your product pages can show star ratings and price directly in Google search results, before anyone clicks your link.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Mobile-First Indexing <span class="term-cat-badge">Technical</span></div>
+          <div class="term-definition">Mobile-first indexing means Google primarily uses the mobile version of your website for indexing and ranking. If your mobile site has less content than your desktop site, you rank based on the mobile version.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Since 2021, all new sites are subject to mobile-first indexing. If your mobile site is slow or missing content, your entire site ranks lower, even for desktop users.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">A law firm hides their full testimonials section on mobile to save space. Google's mobile-first indexer does not see this content and cannot use it to establish authority for relevant searches.</div></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ON-PAGE -->
+    <div class="category-section">
+      <div class="cat-heading">
+        <span class="cat-heading-icon">📝</span>
+        <span class="cat-heading-text">On-Page SEO</span>
+        <div class="cat-heading-line"></div>
+      </div>
+      <div class="terms-grid">
+
+        <div class="term-card">
+          <div class="term-name">E-E-A-T <span class="term-cat-badge">On-Page</span></div>
+          <div class="term-definition">E-E-A-T stands for Experience, Expertise, Authoritativeness, and Trustworthiness. It is a framework Google's quality raters use to evaluate the quality of web content.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Content from unknown authors on obscure sites ranks lower for competitive and "Your Money or Your Life" (health, finance, legal) queries. Demonstrating E-E-A-T through author bios, credentials, and citations helps you compete.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">A medical site written by a named doctor with verified credentials has higher E-E-A-T than an anonymous blog. The doctor site will outrank the anonymous one for medical queries.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Title Tag <span class="term-cat-badge">On-Page</span></div>
+          <div class="term-definition">The title tag is the main headline that appears in search results as the blue clickable link. It is also the most important on-page SEO element, telling Google the main topic of each page.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">The title tag is the single highest-impact on-page SEO element. A poorly optimized title tag means Google may not rank your page for the keywords you are targeting, regardless of content quality.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">Bad: "Page 1 | Our Website". Good: "SEO Services in Lagos | Digitaltek Agency | Get Found Online." Include your target keyword near the beginning.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Meta Description <span class="term-cat-badge">On-Page</span></div>
+          <div class="term-definition">The meta description is the short paragraph shown below your page title in search results. It is not a direct ranking factor, but it significantly affects whether people click your result.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">A compelling meta description increases your click-through rate. Higher CTR sends positive signals to Google and brings more traffic without ranking higher. Think of it as your free search result ad copy.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">Good: "Get your SEO score in 60 seconds. Check 17 SEO factors including speed, mobile, meta tags, and schema. Free. No sign-up required." This is specific, benefit-focused, and under 160 characters.</div></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="category-section">
+      <div class="cat-heading">
+        <span class="cat-heading-icon">📊</span>
+        <span class="cat-heading-text">Analytics</span>
+        <div class="cat-heading-line"></div>
+      </div>
+      <div class="terms-grid">
+
+        <div class="term-card">
+          <div class="term-name">Organic Traffic <span class="term-cat-badge">Analytics</span></div>
+          <div class="term-definition">Organic traffic is the number of visitors who arrive at your site by clicking an unpaid search result on Google, Bing, or another search engine. This is the traffic that SEO works to increase.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">Organic traffic is free, compounding, and high-intent. Unlike paid ads, good SEO keeps delivering traffic even when you stop spending. It is the most cost-effective long-term traffic source for most businesses.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">A blog post that ranks on page 1 for "how to register a business in Nigeria" will send 300+ organic visitors per month, every month, without additional spend.</div></div>
+        </div>
+
+        <div class="term-card">
+          <div class="term-name">Click-Through Rate (CTR) <span class="term-cat-badge">Analytics</span></div>
+          <div class="term-definition">CTR is the percentage of people who see your site in search results and then click on it. It is calculated as clicks divided by impressions, multiplied by 100.</div>
+          <div class="term-why"><div class="term-why-label">Why It Matters</div><div class="term-why-text">A low CTR means you are ranking but not getting the traffic your position should deliver. Improving title tags and meta descriptions can double CTR without any ranking improvement.</div></div>
+          <div class="term-example"><div class="term-example-label">Example</div><div class="term-example-text">You rank position 3 for a keyword but have a 2% CTR when similar sites get 8%. That gap represents 4x as much traffic you are missing. Better title and description can close that gap.</div></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:32px;background:var(--surface);border-radius:12px;border:1.5px solid var(--border);">
+      <div style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:8px;">60+ terms in the full glossary</div>
+      <div style="font-size:14px;color:var(--ink3);margin-bottom:20px;">Including: PageRank / Backlink / Domain Authority / Anchor Text / Bounce Rate / Dwell Time / Crawl Error / Index Coverage / and 52 more.</div>
+      <a href="01-scanner.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:var(--primary);color:#fff;border-radius:var(--radius);font-size:14px;font-weight:600;text-decoration:none;transition:background 0.2s;" onmouseover="this.style.background='#15803D'" onmouseout="this.style.background='#16A34A'">Scan My Site to See What Applies to Me</a>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

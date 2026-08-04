@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO Readiness Checker, Mockup Viewer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { display: flex; background: #03100A; }
+
+  #sidebar {
+    width: 280px; min-width: 280px; height: 100vh;
+    background: #021408;
+    display: flex; flex-direction: column;
+    border-right: 1px solid rgba(22,163,74,0.15);
+  }
+  #brand-strip { height: 4px; background: #16A34A; flex-shrink: 0; }
+  #sidebar-header {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid rgba(22,163,74,0.1);
+    flex-shrink: 0;
+  }
+  #back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: #6DB88A; text-decoration: none; font-size: 12px;
+    margin-bottom: 10px; opacity: 0.8; transition: opacity 0.2s;
+  }
+  #back-link:hover { opacity: 1; color: #BBF7D0; }
+  #project-name { color: #BBF7D0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  #search-wrap { padding: 10px 16px; flex-shrink: 0; }
+  #search {
+    width: 100%; padding: 7px 10px; border-radius: 6px;
+    border: 1px solid rgba(22,163,74,0.25);
+    background: rgba(22,163,74,0.06); color: #BBF7D0;
+    font-size: 13px; outline: none; transition: border-color 0.2s;
+  }
+  #search::placeholder { color: #2a6040; }
+  #search:focus { border-color: #16A34A; }
+  #nav-list {
+    flex: 1; overflow-y: auto; padding: 6px 8px;
+    scrollbar-width: thin; scrollbar-color: rgba(22,163,74,0.3) transparent;
+  }
+  #nav-list::-webkit-scrollbar { width: 4px; }
+  #nav-list::-webkit-scrollbar-thumb { background: rgba(22,163,74,0.3); border-radius: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 6px; cursor: pointer;
+    color: #6DB88A; font-size: 14px; transition: all 0.15s;
+    border: 1px solid transparent; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(22,163,74,0.1); color: #BBF7D0; }
+  .nav-item.active {
+    background: rgba(22,163,74,0.18); color: #BBF7D0;
+    border-color: rgba(22,163,74,0.35); font-weight: 600;
+  }
+  .nav-num { font-size: 10px; color: #16A34A; font-weight: 700; min-width: 22px; text-align: right; opacity: 0.8; }
+  .nav-item.active .nav-num { opacity: 1; }
+  .nav-item.hidden { display: none; }
+  #sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(22,163,74,0.1);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #screen-counter { color: #2a6040; font-size: 12px; }
+  .foot-btn {
+    background: rgba(22,163,74,0.12); border: 1px solid rgba(22,163,74,0.25);
+    color: #BBF7D0; padding: 5px 12px; border-radius: 5px;
+    cursor: pointer; font-size: 12px; transition: all 0.15s;
+  }
+  .foot-btn:hover:not(:disabled) { background: rgba(22,163,74,0.25); border-color: #16A34A; }
+  .foot-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  #main { flex: 1; display: flex; flex-direction: column; height: 100vh; }
+  #iframe-bar {
+    background: #021408; border-bottom: 1px solid rgba(22,163,74,0.1);
+    padding: 8px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  #current-title { color: #BBF7D0; font-size: 13px; font-weight: 600; }
+  #current-file { color: #2a6040; font-size: 11px; margin-left: auto; }
+  #iframe-wrap { flex: 1; position: relative; }
+  #preview { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+  #empty-state {
+    display: none; position: absolute; inset: 0;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px; color: #2a6040; background: #021408;
+  }
+  #empty-state.show { display: flex; }
+  #empty-state svg { opacity: 0.3; }
+  #empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+<nav id="sidebar">
+  <div id="brand-strip"></div>
+  <div id="sidebar-header">
+    <a id="back-link" href="../../index.html">&#8592; All Projects</a>
+    <div id="project-name">SEO Readiness Checker</div>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="Search screens…" autocomplete="off">
+  </div>
+  <div id="nav-list"></div>
+  <div id="sidebar-footer">
+    <span id="screen-counter">1 / 13</span>
+    <div style="display:flex;gap:6px;">
+      <button class="foot-btn" id="btn-prev">&#8592; Prev</button>
+      <button class="foot-btn" id="btn-next">Next &#8594;</button>
+    </div>
+  </div>
+</nav>
+<main id="main">
+  <div id="iframe-bar">
+    <span id="current-title">URL Scanner</span>
+    <span id="current-file">01-scanner.html</span>
+  </div>
+  <div id="iframe-wrap">
+    <iframe id="preview" title="Screen Preview"></iframe>
+    <div id="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+      <p>No screens match your search.</p>
+    </div>
+  </div>
+</main>
+<script>
+const screens = [
+  { file: '01-scanner.html', label: 'URL Scanner', num: '01' },
+  { file: '02-scanning.html', label: 'Scan In Progress', num: '02' },
+  { file: '03-results.html', label: 'Scan Results', num: '03' },
+  { file: '04-api-docs.html', label: 'API Docs', num: '04' },
+  { file: '05-analytics.html', label: 'Sitemap Analytics', num: '05' },
+  { file: '06-batch-scan.html', label: 'Batch Scan', num: '06' },
+  { file: '07-score-history.html', label: 'Score History', num: '07' },
+  { file: '08-team-scan.html', label: 'Team Workspace', num: '08' },
+  { file: '09-lighthouse-integration.html', label: 'Lighthouse Integration', num: '09' },
+  { file: '10-accessibility-audit.html', label: 'Accessibility Audit', num: '10' },
+  { file: '11-api-docs.html', label: 'API Documentation', num: '11' },
+  { file: '12-recommendations-library.html', label: 'Recommendations', num: '12' },
+  { file: '21-business-case.html', label: 'Business Case', num: '21' },
+  { file: 'index.html', label: 'Screen Gallery', num: '13' },
+];
+let current = 0;
+const navList = document.getElementById('nav-list');
+const preview = document.getElementById('preview');
+const counter = document.getElementById('screen-counter');
+const titleEl = document.getElementById('current-title');
+const fileEl = document.getElementById('current-file');
+const searchEl = document.getElementById('search');
+const emptyState = document.getElementById('empty-state');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+
+function buildNav() {
+  navList.innerHTML = '';
+  screens.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'nav-item' + (i === current ? ' active' : '');
+    el.innerHTML = `<span class="nav-num">${s.num}</span><span>${s.label}</span>`;
+    el.addEventListener('click', () => loadScreen(i));
+    navList.appendChild(el);
+  });
+}
+function loadScreen(index) {
+  current = index;
+  const s = screens[index];
+  preview.src = s.file;
+  titleEl.textContent = s.label;
+  fileEl.textContent = s.file;
+  counter.textContent = `${index + 1} / ${screens.length}`;
+  btnPrev.disabled = index === 0;
+  btnNext.disabled = index === screens.length - 1;
+  document.querySelectorAll('.nav-item').forEach((el, i) => el.classList.toggle('active', i === index));
+  const activeEl = navList.querySelector('.nav-item.active');
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  location.hash = s.file.replace('.html', '');
+}
+function filterNav() {
+  const q = searchEl.value.toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('.nav-item').forEach((el, i) => {
+    const match = screens[i].label.toLowerCase().includes(q) || screens[i].file.toLowerCase().includes(q);
+    el.classList.toggle('hidden', !match);
+    if (match) visible++;
+  });
+  emptyState.classList.toggle('show', visible === 0);
+}
+buildNav();
+const hash = location.hash.replace('#', '');
+if (hash) { const idx = screens.findIndex(s => s.file.replace('.html','') === hash); loadScreen(idx >= 0 ? idx : 0); } else { loadScreen(0); }
+searchEl.addEventListener('input', filterNav);
+btnPrev.addEventListener('click', () => { if (current > 0) loadScreen(current - 1); });
+btnNext.addEventListener('click', () => { if (current < screens.length - 1) loadScreen(current + 1); });
+document.addEventListener('keydown', e => {
+  if (e.target === searchEl) return;
+  if (e.key === 'ArrowLeft' && current > 0) loadScreen(current - 1);
+  if (e.key === 'ArrowRight' && current < screens.length - 1) loadScreen(current + 1);
+});
+</script>
+</body>
+</html>

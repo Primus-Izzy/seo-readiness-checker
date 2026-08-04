@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Readiness, API Documentation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --accent2: #06B6D4;
+      --success: #16A34A; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px; --radius-lg: 14px;
+      --code-bg: #0F172A;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* HEADER */
+    .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 48px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 8px rgba(0,0,0,0.04); position: sticky; top: 0; z-index: 100; }
+    .header-logo { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; color: var(--ink); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .header-logo span { color: var(--primary); }
+    .coming-soon-badge { font-size: 12px; font-weight: 700; background: #FEF9C3; color: #854D0E; border-radius: 6px; padding: 3px 10px; }
+    .btn-back { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; background: none; border: 1.5px solid var(--border); color: var(--ink2); border-radius: var(--radius); padding: 7px 16px; cursor: pointer; transition: all 0.2s; }
+    .btn-back:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* LAYOUT */
+    .page-layout { display: flex; flex: 1; }
+
+    /* LEFT NAV */
+    .api-nav { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 28px 20px; flex-shrink: 0; position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; }
+    .api-nav-title { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink3); margin-bottom: 14px; }
+    .api-nav-link { display: block; font-size: 13px; font-weight: 500; color: var(--ink3); padding: 7px 12px; border-radius: 8px; text-decoration: none; transition: all 0.15s; margin-bottom: 2px; }
+    .api-nav-link:hover { background: var(--bg); color: var(--ink2); }
+    .api-nav-link.active { background: var(--surface2); color: var(--primary-dark); font-weight: 700; }
+    .api-nav-group { margin-bottom: 20px; }
+
+    /* MAIN CONTENT */
+    .api-content { flex: 1; padding: 40px 48px; max-width: 800px; }
+
+    /* COMING SOON HERO */
+    .coming-hero {
+      background: linear-gradient(135deg, #0F172A 0%, #064E3B 50%, #0891B2 100%);
+      border-radius: 20px; padding: 44px 40px; margin-bottom: 36px; text-align: center; color: #fff;
+    }
+    .coming-hero-icon { font-size: 48px; margin-bottom: 16px; }
+    .coming-hero-title { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+    .coming-hero-sub { font-size: 16px; color: rgba(255,255,255,0.7); max-width: 480px; margin: 0 auto 24px; line-height: 1.6; }
+    .coming-hero-badge { display: inline-block; background: #FEF9C3; color: #854D0E; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 6px 18px; }
+
+    /* SECTIONS */
+    .section { margin-bottom: 36px; }
+    .section-title { font-size: 20px; font-weight: 800; color: var(--ink); margin-bottom: 6px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+    .section-sub { font-size: 14px; color: var(--ink3); margin-bottom: 20px; line-height: 1.6; }
+
+    /* ENDPOINT CARD */
+    .endpoint-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+    .endpoint-header { padding: 16px 22px; display: flex; align-items: center; gap: 12px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+    .method-badge { font-size: 12px; font-weight: 800; border-radius: 6px; padding: 4px 10px; letter-spacing: 0.5px; }
+    .method-post { background: #DCFCE7; color: var(--primary-dark); }
+    .method-get  { background: #CFFAFE; color: #0C4A6E; }
+    .endpoint-path { font-family: monospace; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .endpoint-desc { font-size: 13px; color: var(--ink3); margin-left: auto; }
+    .endpoint-body { padding: 20px 22px; }
+    .param-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    .param-table thead th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink3); padding: 8px 12px; text-align: left; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .param-table tbody td { padding: 10px 12px; font-size: 13px; color: var(--ink2); border-bottom: 1px solid #F0FDF4; }
+    .param-table tbody tr:last-child td { border-bottom: none; }
+    .param-name { font-family: monospace; font-weight: 700; color: var(--accent); }
+    .param-type { font-size: 11px; font-weight: 600; background: #F1F5F9; border-radius: 4px; padding: 2px 6px; color: var(--ink3); }
+    .param-required { font-size: 10px; font-weight: 800; background: #FEF2F2; color: var(--danger); border-radius: 4px; padding: 2px 6px; }
+    .param-optional { font-size: 10px; font-weight: 600; background: #F1F5F9; color: var(--ink3); border-radius: 4px; padding: 2px 6px; }
+
+    /* CODE BLOCKS */
+    .code-block { background: var(--code-bg); border-radius: 12px; padding: 20px; margin-bottom: 16px; overflow-x: auto; }
+    .code-block-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .code-lang { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #64748B; }
+    .btn-copy-code { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
+    .btn-copy-code:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    pre { font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.8; color: #E2E8F0; white-space: pre-wrap; word-break: break-all; }
+    .json-key    { color: #93C5FD; }
+    .json-string { color: #86EFAC; }
+    .json-num    { color: #FCD34D; }
+    .json-bool   { color: #F9A8D4; }
+    .json-null   { color: #94A3B8; }
+    .code-comment { color: #475569; }
+
+    /* INFO CARDS */
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+    .info-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; }
+    .info-card-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .info-card-body { font-size: 13px; color: var(--ink3); line-height: 1.6; }
+    .info-card-body code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 12px; font-family: monospace; color: var(--ink2); }
+    .rate-table { width: 100%; border-collapse: collapse; }
+    .rate-table td { padding: 8px 0; font-size: 13px; color: var(--ink2); border-bottom: 1px solid #F0FDF4; }
+    .rate-table td:first-child { font-weight: 600; color: var(--ink); }
+    .rate-table tr:last-child td { border-bottom: none; }
+    .plan-badge { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 7px; }
+    .plan-free { background: #DCFCE7; color: var(--primary-dark); }
+    .plan-pro  { background: #CFFAFE; color: #0C4A6E; }
+    .plan-ent  { background: #F3E8FF; color: #6B21A8; }
+
+    /* WAITLIST FORM */
+    .waitlist-card { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); border-radius: 20px; padding: 36px; text-align: center; color: #fff; margin-bottom: 28px; }
+    .waitlist-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+    .waitlist-sub { font-size: 14px; opacity: 0.8; margin-bottom: 24px; }
+    .waitlist-form { display: flex; gap: 10px; max-width: 440px; margin: 0 auto; }
+    .waitlist-input { flex: 1; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; border: none; border-radius: var(--radius); padding: 12px 16px; outline: none; }
+    .waitlist-input::placeholder { color: #64748B; }
+    .btn-waitlist { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; background: var(--ink); color: #fff; border: none; border-radius: var(--radius); padding: 12px 22px; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+    .btn-waitlist:hover { background: #1E293B; }
+    .waitlist-note { font-size: 12px; opacity: 0.7; margin-top: 12px; }
+
+    /* SWAGGER NOTE */
+    .swagger-teaser { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 24px; display: flex; align-items: center; gap: 20px; }
+    .swagger-icon { font-size: 36px; flex-shrink: 0; }
+    .swagger-body { flex: 1; }
+    .swagger-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .swagger-desc { font-size: 13px; color: var(--ink3); line-height: 1.5; }
+    .swagger-badge { font-size: 11px; font-weight: 700; background: #FEF9C3; color: #854D0E; border-radius: 6px; padding: 2px 8px; margin-left: 8px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="header-logo" href="01-scanner.html">
+    <div class="logo-icon">✅</div>
+    SEO <span>Readiness</span>
+  </a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="coming-soon-badge">Coming Soon</span>
+    <button class="btn-back" onclick="window.location.href='01-scanner.html'">← Back to Scanner</button>
+  </div>
+</header>
+
+<div class="page-layout">
+  <!-- LEFT NAV -->
+  <nav class="api-nav">
+    <div class="api-nav-group">
+      <div class="api-nav-title">Getting Started</div>
+      <a class="api-nav-link active" href="#">Overview</a>
+      <a class="api-nav-link" href="#">Authentication</a>
+      <a class="api-nav-link" href="#">Rate Limits</a>
+    </div>
+    <div class="api-nav-group">
+      <div class="api-nav-title">Endpoints</div>
+      <a class="api-nav-link" href="#">POST /api/scan</a>
+      <a class="api-nav-link" href="#">GET /api/results/:id</a>
+      <a class="api-nav-link" href="#">GET /api/history</a>
+    </div>
+    <div class="api-nav-group">
+      <div class="api-nav-title">Reference</div>
+      <a class="api-nav-link" href="#">Score Schema</a>
+      <a class="api-nav-link" href="#">Error Codes</a>
+      <a class="api-nav-link" href="#">Changelog</a>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="api-content">
+
+    <!-- COMING SOON HERO -->
+    <div class="coming-hero">
+      <div class="coming-hero-icon">⚡</div>
+      <div class="coming-hero-title">SEO Readiness API</div>
+      <div class="coming-hero-sub">Integrate our 17+ SEO checks directly into your app, CMS, or CI/CD pipeline. Get structured JSON results in milliseconds.</div>
+      <span class="coming-hero-badge">Developer Access, Coming Soon</span>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="section">
+      <div class="section-title">API Overview</div>
+      <div class="section-sub">The SEO Readiness API exposes our full scanning engine as a REST endpoint. Scan any public URL and receive a detailed, structured JSON report, identical to what you see in the web UI, but machine-readable and pipeable into your workflows.</div>
+    </div>
+
+    <!-- ENDPOINT: POST /api/scan -->
+    <div class="section">
+      <div class="section-title">Endpoints</div>
+      <div class="endpoint-card">
+        <div class="endpoint-header">
+          <span class="method-badge method-post">POST</span>
+          <span class="endpoint-path">/api/scan</span>
+          <span class="endpoint-desc">Submit URL for scanning</span>
+        </div>
+        <div class="endpoint-body">
+          <p style="font-size:13px;color:var(--ink3);margin-bottom:16px;">Submit a URL to scan. Returns a full SEO readiness report including scores, check results, and recommendations.</p>
+          <table class="param-table">
+            <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><span class="param-name">url</span></td><td><span class="param-type">string</span></td><td><span class="param-required">Required</span></td><td>The full URL to scan (must include https://)</td></tr>
+              <tr><td><span class="param-name">template</span></td><td><span class="param-type">string</span></td><td><span class="param-optional">Optional</span></td><td>Site type: general, ecommerce, blog, saas, portfolio</td></tr>
+              <tr><td><span class="param-name">include_recommendations</span></td><td><span class="param-type">boolean</span></td><td><span class="param-optional">Optional</span></td><td>Include prioritized recommendations in response (default: true)</td></tr>
+              <tr><td><span class="param-name">webhook_url</span></td><td><span class="param-type">string</span></td><td><span class="param-optional">Optional</span></td><td>POST results to this URL when scan completes (async mode)</td></tr>
+            </tbody>
+          </table>
+
+          <!-- REQUEST EXAMPLE -->
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">Request · JSON</span>
+              <button class="btn-copy-code">Copy</button>
+            </div>
+<pre><span class="code-comment">// POST https://api.seoreadiness.app/api/scan
+// Headers: Authorization: Bearer YOUR_API_KEY
+//          Content-Type: application/json</span>
+
+{
+  <span class="json-key">"url"</span>: <span class="json-string">"https://example.com"</span>,
+  <span class="json-key">"template"</span>: <span class="json-string">"blog"</span>,
+  <span class="json-key">"include_recommendations"</span>: <span class="json-bool">true</span>
+}</pre>
+          </div>
+
+          <!-- RESPONSE EXAMPLE -->
+          <div class="code-block">
+            <div class="code-block-header">
+              <span class="code-lang">Response · JSON · 200 OK</span>
+              <button class="btn-copy-code">Copy</button>
+            </div>
+<pre>{
+  <span class="json-key">"scan_id"</span>: <span class="json-string">"scn_7a4f91e3b2c8"</span>,
+  <span class="json-key">"url"</span>: <span class="json-string">"https://example.com"</span>,
+  <span class="json-key">"scanned_at"</span>: <span class="json-string">"2026-05-21T09:14:32Z"</span>,
+  <span class="json-key">"duration_ms"</span>: <span class="json-num">1842</span>,
+  <span class="json-key">"overall_score"</span>: <span class="json-num">74</span>,
+  <span class="json-key">"score_label"</span>: <span class="json-string">"Good"</span>,
+  <span class="json-key">"categories"</span>: {
+    <span class="json-key">"meta_tags"</span>: { <span class="json-key">"score"</span>: <span class="json-num">90</span>, <span class="json-key">"status"</span>: <span class="json-string">"pass"</span> },
+    <span class="json-key">"social"</span>: { <span class="json-key">"score"</span>: <span class="json-num">78</span>, <span class="json-key">"status"</span>: <span class="json-string">"warning"</span> },
+    <span class="json-key">"content_structure"</span>: { <span class="json-key">"score"</span>: <span class="json-num">82</span>, <span class="json-key">"status"</span>: <span class="json-string">"pass"</span> },
+    <span class="json-key">"technical"</span>: { <span class="json-key">"score"</span>: <span class="json-num">65</span>, <span class="json-key">"status"</span>: <span class="json-string">"warning"</span> },
+    <span class="json-key">"performance"</span>: { <span class="json-key">"score"</span>: <span class="json-num">58</span>, <span class="json-key">"status"</span>: <span class="json-string">"fail"</span> },
+    <span class="json-key">"accessibility"</span>: { <span class="json-key">"score"</span>: <span class="json-num">88</span>, <span class="json-key">"status"</span>: <span class="json-string">"pass"</span> }
+  },
+  <span class="json-key">"checks"</span>: {
+    <span class="json-key">"https"</span>: { <span class="json-key">"passed"</span>: <span class="json-bool">true</span>, <span class="json-key">"detail"</span>: <span class="json-string">"TLS 1.3 detected"</span> },
+    <span class="json-key">"meta_title"</span>: { <span class="json-key">"passed"</span>: <span class="json-bool">true</span>, <span class="json-key">"length"</span>: <span class="json-num">58</span>, <span class="json-key">"value"</span>: <span class="json-string">"Tech Blog NG..."</span> },
+    <span class="json-key">"meta_description"</span>: { <span class="json-key">"passed"</span>: <span class="json-bool">true</span>, <span class="json-key">"length"</span>: <span class="json-num">148</span> },
+    <span class="json-key">"schema_markup"</span>: { <span class="json-key">"passed"</span>: <span class="json-bool">false</span>, <span class="json-key">"detail"</span>: <span class="json-string">"No JSON-LD found"</span> },
+    <span class="json-key">"twitter_cards"</span>: { <span class="json-key">"passed"</span>: <span class="json-bool">false</span>, <span class="json-key">"detail"</span>: <span class="json-string">"Missing twitter:card"</span> },
+    <span class="json-key">"page_size_mb"</span>: <span class="json-num">2.4</span>,
+    <span class="json-key">"load_time_ms"</span>: <span class="json-num">1842</span>,
+    <span class="json-key">"images_missing_alt"</span>: <span class="json-num">4</span>,
+    <span class="json-key">"lang_attr"</span>: <span class="json-string">"en"</span>,
+    <span class="json-key">"charset"</span>: <span class="json-string">"UTF-8"</span>
+  },
+  <span class="json-key">"recommendations"</span>: [
+    {
+      <span class="json-key">"priority"</span>: <span class="json-string">"high"</span>,
+      <span class="json-key">"check"</span>: <span class="json-string">"schema_markup"</span>,
+      <span class="json-key">"title"</span>: <span class="json-string">"Add Schema Markup (JSON-LD)"</span>,
+      <span class="json-key">"score_gain"</span>: <span class="json-num">8</span>
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- GET endpoint -->
+      <div class="endpoint-card">
+        <div class="endpoint-header">
+          <span class="method-badge method-get">GET</span>
+          <span class="endpoint-path">/api/results/:scan_id</span>
+          <span class="endpoint-desc">Retrieve a previous scan</span>
+        </div>
+        <div class="endpoint-body">
+          <p style="font-size:13px;color:var(--ink3);">Retrieve results for a previously completed scan by scan_id. Useful for async scans triggered via webhook_url.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUTH + RATE LIMITS -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-title">🔑 Authentication</div>
+        <div class="info-card-body">
+          Include your API key in the request header:<br/><br/>
+          <code>Authorization: Bearer YOUR_API_KEY</code><br/><br/>
+          Generate your API key from the dashboard after joining the waitlist.
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-title">⏱ Rate Limits</div>
+        <div class="info-card-body">
+          <table class="rate-table">
+            <tr><td><span class="plan-badge plan-free">Free</span></td><td>10 scans / day</td></tr>
+            <tr><td><span class="plan-badge plan-pro">Pro</span></td><td>500 scans / day</td></tr>
+            <tr><td><span class="plan-badge plan-ent">Enterprise</span></td><td>Unlimited</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WAITLIST -->
+    <div class="waitlist-card">
+      <div class="waitlist-title">Join the API Waitlist</div>
+      <div class="waitlist-sub">Be first to access the SEO Readiness API when it launches. Early users get 3 months of Pro plan free.</div>
+      <div class="waitlist-form">
+        <input type="email" class="waitlist-input" placeholder="your@email.com" />
+        <button class="btn-waitlist">Join Waitlist →</button>
+      </div>
+      <div class="waitlist-note">No spam · Unsubscribe anytime · Expected launch: Q3 2026</div>
+    </div>
+
+    <!-- SWAGGER TEASER -->
+    <div class="swagger-teaser">
+      <span class="swagger-icon">📘</span>
+      <div class="swagger-body">
+        <div class="swagger-title">Interactive API Docs (Swagger UI) <span class="swagger-badge">Coming Soon</span></div>
+        <div class="swagger-desc">Once the API launches, this page will include a full interactive Swagger UI where you can test every endpoint directly in your browser, no Postman needed.</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,306 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Readiness, Scanning...</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --accent2: #06B6D4;
+      --success: #16A34A; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px; --radius-lg: 14px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* HEADER */
+    .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 48px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 8px rgba(0,0,0,0.04); }
+    .header-logo { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; color: var(--ink); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .header-logo span { color: var(--primary); }
+    .btn-cancel { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; background: none; border: 1.5px solid var(--border); color: var(--ink3); border-radius: var(--radius); padding: 7px 16px; cursor: pointer; transition: all 0.2s; }
+    .btn-cancel:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* MAIN */
+    .scan-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+    .scan-container { width: 100%; max-width: 680px; }
+
+    /* SCANNING CARD */
+    .scan-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 20px; padding: 40px;
+      box-shadow: 0 8px 32px rgba(22,163,74,0.1);
+    }
+
+    /* ANIMATED SCANNER */
+    .scanner-visual { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; }
+    .scanner-ring-outer {
+      width: 100px; height: 100px; border-radius: 50%;
+      border: 3px solid var(--border); position: relative; margin-bottom: 20px;
+      animation: rotate 2s linear infinite;
+    }
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .scanner-ring-outer::before {
+      content: ''; position: absolute; inset: -3px;
+      border-radius: 50%; border: 3px solid transparent;
+      border-top-color: var(--primary);
+      animation: rotate 1.4s linear infinite;
+    }
+    .scanner-ring-inner {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 70px; height: 70px; border-radius: 50%;
+      border: 3px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .scanner-ring-inner::before {
+      content: ''; position: absolute; inset: -3px;
+      border-radius: 50%; border: 3px solid transparent;
+      border-bottom-color: var(--accent2);
+      animation: rotate 1.8s linear infinite reverse;
+    }
+    .scanner-icon { font-size: 24px; animation: none; }
+    .scanning-url { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .scanning-sub { font-size: 14px; color: var(--ink3); }
+
+    /* PROGRESS BAR */
+    .progress-section { margin-bottom: 28px; }
+    .progress-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .progress-label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+    .progress-count { font-size: 13px; font-weight: 700; color: var(--primary); }
+    .progress-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, #4ADE80 100%); border-radius: 4px; transition: width 0.4s ease; }
+    .progress-eta { font-size: 12px; color: var(--ink3); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+    .eta-dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* CHECKS LIST */
+    .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .check-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; transition: background 0.2s; }
+    .check-item:hover { background: var(--bg); }
+    .check-status { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .check-status.done { background: #DCFCE7; }
+    .check-status.done::before { content: '✓'; color: var(--success); font-weight: 800; }
+    .check-status.active {
+      background: var(--primary-light); border: 2px solid var(--primary);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { from { border-top-color: var(--primary); border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .check-status.active::before { content: ''; }
+    .check-status.pending { background: #F1F5F9; }
+    .check-status.pending::before { content: '○'; color: var(--ink3); font-size: 14px; }
+    .check-name { font-size: 13px; font-weight: 500; color: var(--ink2); }
+    .check-item.done .check-name { color: var(--ink); }
+    .check-item.active .check-name { color: var(--primary-dark); font-weight: 700; }
+    .check-item.pending .check-name { color: var(--ink3); }
+    .check-time { font-size: 11px; color: var(--ink3); margin-left: auto; }
+    .check-item.done .check-time { color: var(--success); }
+
+    /* LIVE LOG */
+    .live-log {
+      margin-top: 20px; background: #0F172A; border-radius: 10px;
+      padding: 16px; font-family: monospace; font-size: 12px;
+      max-height: 120px; overflow-y: auto;
+    }
+    .log-line { display: flex; gap: 10px; margin-bottom: 4px; }
+    .log-time { color: #64748B; flex-shrink: 0; }
+    .log-ok   { color: #4ADE80; }
+    .log-info { color: #67E8F9; }
+    .log-warn { color: #FCD34D; }
+    .log-blink { display: inline-block; width: 8px; height: 14px; background: #4ADE80; animation: blink 0.8s step-end infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* CANCEL NOTE */
+    .cancel-note { text-align: center; margin-top: 20px; font-size: 13px; color: var(--ink3); }
+    .cancel-note a { color: var(--danger); font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="header-logo" href="01-scanner.html">
+    <div class="logo-icon">✅</div>
+    SEO <span>Readiness</span>
+  </a>
+  <button class="btn-cancel" onclick="window.location.href='01-scanner.html'">✕ Cancel Scan</button>
+</header>
+
+<main class="scan-main">
+  <div class="scan-container">
+    <div class="scan-card">
+
+      <!-- SCANNER VISUAL -->
+      <div class="scanner-visual">
+        <div class="scanner-ring-outer">
+          <div class="scanner-ring-inner">
+            <span class="scanner-icon">🌐</span>
+          </div>
+        </div>
+        <div class="scanning-url">Scanning example.com...</div>
+        <div class="scanning-sub">Running 17 SEO readiness checks</div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span class="progress-label">Checks completed</span>
+          <span class="progress-count">7 / 17</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: 41%;"></div>
+        </div>
+        <div class="progress-eta">
+          <span class="eta-dot"></span>
+          <span>~5 seconds remaining</span>
+        </div>
+      </div>
+
+      <!-- CHECKS LIST -->
+      <div class="checks-grid">
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">HTTPS Check</span>
+          <span class="check-time">0.1s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Meta Title</span>
+          <span class="check-time">0.2s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Meta Description</span>
+          <span class="check-time">0.2s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Viewport Tag</span>
+          <span class="check-time">0.3s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Open Graph</span>
+          <span class="check-time">0.4s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Heading Structure</span>
+          <span class="check-time">0.5s</span>
+        </div>
+        <div class="check-item done">
+          <div class="check-status done"></div>
+          <span class="check-name">Canonical Tag</span>
+          <span class="check-time">0.6s</span>
+        </div>
+        <div class="check-item active">
+          <div class="check-status active"></div>
+          <span class="check-name">Schema Markup</span>
+          <span class="check-time" style="color:var(--primary);">running…</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Image Alt Text</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Page Load Time</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Page Size</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Robots Meta</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Twitter Cards</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Language (lang=)</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Charset Declaration</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Structured Data</span>
+          <span class="check-time">,</span>
+        </div>
+        <div class="check-item pending">
+          <div class="check-status pending"></div>
+          <span class="check-name">Accessibility</span>
+          <span class="check-time">,</span>
+        </div>
+      </div>
+
+      <!-- LIVE LOG -->
+      <div class="live-log">
+        <div class="log-line">
+          <span class="log-time">[0.1s]</span>
+          <span class="log-ok">✓ HTTPS enabled, TLS 1.3 detected</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.2s]</span>
+          <span class="log-ok">✓ Meta title: "Tech Blog NG | Nigeria's Tech Hub" (38 chars)</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.2s]</span>
+          <span class="log-ok">✓ Meta description: 148 chars, within 120–160 range</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.3s]</span>
+          <span class="log-ok">✓ Viewport meta tag present</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.4s]</span>
+          <span class="log-ok">✓ Open Graph: og:title, og:description, og:image found</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.5s]</span>
+          <span class="log-ok">✓ H1: 1 found · H2: 8 found · H3: 24 found</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.6s]</span>
+          <span class="log-ok">✓ Canonical tag: &lt;link rel="canonical"&gt; present</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[0.7s]</span>
+          <span class="log-info">→ Checking JSON-LD / schema.org markup...</span>
+        </div>
+        <div class="log-line">
+          <span class="log-time">[now]</span>
+          <span class="log-info"><span class="log-blink"></span></span>
+        </div>
+      </div>
+
+      <div class="cancel-note">
+        Scan taking too long? <a onclick="window.location.href='01-scanner.html'">Cancel and try again</a>
+        &nbsp;·&nbsp; View <a onclick="window.location.href='03-results.html'">sample report</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Simulate scan completing after 3 seconds
+  setTimeout(() => {
+    window.location.href = '03-results.html';
+  }, 3500);
+</script>
+
+</body>
+</html>

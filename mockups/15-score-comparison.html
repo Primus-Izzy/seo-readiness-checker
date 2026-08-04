@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Industry SEO Score Benchmarks, SEO Readiness Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    .topnav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; gap: 16px; height: 56px; }
+    .nav-logo { font-weight: 800; font-size: 16px; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .nav-sep { color: var(--ink3); }
+    .nav-page { font-size: 14px; color: var(--ink2); font-weight: 500; }
+    .nav-back { margin-left: auto; font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 500; padding: 6px 14px; border: 1px solid rgba(8,145,178,0.3); border-radius: var(--radius); transition: background 0.2s; }
+    .nav-back:hover { background: rgba(8,145,178,0.08); }
+
+    .page-hero { background: linear-gradient(135deg, #064E3B 0%, #16A34A 100%); padding: 48px 40px 40px; color: #fff; }
+    .hero-kicker { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #BBF7D0; margin-bottom: 10px; }
+    .hero-title { font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+    .hero-sub { font-size: 15px; color: rgba(255,255,255,0.8); max-width: 580px; line-height: 1.6; margin-bottom: 20px; }
+    .your-score-banner { display: inline-flex; align-items: center; gap: 20px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 16px 24px; }
+    .your-score-ring { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+    .your-score-text strong { font-size: 18px; font-weight: 700; display: block; }
+    .your-score-text span { font-size: 13px; color: rgba(255,255,255,0.75); }
+    .above-avg { background: rgba(22,163,74,0.3); border: 1px solid #4ADE80; border-radius: var(--radius); padding: 6px 14px; font-size: 13px; font-weight: 600; color: #4ADE80; margin-top: 10px; display: inline-block; }
+
+    .main-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+    .section-title { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .section-sub { font-size: 14px; color: var(--ink3); margin-bottom: 24px; }
+    .section-gap { margin-bottom: 40px; }
+
+    /* INDUSTRY BENCHMARKS */
+    .industry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 40px; }
+    .industry-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px 24px; transition: border-color 0.2s, box-shadow 0.2s; position: relative; }
+    .industry-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(22,163,74,0.1); }
+    .industry-card.your-industry { border-color: var(--primary); background: #F0FDF4; }
+    .your-badge { position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700; background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 999px; }
+    .ind-icon { font-size: 28px; margin-bottom: 8px; }
+    .ind-name { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 12px; }
+    .ind-bar-wrap { margin-bottom: 8px; }
+    .ind-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink3); margin-bottom: 4px; }
+    .ind-bar-label strong { color: var(--ink); }
+    .ind-bar-track { height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+    .ind-bar-fill { height: 100%; border-radius: 999px; }
+    .ind-your-score { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 8px; }
+    .score-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .ind-verdict { font-size: 12px; font-weight: 600; }
+    .verdict-above { color: var(--primary); }
+    .verdict-below { color: var(--danger); }
+
+    /* HISTOGRAM */
+    .histogram-wrap { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 40px; }
+    .histogram-title { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .histogram-sub { font-size: 13px; color: var(--ink3); margin-bottom: 24px; }
+    .histogram { display: flex; align-items: flex-end; gap: 8px; height: 160px; border-bottom: 2px solid var(--border); padding-bottom: 0; }
+    .hist-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .hist-bar { width: 100%; border-radius: 4px 4px 0 0; transition: opacity 0.2s; }
+    .hist-bar:hover { opacity: 0.8; }
+    .hist-bar.your-range { border: 2px solid var(--primary); }
+    .hist-label { font-size: 10px; color: var(--ink3); padding-top: 6px; }
+    .hist-count { font-size: 11px; font-weight: 600; color: var(--ink2); }
+
+    /* PATTERNS */
+    .patterns-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 40px; }
+    .pattern-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 18px 20px; transition: border-color 0.2s; }
+    .pattern-card:hover { border-color: var(--primary); }
+    .pattern-icon { font-size: 24px; margin-bottom: 8px; }
+    .pattern-title { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .pattern-desc { font-size: 12px; color: var(--ink3); line-height: 1.5; }
+
+    /* STAT CALLOUT */
+    .stat-callout { background: linear-gradient(135deg, #064E3B 0%, #16A34A 100%); border-radius: 12px; padding: 32px; color: #fff; text-align: center; margin-bottom: 32px; }
+    .stat-callout-num { font-size: 56px; font-weight: 800; margin-bottom: 6px; }
+    .stat-callout-text { font-size: 15px; color: rgba(255,255,255,0.85); max-width: 480px; margin: 0 auto 20px; line-height: 1.6; }
+    .btn-white { background: #fff; color: var(--primary); font-size: 14px; font-weight: 700; padding: 12px 24px; border-radius: var(--radius); border: none; cursor: pointer; transition: opacity 0.2s; }
+    .btn-white:hover { opacity: 0.92; }
+
+    .download-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; background: var(--primary); color: #fff; border-radius: var(--radius); font-size: 14px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; transition: background 0.2s; }
+    .download-btn:hover { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="nav-logo" href="index.html">✅ SEO Readiness</a>
+  <span class="nav-sep">/</span>
+  <span class="nav-page">Score Comparison</span>
+  <a class="nav-back" href="index.html">Back to Gallery</a>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-kicker">Screen 15</div>
+  <h1 class="hero-title">How Does Your Score Compare?</h1>
+  <p class="hero-sub">See your SEO score against industry averages. Based on data from over 140,000 sites we have scanned. Know if you are ahead or behind your competitors.</p>
+  <div class="your-score-banner">
+    <div class="your-score-ring">74</div>
+    <div class="your-score-text">
+      <strong>example.com</strong>
+      <span>Your current SEO score</span>
+      <div class="above-avg">Above average for Blog sites (avg 69)</div>
+    </div>
+  </div>
+</div>
+
+<div class="main-wrap">
+
+  <!-- INDUSTRY BENCHMARKS -->
+  <div class="section-gap">
+    <div class="section-title">Average SEO Score by Industry</div>
+    <div class="section-sub">Based on 140,000+ sites scanned. Scores reflect median across all sites in each category.</div>
+    <div class="industry-grid">
+
+      <div class="industry-card your-industry">
+        <span class="your-badge">Your Industry</span>
+        <div class="ind-icon">📝</div>
+        <div class="ind-name">Blog / Media</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>69</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:69%;background:var(--primary);"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot"></span><span class="ind-verdict verdict-above">Your score (74) is 5 points above average</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">🛒</div>
+        <div class="ind-name">E-commerce</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>68</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:68%;background:#0891B2;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#0891B2"></span><span style="font-size:12px;color:var(--ink3)">Your score: 6 pts above this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">🏥</div>
+        <div class="ind-name">Healthcare</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>72</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:72%;background:#7C3AED;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#7C3AED"></span><span style="font-size:12px;color:var(--ink3)">Your score: 2 pts above this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">🍽️</div>
+        <div class="ind-name">Restaurant / F&amp;B</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>59</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:59%;background:#CA8A04;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#CA8A04"></span><span style="font-size:12px;color:var(--ink3)">Your score: 15 pts above this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">⚖️</div>
+        <div class="ind-name">Law Firm / Legal</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>64</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:64%;background:#DC2626;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#DC2626"></span><span style="font-size:12px;color:var(--ink3)">Your score: 10 pts above this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">🏠</div>
+        <div class="ind-name">Real Estate</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>71</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:71%;background:#0E7490;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#0E7490"></span><span style="font-size:12px;color:var(--ink3)">Your score: 3 pts above this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">💻</div>
+        <div class="ind-name">SaaS / Software</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>77</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:77%;background:#4338CA;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#4338CA"></span><span style="font-size:12px;color:var(--ink3)">Your score: 3 pts below this industry</span></div>
+      </div>
+
+      <div class="industry-card">
+        <div class="ind-icon">🎓</div>
+        <div class="ind-name">Education</div>
+        <div class="ind-bar-wrap">
+          <div class="ind-bar-label"><span>Industry Average</span><strong>65</strong></div>
+          <div class="ind-bar-track"><div class="ind-bar-fill" style="width:65%;background:#B45309;"></div></div>
+        </div>
+        <div class="ind-your-score"><span class="score-dot" style="background:#B45309"></span><span style="font-size:12px;color:var(--ink3)">Your score: 9 pts above this industry</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- HISTOGRAM -->
+  <div class="histogram-wrap section-gap">
+    <div class="histogram-title">Score Distribution Across All 140,000+ Sites Scanned</div>
+    <div class="histogram-sub">Where does your site fall relative to all sites we have analyzed? Your score of 74 is highlighted.</div>
+    <div class="histogram">
+      <div class="hist-col"><div class="hist-count">2.1K</div><div class="hist-bar" style="height:20px;background:#DC2626;opacity:0.6;"></div><div class="hist-label">0-20</div></div>
+      <div class="hist-col"><div class="hist-count">8.4K</div><div class="hist-bar" style="height:48px;background:#DC2626;opacity:0.7;"></div><div class="hist-label">20-30</div></div>
+      <div class="hist-col"><div class="hist-count">14.2K</div><div class="hist-bar" style="height:72px;background:#CA8A04;opacity:0.7;"></div><div class="hist-label">30-40</div></div>
+      <div class="hist-col"><div class="hist-count">19.8K</div><div class="hist-bar" style="height:96px;background:#CA8A04;opacity:0.8;"></div><div class="hist-label">40-50</div></div>
+      <div class="hist-col"><div class="hist-count">28.4K</div><div class="hist-bar" style="height:128px;background:#CA8A04;opacity:0.9;"></div><div class="hist-label">50-60</div></div>
+      <div class="hist-col"><div class="hist-count">32.1K</div><div class="hist-bar" style="height:148px;background:#16A34A;opacity:0.7;"></div><div class="hist-label">60-70</div></div>
+      <div class="hist-col"><div class="hist-count">24.6K</div><div class="hist-bar hist-bar your-range" style="height:114px;background:#16A34A;opacity:0.9;"></div><div class="hist-label" style="color:var(--primary);font-weight:700;">70-80 ★</div></div>
+      <div class="hist-col"><div class="hist-count">9.8K</div><div class="hist-bar" style="height:52px;background:#16A34A;opacity:0.8;"></div><div class="hist-label">80-90</div></div>
+      <div class="hist-col"><div class="hist-count">1.6K</div><div class="hist-bar" style="height:18px;background:#16A34A;opacity:0.9;"></div><div class="hist-label">90-100</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--ink3);margin-top:12px;">Your score of 74 places you in the top 28% of all sites scanned. The star (★) marks your range.</div>
+  </div>
+
+  <!-- STAT CALLOUT -->
+  <div class="stat-callout section-gap">
+    <div class="stat-callout-num">3.4x</div>
+    <div class="stat-callout-text">Sites scoring 80 or above get 3.4 times more organic traffic than sites scoring below 50. Every point improvement matters. Your score of 74 is close to that threshold.</div>
+    <button class="btn-white">See My Personalized Improvements</button>
+  </div>
+
+  <!-- PATTERNS -->
+  <div class="section-gap">
+    <div class="section-title">What Sites Scoring 80+ Have in Common</div>
+    <div class="section-sub">Five patterns we consistently see in high-scoring sites, based on our analysis of 11,400+ sites that score above 80.</div>
+    <div class="patterns-grid">
+      <div class="pattern-card"><div class="pattern-icon">⚡</div><div class="pattern-title">Fast load times</div><div class="pattern-desc">92% pass Core Web Vitals. They treat speed as a feature, not an afterthought.</div></div>
+      <div class="pattern-card"><div class="pattern-icon">📋</div><div class="pattern-title">Complete schema markup</div><div class="pattern-desc">88% have structured data on key pages, enabling rich search results.</div></div>
+      <div class="pattern-card"><div class="pattern-icon">📱</div><div class="pattern-title">Mobile-optimized</div><div class="pattern-desc">96% have identical content on mobile and desktop. No hidden text on mobile.</div></div>
+      <div class="pattern-card"><div class="pattern-icon">🗺️</div><div class="pattern-title">Clean sitemap</div><div class="pattern-desc">Their sitemaps contain only indexable pages. No 404s or noindex pages in the sitemap.</div></div>
+      <div class="pattern-card"><div class="pattern-icon">🔗</div><div class="pattern-title">Strong internal linking</div><div class="pattern-desc">They link related content together systematically, spreading PageRank to important pages.</div></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:16px 0 32px;">
+    <a class="download-btn" href="#">Download Full Benchmark Report</a>
+  </div>
+
+</div>
+
+</body>
+</html>

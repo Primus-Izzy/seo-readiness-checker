@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Readiness Checker, Mockup Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --accent2: #06B6D4;
+      --success: #16A34A; --warning: #CA8A04; --danger: #DC2626;
+      --score-excellent: #16A34A; --score-good: #CA8A04; --score-poor: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px; --radius-lg: 14px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    .hero {
+      background: linear-gradient(135deg, #0F172A 0%, #064E3B 50%, #16A34A 100%);
+      padding: 64px 40px 56px; text-align: center; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 30% 60%, rgba(22,163,74,0.2) 0%, transparent 55%),
+                  radial-gradient(ellipse at 70% 30%, rgba(8,145,178,0.15) 0%, transparent 50%);
+    }
+    .hero-inner { position: relative; z-index: 1; }
+    .hero-logo { display: inline-flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 16px; }
+    .hero-logo-icon { width: 52px; height: 52px; background: var(--primary); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 0 0 3px rgba(22,163,74,0.3); }
+    .hero h1 { font-size: 28px; font-weight: 300; color: #D1FAE5; max-width: 560px; margin: 0 auto 14px; line-height: 1.4; }
+    .hero h1 strong { font-weight: 700; color: #fff; }
+    .hero-stats { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); border: 1px solid rgba(209,250,229,0.3); border-radius: 999px; padding: 8px 20px; font-size: 13px; color: #BBF7D0; margin-top: 10px; }
+    .hero-stats .dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; }
+    .hero-score-demo { display: inline-flex; align-items: center; gap: 24px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 16px 32px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+    .score-demo-item { text-align: center; }
+    .score-demo-ring { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; margin: 0 auto 6px; }
+    .score-demo-ring.excellent { background: rgba(22,163,74,0.3); border: 3px solid #16A34A; color: #4ADE80; }
+    .score-demo-ring.good { background: rgba(202,138,4,0.3); border: 3px solid #CA8A04; color: #FCD34D; }
+    .score-demo-ring.poor { background: rgba(220,38,38,0.3); border: 3px solid #DC2626; color: #FCA5A5; }
+    .score-demo-label { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .score-demo-range { font-size: 10px; color: rgba(255,255,255,0.4); }
+
+    .filter-bar { background: var(--surface); border-bottom: 2px solid var(--border); padding: 0 40px; display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-x: auto; }
+    .filter-tab { padding: 16px 18px; font-size: 13px; font-weight: 500; color: var(--ink3); border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; white-space: nowrap; }
+    .filter-tab:hover { color: var(--primary); }
+    .filter-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+
+    .gallery-body { padding: 40px; max-width: 1280px; margin: 0 auto; }
+    .section-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink3); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin-bottom: 40px; }
+
+    .screen-card { background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); overflow: hidden; box-shadow: 0 2px 12px rgba(15,23,42,0.06); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+    .screen-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(22,163,74,0.15); border-color: var(--primary); }
+    .card-preview { height: 160px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; font-size: 44px; }
+    .card-preview.p-green  { background: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%); }
+    .card-preview.p-cyan   { background: linear-gradient(135deg, #CFFAFE 0%, #A5F3FC 100%); }
+    .card-preview.p-dark   { background: linear-gradient(135deg, #0F172A 0%, #064E3B 100%); }
+    .card-preview.p-yellow { background: linear-gradient(135deg, #FEF9C3 0%, #FEF08A 100%); }
+    .card-preview.p-mixed  { background: linear-gradient(135deg, #DCFCE7 0%, #CFFAFE 100%); }
+    .card-preview.p-purple { background: linear-gradient(135deg, #F3E8FF 0%, #E9D5FF 100%); }
+    .card-preview.p-teal   { background: linear-gradient(135deg, #CCFBF1 0%, #99F6E4 100%); }
+    .card-preview.p-blue   { background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%); }
+    .card-num { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 700; letter-spacing: 1px; background: rgba(0,0,0,0.15); color: #fff; border-radius: 6px; padding: 3px 8px; }
+    .card-status { position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; border-radius: 999px; padding: 3px 10px; }
+    .status-ready   { background: #DCFCE7; color: #15803D; }
+    .status-new     { background: #DBEAFE; color: #1D4ED8; }
+    .card-body { padding: 18px 22px 22px; flex: 1; display: flex; flex-direction: column; }
+    .card-index { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--primary); margin-bottom: 5px; }
+    .card-title { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: var(--ink3); line-height: 1.6; flex: 1; }
+    .card-footer { margin-top: 14px; padding-top: 14px; border-top: 1px solid #F0FDF4; display: flex; align-items: center; justify-content: space-between; }
+    .card-tag { font-size: 11px; font-weight: 500; background: var(--surface2); color: var(--primary-dark); border-radius: 6px; padding: 3px 8px; }
+    .card-link { font-size: 13px; font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: 4px; }
+
+    .gallery-footer { text-align: center; padding: 40px; border-top: 1px solid var(--border); color: var(--ink3); font-size: 13px; }
+    .gallery-footer strong { color: var(--ink2); }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-logo">
+      <div class="hero-logo-icon">✅</div>
+      SEO Readiness
+    </div>
+    <h1>Instant <strong>SEO Health Reports</strong><br>for Any Website</h1>
+    <div class="hero-stats">
+      <span class="dot"></span>
+      21 screens &nbsp;·&nbsp; 87 SEO checks &nbsp;·&nbsp; Full SEO Platform
+    </div>
+    <div class="hero-score-demo">
+      <div class="score-demo-item"><div class="score-demo-ring excellent">92</div><div class="score-demo-label">Excellent</div><div class="score-demo-range">80-100</div></div>
+      <div class="score-demo-item"><div class="score-demo-ring good">72</div><div class="score-demo-label">Good</div><div class="score-demo-range">60-79</div></div>
+      <div class="score-demo-item"><div class="score-demo-ring poor">44</div><div class="score-demo-label">Needs Work</div><div class="score-demo-range">Below 60</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-tab active" onclick="filterAll()">All (20)</button>
+  <button class="filter-tab" onclick="filterGroup('Scanner')">Scanner</button>
+  <button class="filter-tab" onclick="filterGroup('Reports')">Reports</button>
+  <button class="filter-tab" onclick="filterGroup('Developer')">Developer</button>
+  <button class="filter-tab" onclick="filterGroup('Education')">Education</button>
+  <button class="filter-tab" onclick="filterGroup('Agency')">Agency</button>
+</div>
+
+<div class="gallery-body">
+
+  <p class="section-label">Core Screens (01-12)</p>
+  <div class="gallery-grid">
+
+    <a href="01-scanner.html" class="screen-card" data-group="Scanner">
+      <div class="card-preview p-green"><span class="card-num">01</span><span class="status-ready card-status">Ready</span>🔍</div>
+      <div class="card-body"><div class="card-index">Screen 01 · Scanner</div><div class="card-title">Main Scanner</div><div class="card-desc">URL input with template selector tabs, recent scans history, and 3-step how-it-works explainer.</div><div class="card-footer"><span class="card-tag">Entry Point</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="02-scanning.html" class="screen-card" data-group="Scanner">
+      <div class="card-preview p-cyan"><span class="card-num">02</span><span class="status-ready card-status">Ready</span>⟳</div>
+      <div class="card-body"><div class="card-index">Screen 02 · Scanner</div><div class="card-title">Scan in Progress</div><div class="card-desc">Animated scanning state, live check list ticking through 17 SEO checks with progress indicator and ETA.</div><div class="card-footer"><span class="card-tag">Loading State</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="03-results.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-mixed"><span class="card-num">03</span><span class="status-ready card-status">Ready</span>📊</div>
+      <div class="card-body"><div class="card-index">Screen 03 · Reports</div><div class="card-title">Scan Results</div><div class="card-desc">Full SEO report, 74/100 score ring, 6 category breakdowns with Pass/Warning/Fail badges, and prioritized recommendations.</div><div class="card-footer"><span class="card-tag">Full Report</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="04-api-docs.html" class="screen-card" data-group="Developer">
+      <div class="card-preview p-dark"><span class="card-num">04</span><span class="status-ready card-status">Ready</span>⚡</div>
+      <div class="card-body"><div class="card-index">Screen 04 · Developer</div><div class="card-title">API Docs (Early)</div><div class="card-desc">Developer access page, endpoint docs, request/response examples, auth details, and waitlist signup.</div><div class="card-footer"><span class="card-tag">Coming Soon</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="05-analytics.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-yellow"><span class="card-num">05</span><span class="status-ready card-status">Ready</span>📈</div>
+      <div class="card-body"><div class="card-index">Screen 05 · Reports</div><div class="card-title">Analytics Tab</div><div class="card-desc">Sitemap analytics and score distribution charts, beta feature for power users to analyze entire site health.</div><div class="card-footer"><span class="card-tag">Beta</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="06-batch-scan.html" class="screen-card" data-group="Scanner">
+      <div class="card-preview p-cyan"><span class="card-num">06</span><span class="status-ready card-status">Ready</span>📦</div>
+      <div class="card-body"><div class="card-index">Screen 06 · Scanner</div><div class="card-title">Batch Scan</div><div class="card-desc">Bulk URL scanning, upload CSV up to 500 URLs, live progress, sortable results grid, filter below-70 sites.</div><div class="card-footer"><span class="card-tag">Pro Feature</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="07-score-history.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-green"><span class="card-num">07</span><span class="status-ready card-status">Ready</span>📈</div>
+      <div class="card-body"><div class="card-index">Screen 07 · Reports</div><div class="card-title">Score History</div><div class="card-desc">12-scan score history chart, annotated with key events (schema added, +10). Goal tracker: aim 85 by August 2026.</div><div class="card-footer"><span class="card-tag">Tracking</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="08-team-scan.html" class="screen-card" data-group="Agency">
+      <div class="card-preview p-mixed"><span class="card-num">08</span><span class="status-ready card-status">Ready</span>👥</div>
+      <div class="card-body"><div class="card-index">Screen 08 · Agency</div><div class="card-title">Team Workspace</div><div class="card-desc">Digitaltek Agency, 3 members, 12 client domains, shared scan history, request scan, shared report templates.</div><div class="card-footer"><span class="card-tag">Agency</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="09-lighthouse-integration.html" class="screen-card" data-group="Developer">
+      <div class="card-preview p-dark"><span class="card-num">09</span><span class="status-ready card-status">Ready</span>💡</div>
+      <div class="card-body"><div class="card-index">Screen 09 · Developer</div><div class="card-title">Lighthouse Integration</div><div class="card-desc">Full Google Lighthouse from our servers, all 4 categories, CWV details, combined score, historical chart.</div><div class="card-footer"><span class="card-tag">Server Lighthouse</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="10-accessibility-audit.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-yellow"><span class="card-num">10</span><span class="status-ready card-status">Ready</span>♿</div>
+      <div class="card-body"><div class="card-index">Screen 10 · Reports</div><div class="card-title">Accessibility Audit</div><div class="card-desc">WCAG 2.1 AA compliance, color contrast (3.8:1 fails), alt text, form labels, focus indicators, ARIA, NDPA legal note.</div><div class="card-footer"><span class="card-tag">WCAG 2.1</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="11-api-docs.html" class="screen-card" data-group="Developer">
+      <div class="card-preview p-dark"><span class="card-num">11</span><span class="status-ready card-status">Ready</span>⚡</div>
+      <div class="card-body"><div class="card-index">Screen 11 · Developer</div><div class="card-title">API Documentation</div><div class="card-desc">POST /api/scan, POST /api/batch, GET results, curl examples, JSON responses, Python/Node SDKs, live Try It.</div><div class="card-footer"><span class="card-tag">REST API</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="12-recommendations-library.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-green"><span class="card-num">12</span><span class="status-ready card-status">Ready</span>📚</div>
+      <div class="card-body"><div class="card-index">Screen 12 · Reports</div><div class="card-title">Fix Recommendations Library</div><div class="card-desc">17 checks with before/after code, fix time, impact level, auto-generate option, priority queue sidebar.</div><div class="card-footer"><span class="card-tag">Fix Guide</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+  </div>
+
+  <p class="section-label">New Screens (13-20)</p>
+  <div class="gallery-grid">
+
+    <a href="13-seo-checklist.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-mixed"><span class="card-num">13</span><span class="status-new card-status">New</span>✅</div>
+      <div class="card-body"><div class="card-index">Screen 13 · Reports</div><div class="card-title">87-Point SEO Checklist</div><div class="card-desc">Interactive checklist organized by category: Technical / On-Page / Content / Local / Performance. Progress tracking, save to local storage, print and PDF download.</div><div class="card-footer"><span class="card-tag">Checklist</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="14-seo-glossary.html" class="screen-card" data-group="Education">
+      <div class="card-preview p-blue"><span class="card-num">14</span><span class="status-new card-status">New</span>📖</div>
+      <div class="card-body"><div class="card-index">Screen 14 · Education</div><div class="card-title">SEO Glossary</div><div class="card-desc">60+ SEO terms in plain English. Canonical tag, hreflang, crawl budget, E-E-A-T, Core Web Vitals, schema, and more. Written for business owners.</div><div class="card-footer"><span class="card-tag">Reference</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="15-score-comparison.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-green"><span class="card-num">15</span><span class="status-new card-status">New</span>📊</div>
+      <div class="card-body"><div class="card-index">Screen 15 · Reports</div><div class="card-title">Industry Score Comparison</div><div class="card-desc">Your score vs industry averages. E-commerce 68 / Healthcare 72 / SaaS 77. Score distribution histogram. "Sites scoring 80+ get 3.4x more organic traffic."</div><div class="card-footer"><span class="card-tag">Benchmarks</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="16-seo-audit-pdf.html" class="screen-card" data-group="Reports">
+      <div class="card-preview p-dark"><span class="card-num">16</span><span class="status-new card-status">New</span>📄</div>
+      <div class="card-body"><div class="card-index">Screen 16 · Reports</div><div class="card-title">Audit PDF Report Preview</div><div class="card-desc">A4 styled report preview. Cover page, Executive Summary, Critical Issues, Improvements, Recommendations. White-label option for agencies on Pro plan.</div><div class="card-footer"><span class="card-tag">PDF Export</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="17-integrations.html" class="screen-card" data-group="Developer">
+      <div class="card-preview p-mixed"><span class="card-num">17</span><span class="status-new card-status">New</span>🔌</div>
+      <div class="card-body"><div class="card-index">Screen 17 · Developer</div><div class="card-title">Integrations</div><div class="card-desc">Google Search Console (connected), Ahrefs, Semrush import. WordPress plugin, Shopify app, Webflow. Zapier templates. REST API for agencies.</div><div class="card-footer"><span class="card-tag">Integrations</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="18-agency-white-label.html" class="screen-card" data-group="Agency">
+      <div class="card-preview p-teal"><span class="card-num">18</span><span class="status-new card-status">New</span>🏢</div>
+      <div class="card-body"><div class="card-index">Screen 18 · Agency</div><div class="card-title">Agency White-Label</div><div class="card-desc">Rebrand our tool as yours. Your logo, your domain, your reports. Agency plan from N85,000/month. 34 agencies currently using it. 2-day setup.</div><div class="card-footer"><span class="card-tag">White-Label</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="19-sitemap-analyzer.html" class="screen-card" data-group="Scanner">
+      <div class="card-preview p-yellow"><span class="card-num">19</span><span class="status-new card-status">New</span>🗺️</div>
+      <div class="card-body"><div class="card-index">Screen 19 · Scanner</div><div class="card-title">Sitemap Analyzer</div><div class="card-desc">Submit sitemap URL to find: 404s in sitemap, blocked pages, stale URLs (18+ months), GSC indexed vs not indexed gap (907 pages), lastmod distribution chart.</div><div class="card-footer"><span class="card-tag">Add-on</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+    <a href="20-learning-hub.html" class="screen-card" data-group="Education">
+      <div class="card-preview p-purple"><span class="card-num">20</span><span class="status-new card-status">New</span>🎓</div>
+      <div class="card-body"><div class="card-index">Screen 20 · Education</div><div class="card-title">SEO Learning Hub</div><div class="card-desc">5 video lessons, 6 written guides, 10-question quiz (pass earns Spinah SEO Certificate), 3 webinar recordings. Built for Nigerian business owners.</div><div class="card-footer"><span class="card-tag">Learning</span><span class="card-link">Open →</span></div></div>
+    </a>
+    <a href="21-business-case.html" class="screen-card" data-group="Business">
+      <div class="card-preview p-purple"><span class="card-num">21</span><span class="status-new card-status">New</span>📊</div>
+      <div class="card-body"><div class="card-index">Screen 21 · Business</div><div class="card-title">Business Case</div><div class="card-desc">Sourced market view: SEO software market size and growth, freemium pricing tiers, unit economics, and a TAM/SAM/SOM sizing for the product.</div><div class="card-footer"><span class="card-tag">Market</span><span class="card-link">Open →</span></div></div>
+    </a>
+
+  </div>
+</div>
+
+<div class="gallery-footer">
+  <strong>SEO Readiness Checker</strong>, Full SEO Platform &nbsp;·&nbsp;
+  21 Screens &nbsp;·&nbsp; 87 Checks &nbsp;·&nbsp; Mockup Gallery v3.0 · May 2026
+</div>
+
+<script>
+  function filterAll() {
+    document.querySelectorAll('.screen-card').forEach(c => c.style.display = '');
+  }
+  function filterGroup(g) {
+    document.querySelectorAll('.screen-card').forEach(c => {
+      c.style.display = (c.dataset.group === g) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.filter-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>

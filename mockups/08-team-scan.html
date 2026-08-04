@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Team Workspace, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:16px;font-weight:700;color:var(--ink);}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.body-wrap{display:grid;grid-template-columns:260px 1fr;flex:1;min-height:0;}
+
+/* SIDEBAR */
+.team-sidebar{background:var(--surface);border-right:2px solid var(--border);padding:20px;overflow-y:auto;}
+.ts-title{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.ts-sub{font-size:12px;color:var(--ink3);margin-bottom:16px;}
+.member-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+.member-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;transition:background .15s;}
+.member-item:hover{background:var(--surface2);}
+.member-item.active{background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.2);}
+.member-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;}
+.member-info{flex:1;}
+.member-name{font-size:12px;font-weight:600;color:var(--ink);}
+.member-role{font-size:10px;color:var(--ink3);}
+.member-status{width:7px;height:7px;border-radius:50%;}
+.status-online{background:var(--success);}
+.status-offline{background:var(--ink3);}
+
+/* MAIN CONTENT */
+.main-content{padding:24px;overflow-y:auto;background:var(--bg);}
+
+/* WORKSPACE HEADER */
+.workspace-header{background:linear-gradient(135deg,#064E3B,var(--primary));border-radius:var(--radius);padding:20px;color:#fff;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.wh-name{font-size:20px;font-weight:800;margin-bottom:2px;}
+.wh-sub{font-size:12px;opacity:.8;}
+.wh-stats{display:flex;gap:20px;}
+.wh-stat{text-align:center;}
+.wh-stat-num{font-size:20px;font-weight:700;}
+.wh-stat-lbl{font-size:10px;opacity:.7;margin-top:2px;}
+
+/* CLIENT TABLE */
+.client-table{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.ct-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;color:var(--ink3);background:var(--surface2);text-transform:uppercase;letter-spacing:.04em;}
+td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--ink2);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f0fdf4;}
+.client-name{font-weight:700;color:var(--ink);}
+.score-ring-sm{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.score-good-bg{background:rgba(22,163,74,.12);color:var(--success);border:2px solid rgba(22,163,74,.3);}
+.score-warn-bg{background:rgba(202,138,4,.1);color:var(--warning);border:2px solid rgba(202,138,4,.25);}
+.score-bad-bg{background:rgba(220,38,38,.1);color:var(--danger);border:2px solid rgba(220,38,38,.25);}
+.assigned-avatar{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700;}
+
+/* SCAN HISTORY */
+.scan-history{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.sh-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.activity-item{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--border);}
+.activity-item:last-child{border-bottom:none;}
+.activity-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;flex-shrink:0;}
+.activity-text{flex:1;font-size:12px;color:var(--ink2);}
+.activity-text strong{color:var(--ink);}
+.activity-time{font-size:11px;color:var(--ink3);}
+
+/* REQUEST SCAN */
+.request-card{background:var(--surface2);border:2px dashed var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;}
+.rc-icon{font-size:28px;flex-shrink:0;}
+.rc-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.rc-sub{font-size:11px;color:var(--ink3);}
+.rc-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.rc-input{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:7px 12px;font-size:12px;color:var(--ink);font-family:'Inter',sans-serif;outline:none;width:200px;}
+.rc-select{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--ink);outline:none;}
+
+/* REPORT TEMPLATES */
+.template-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.template-item{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:border-color .2s;}
+.template-item:hover{border-color:var(--primary);}
+.ti-name{font-size:13px;font-weight:700;color:var(--ink);}
+.ti-desc{font-size:11px;color:var(--ink3);margin-top:3px;}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;flex-shrink:0;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link">Batch Scan</span>
+    <span class="nav-link active">Team Workspace</span>
+    <span class="nav-link">Analytics</span>
+  </div>
+  <button class="nav-btn">Invite Member</button>
+</nav>
+
+<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="page-title">Team Workspace, Digitaltek Agency</span>
+    <span style="font-size:11px;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.2);color:var(--success);font-weight:600;padding:3px 10px;border-radius:10px;">Pro Plan</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-outline btn-sm">Workspace Settings</button>
+    <button class="btn btn-primary btn-sm">+ Add Client</button>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- TEAM SIDEBAR -->
+  <div class="team-sidebar">
+    <div class="ts-title">Digitaltek Agency</div>
+    <div class="ts-sub">3 members · 12 client domains</div>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:8px;">Team Members</div>
+    <div class="member-list">
+      <div class="member-item active">
+        <div class="member-avatar" style="background:#16a34a;">AO</div>
+        <div class="member-info"><div class="member-name">Amaka Obi</div><div class="member-role">Admin</div></div>
+        <div class="member-status status-online"></div>
+      </div>
+      <div class="member-item">
+        <div class="member-avatar" style="background:#0891b2;">CI</div>
+        <div class="member-info"><div class="member-name">Chidi Ikenna</div><div class="member-role">SEO Analyst</div></div>
+        <div class="member-status status-online"></div>
+      </div>
+      <div class="member-item">
+        <div class="member-avatar" style="background:#d97706;">KE</div>
+        <div class="member-info"><div class="member-name">Kemi Eze</div><div class="member-role">Content Strategist</div></div>
+        <div class="member-status status-offline"></div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:8px;">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;font-size:12px;">New Scan</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;font-size:12px;">Request Scan</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;justify-content:center;font-size:12px;">Batch Scan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- WORKSPACE HEADER -->
+    <div class="workspace-header">
+      <div>
+        <div class="wh-name">Team Workspace</div>
+        <div class="wh-sub">All client scans, shared results, and team activity</div>
+      </div>
+      <div class="wh-stats">
+        <div class="wh-stat"><div class="wh-stat-num">12</div><div class="wh-stat-lbl">Client domains</div></div>
+        <div class="wh-stat"><div class="wh-stat-num">247</div><div class="wh-stat-lbl">Scans this month</div></div>
+        <div class="wh-stat"><div class="wh-stat-num">74</div><div class="wh-stat-lbl">Avg client score</div></div>
+      </div>
+    </div>
+
+    <!-- CLIENT DOMAINS -->
+    <div class="client-table">
+      <div class="ct-header">
+        <span style="font-size:14px;font-weight:700;color:var(--ink);">Client Domains (12)</span>
+        <div style="display:flex;gap:8px;">
+          <select style="background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;color:var(--ink);outline:none;"><option>All clients</option></select>
+          <select style="background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;color:var(--ink);outline:none;"><option>All assignees</option></select>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Client / Domain</th><th>Score</th><th>Last Scanned</th><th>Top Issue</th><th>Assigned To</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><div class="client-name">Paystack</div><div style="font-size:10px;color:var(--ink3);">paystack.com</div></td>
+            <td><div class="score-ring-sm score-warn-bg">64</div></td>
+            <td style="color:var(--ink3);">Today, 09:14</td>
+            <td><span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);padding:2px 7px;border-radius:6px;">No blog</span></td>
+            <td><div class="assigned-avatar" style="background:#16a34a;" title="Amaka Obi">AO</div></td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">View</button></td>
+          </tr>
+          <tr>
+            <td><div class="client-name">LearnNigeria</div><div style="font-size:10px;color:var(--ink3);">learnnigeria.com</div></td>
+            <td><div class="score-ring-sm score-warn-bg">71</div></td>
+            <td style="color:var(--ink3);">May 20</td>
+            <td><span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);padding:2px 7px;border-radius:6px;">Missing H1 (5 pages)</span></td>
+            <td><div class="assigned-avatar" style="background:#0891b2;" title="Chidi Ikenna">CI</div></td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">View</button></td>
+          </tr>
+          <tr>
+            <td><div class="client-name">ExampleSite</div><div style="font-size:10px;color:var(--ink3);">example.com</div></td>
+            <td><div class="score-ring-sm score-good-bg">78</div></td>
+            <td style="color:var(--ink3);">May 21</td>
+            <td><span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);padding:2px 7px;border-radius:6px;">Slow LCP</span></td>
+            <td><div class="assigned-avatar" style="background:#d97706;" title="Kemi Eze">KE</div></td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">View</button></td>
+          </tr>
+          <tr>
+            <td><div class="client-name">Konga</div><div style="font-size:10px;color:var(--ink3);">konga.com</div></td>
+            <td><div class="score-ring-sm score-good-bg">82</div></td>
+            <td style="color:var(--ink3);">May 18</td>
+            <td><span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);padding:2px 7px;border-radius:6px;">No schema</span></td>
+            <td><div class="assigned-avatar" style="background:#16a34a;" title="Amaka Obi">AO</div></td>
+            <td><button class="btn btn-outline btn-sm" style="font-size:11px;">View</button></td>
+          </tr>
+          <tr>
+            <td><div class="client-name">Moniepoint</div><div style="font-size:10px;color:var(--ink3);">moniepoint.com</div></td>
+            <td><div class="score-ring-sm score-bad-bg">51</div></td>
+            <td style="color:var(--ink3);">May 17</td>
+            <td><span style="font-size:11px;background:#fee2e2;border:1px solid #fecaca;color:var(--danger);padding:2px 7px;border-radius:6px;">Slow + No meta (12 pages)</span></td>
+            <td><div class="assigned-avatar" style="background:#0891b2;" title="Chidi Ikenna">CI</div></td>
+            <td><button class="btn btn-primary btn-sm" style="font-size:11px;">Urgent</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ACTIVITY LOG -->
+    <div class="scan-history">
+      <div class="sh-header">
+        <span style="font-size:14px;font-weight:700;color:var(--ink);">Team Activity Log</span>
+        <span style="font-size:11px;color:var(--ink3);">Today, May 21</span>
+      </div>
+      <div class="activity-item">
+        <div class="activity-avatar" style="background:#16a34a;">AO</div>
+        <div class="activity-text">Amaka Obi scanned <strong>paystack.com</strong>, score: 64 (was 62) · <span style="color:var(--success);">+2</span></div>
+        <div class="activity-time">09:14</div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-avatar" style="background:#0891b2;">CI</div>
+        <div class="activity-text">Chidi Ikenna exported report for <strong>Moniepoint</strong>, PDF generated</div>
+        <div class="activity-time">08:47</div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-avatar" style="background:#d97706;">KE</div>
+        <div class="activity-text">Kemi Eze requested scan of <strong>example.com</strong> (assigned to Amaka)</div>
+        <div class="activity-time">08:30</div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-avatar" style="background:#16a34a;">AO</div>
+        <div class="activity-text">Amaka Obi started batch scan, 500 URLs (client-sites-batch-3.csv)</div>
+        <div class="activity-time">09:00</div>
+      </div>
+    </div>
+
+    <!-- REQUEST SCAN -->
+    <div class="request-card">
+      <div class="rc-icon">📤</div>
+      <div style="flex:1;">
+        <div class="rc-title">Request a Scan from Team Member</div>
+        <div class="rc-sub">Ask a colleague to scan a domain, useful when assigning work across the team</div>
+        <div class="rc-form">
+          <input class="rc-input" type="text" placeholder="Domain to scan (e.g. client.com)"/>
+          <select class="rc-select"><option>Assign to Chidi</option><option>Assign to Kemi</option><option>Assign to Amaka</option></select>
+          <button class="btn btn-primary btn-sm">Send Request</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT TEMPLATES -->
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px;">Shared Report Templates</div>
+    <div class="template-list">
+      <div class="template-item"><div class="ti-name">Monthly Client SEO Report</div><div class="ti-desc">Includes score, top 5 issues, improvements made, and next steps</div></div>
+      <div class="template-item"><div class="ti-name">Quick Audit Summary</div><div class="ti-desc">1-page overview: score, critical issues, recommended priority</div></div>
+      <div class="template-item"><div class="ti-name">Competitor Comparison</div><div class="ti-desc">Compare client score vs 3 main competitors</div></div>
+      <div class="template-item"><div class="ti-name">Technical SEO Deep-Dive</div><div class="ti-desc">Full technical audit for developers, includes code examples</div></div>
+    </div>
+
+  </div>
+
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, Team Workspace, Digitaltek Agency &middot; 3 members &middot; 12 client domains</footer>
+</body>
+</html>

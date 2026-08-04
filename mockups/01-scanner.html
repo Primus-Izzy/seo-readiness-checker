@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Readiness Checker, Scanner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --accent2: #06B6D4;
+      --success: #16A34A; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px; --radius-lg: 14px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* HEADER */
+    .header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 48px; height: 64px; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-logo { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; color: var(--ink); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .header-logo span { color: var(--primary); }
+    .header-nav { display: flex; align-items: center; gap: 28px; }
+    .nav-link { font-size: 14px; font-weight: 500; color: var(--ink2); text-decoration: none; transition: color 0.2s; }
+    .nav-link:hover { color: var(--primary); }
+    .btn-api {
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+      background: none; border: 1.5px solid var(--border);
+      color: var(--ink2); border-radius: var(--radius); padding: 7px 16px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-api:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* HERO SECTION */
+    .hero {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 60px 24px;
+      text-align: center; max-width: 720px; margin: 0 auto; width: 100%;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 16px;
+      font-size: 12px; font-weight: 600; color: var(--primary-dark); margin-bottom: 24px;
+    }
+    .hero-badge .dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .hero h1 { font-size: 44px; font-weight: 800; color: var(--ink); line-height: 1.15; margin-bottom: 16px; }
+    .hero h1 .accent { color: var(--primary); }
+    .hero-subtitle { font-size: 18px; font-weight: 400; color: var(--ink3); max-width: 520px; margin: 0 auto 40px; line-height: 1.6; }
+
+    /* URL INPUT */
+    .url-input-box {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 16px; padding: 8px 8px 8px 20px;
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      max-width: 640px; box-shadow: 0 4px 24px rgba(22,163,74,0.1);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .url-input-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 4px 24px rgba(22,163,74,0.2), 0 0 0 4px rgba(22,163,74,0.08);
+    }
+    .url-scheme { font-size: 14px; font-weight: 600; color: var(--ink3); white-space: nowrap; }
+    .url-field {
+      flex: 1; border: none; outline: none; font-family: 'Inter', sans-serif;
+      font-size: 16px; font-weight: 500; color: var(--ink); background: none;
+    }
+    .url-field::placeholder { color: var(--ink3); }
+    .btn-scan {
+      font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700;
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 12px; padding: 14px 28px; cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-scan:hover { background: var(--primary-dark); }
+    .btn-scan:active { transform: scale(0.98); }
+    .scan-note { font-size: 12px; color: var(--ink3); margin-top: 12px; }
+    .scan-note a { color: var(--primary); font-weight: 600; }
+
+    /* TEMPLATE TABS */
+    .template-section { width: 100%; max-width: 640px; margin-top: 28px; }
+    .template-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink3); margin-bottom: 10px; }
+    .template-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .template-tab {
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+      border: 1.5px solid var(--border); background: var(--surface);
+      color: var(--ink2); border-radius: 999px; padding: 7px 16px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .template-tab:hover { border-color: var(--primary); color: var(--primary); background: var(--surface2); }
+    .template-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* STATS ROW */
+    .stats-row {
+      display: flex; align-items: center; gap: 32px; margin-top: 40px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .stat-item { text-align: center; }
+    .stat-val { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+
+    /* RECENT SCANS */
+    .recent-section { width: 100%; max-width: 640px; margin-top: 40px; }
+    .recent-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink3); margin-bottom: 12px; }
+    .recent-list { display: flex; flex-direction: column; gap: 8px; }
+    .recent-item {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px 18px;
+      display: flex; align-items: center; gap: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s; cursor: pointer;
+    }
+    .recent-item:hover { border-color: var(--primary); box-shadow: 0 2px 12px rgba(22,163,74,0.1); }
+    .recent-favicon { width: 28px; height: 28px; border-radius: 8px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .recent-info { flex: 1; min-width: 0; }
+    .recent-url { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent-date { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+    .recent-score { text-align: right; flex-shrink: 0; }
+    .score-badge {
+      font-size: 15px; font-weight: 800; border-radius: 8px; padding: 4px 10px;
+    }
+    .score-excellent { background: #DCFCE7; color: #15803D; }
+    .score-good      { background: #FEF9C3; color: #854D0E; }
+    .score-poor      { background: #FEF2F2; color: #DC2626; }
+    .recent-view { font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 4px; }
+
+    /* HOW IT WORKS */
+    .how-section {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 48px; text-align: center;
+    }
+    .how-title { font-size: 22px; font-weight: 800; color: var(--ink); margin-bottom: 36px; }
+    .steps-row { display: flex; align-items: flex-start; justify-content: center; gap: 0; max-width: 700px; margin: 0 auto; }
+    .step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px; position: relative; }
+    .step:not(:last-child)::after { content: '→'; position: absolute; right: -8px; top: 22px; font-size: 20px; color: var(--border); font-weight: 700; }
+    .step-num { width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .step-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .step-desc { font-size: 13px; color: var(--ink3); line-height: 1.5; }
+
+    /* CHECKS PREVIEW */
+    .checks-preview {
+      background: var(--surface2); padding: 48px;
+      border-top: 1px solid var(--border); text-align: center;
+    }
+    .checks-preview-title { font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 24px; }
+    .checks-tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; margin: 0 auto; }
+    .check-tag {
+      font-size: 12px; font-weight: 600; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
+      color: var(--ink2); display: flex; align-items: center; gap: 5px;
+    }
+    .check-tag .ct-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+
+    /* FOOTER */
+    footer {
+      background: var(--ink); color: rgba(255,255,255,0.5); padding: 24px 48px;
+      font-size: 13px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    footer strong { color: #fff; }
+    footer a { color: rgba(255,255,255,0.6); text-decoration: none; transition: color 0.2s; }
+    footer a:hover { color: #4ADE80; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <a class="header-logo" href="index.html">
+    <div class="logo-icon">✅</div>
+    SEO <span>Readiness</span>
+  </a>
+  <nav class="header-nav">
+    <a class="nav-link" href="03-results.html">Sample Report</a>
+    <a class="nav-link" href="05-analytics.html">Analytics</a>
+    <a class="nav-link" href="04-api-docs.html">API</a>
+    <button class="btn-api">Sign In</button>
+  </nav>
+</header>
+
+<!-- HERO / SCANNER -->
+<main>
+  <div class="hero">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      17+ SEO checks · Free · Instant
+    </div>
+    <h1>Check your website's<br><span class="accent">SEO health</span> in seconds.</h1>
+    <p class="hero-subtitle">Analyze meta tags, Open Graph, schema markup, performance, accessibility, and more, get a detailed readiness report instantly.</p>
+
+    <!-- URL INPUT -->
+    <div class="url-input-box">
+      <span class="url-scheme">https://</span>
+      <input type="text" class="url-field" placeholder="yourwebsite.com" />
+      <button class="btn-scan" onclick="window.location.href='02-scanning.html'">
+        🔍 Scan Now
+      </button>
+    </div>
+    <p class="scan-note">Free to use · No sign-up required for basic report · <a href="#">Pro plan</a> for full history</p>
+
+    <!-- TEMPLATE SELECTOR -->
+    <div class="template-section">
+      <div class="template-label">Optimize for site type:</div>
+      <div class="template-tabs">
+        <button class="template-tab active">General</button>
+        <button class="template-tab">E-commerce</button>
+        <button class="template-tab">Blog</button>
+        <button class="template-tab">SaaS</button>
+        <button class="template-tab">Portfolio</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-val">47,284</div>
+        <div class="stat-label">Sites scanned</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">17+</div>
+        <div class="stat-label">SEO checks</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">&lt; 5s</div>
+        <div class="stat-label">Avg scan time</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">Free</div>
+        <div class="stat-label">Basic report</div>
+      </div>
+    </div>
+
+    <!-- RECENT SCANS -->
+    <div class="recent-section">
+      <div class="recent-title">Recent Scans</div>
+      <div class="recent-list">
+        <div class="recent-item" onclick="window.location.href='03-results.html'">
+          <div class="recent-favicon">🌐</div>
+          <div class="recent-info">
+            <div class="recent-url">example.com</div>
+            <div class="recent-date">Scanned 21 May 2026 at 09:14</div>
+          </div>
+          <div class="recent-score">
+            <div class="score-badge score-good">74</div>
+            <div class="recent-view">View Report →</div>
+          </div>
+        </div>
+        <div class="recent-item">
+          <div class="recent-favicon">🛒</div>
+          <div class="recent-info">
+            <div class="recent-url">shopnaija.com</div>
+            <div class="recent-date">Scanned 18 May 2026 at 16:32</div>
+          </div>
+          <div class="recent-score">
+            <div class="score-badge score-excellent">88</div>
+            <div class="recent-view">View Report →</div>
+          </div>
+        </div>
+        <div class="recent-item">
+          <div class="recent-favicon">💼</div>
+          <div class="recent-info">
+            <div class="recent-url">mytechportfolio.io</div>
+            <div class="recent-date">Scanned 14 May 2026 at 11:08</div>
+          </div>
+          <div class="recent-score">
+            <div class="score-badge score-poor">52</div>
+            <div class="recent-view">View Report →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <div class="how-title">How it works</div>
+  <div class="steps-row">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-title">Enter your URL</div>
+      <div class="step-desc">Paste any public webpage URL. We support HTTP and HTTPS, any domain extension.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-title">We scan it</div>
+      <div class="step-desc">Our engine fetches your page and runs 17+ SEO checks in under 5 seconds, no plugins needed.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-title">Get your report</div>
+      <div class="step-desc">Receive a detailed score breakdown with actionable fix recommendations, prioritized by impact.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKS PREVIEW -->
+<section class="checks-preview">
+  <div class="checks-preview-title">What we check (17+ factors)</div>
+  <div class="checks-tags">
+    <div class="check-tag"><span class="ct-dot"></span> Meta Title</div>
+    <div class="check-tag"><span class="ct-dot"></span> Meta Description</div>
+    <div class="check-tag"><span class="ct-dot"></span> Viewport Tag</div>
+    <div class="check-tag"><span class="ct-dot"></span> Open Graph Tags</div>
+    <div class="check-tag"><span class="ct-dot"></span> Twitter Cards</div>
+    <div class="check-tag"><span class="ct-dot"></span> H1–H6 Structure</div>
+    <div class="check-tag"><span class="ct-dot"></span> HTTPS</div>
+    <div class="check-tag"><span class="ct-dot"></span> Schema Markup</div>
+    <div class="check-tag"><span class="ct-dot"></span> Image Alt Text</div>
+    <div class="check-tag"><span class="ct-dot"></span> Page Load Time</div>
+    <div class="check-tag"><span class="ct-dot"></span> Page Size</div>
+    <div class="check-tag"><span class="ct-dot"></span> Canonical Tag</div>
+    <div class="check-tag"><span class="ct-dot"></span> Robots Meta</div>
+    <div class="check-tag"><span class="ct-dot"></span> Language (lang=)</div>
+    <div class="check-tag"><span class="ct-dot"></span> Charset</div>
+    <div class="check-tag"><span class="ct-dot"></span> Structured Data</div>
+    <div class="check-tag"><span class="ct-dot"></span> Accessibility</div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div><strong>SEO Readiness Checker</strong>, Built with React 18 + Express + Cheerio</div>
+  <div style="display:flex;gap:20px;">
+    <a href="04-api-docs.html">API Docs</a>
+    <a href="05-analytics.html">Analytics</a>
+    <a href="#">Privacy</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>API Documentation, SEO Readiness Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#F0FDF4;--surface:#FFFFFF;--surface2:#DCFCE7;--primary:#16A34A;--accent:#0891B2;--success:#16A34A;--warning:#CA8A04;--danger:#DC2626;--ink:#0F172A;--ink2:#334155;--ink3:#94A3B8;--border:#D1FAE5;--radius:8px;--code-bg:#0F172A;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+nav{background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;flex-shrink:0;}
+.nav-logo{font-size:18px;font-weight:800;color:var(--primary);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-link{font-size: 14px;color: var(--ink2);cursor:pointer;font-weight:500;transition:color .2s;}
+.nav-link:hover,.nav-link.active{color:var(--primary);}
+.nav-btn{background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--radius);cursor:pointer;border:none;}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#15803D;}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--border);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.body-wrap{display:grid;grid-template-columns:240px 1fr;flex:1;min-height:0;}
+
+/* LEFT NAV */
+.api-nav{background:var(--surface);border-right:2px solid var(--border);padding:20px;overflow-y:auto;}
+.an-section{margin-bottom:20px;}
+.an-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px;}
+.an-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--ink2);transition:all .15s;}
+.an-item:hover{background:var(--surface2);}
+.an-item.active{background:rgba(22,163,74,.1);color:var(--primary);font-weight:600;}
+.method-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0;}
+.mb-post{background:rgba(22,163,74,.15);color:var(--success);}
+.mb-get{background:rgba(8,145,178,.12);color:var(--accent);}
+.mb-del{background:rgba(220,38,38,.1);color:var(--danger);}
+
+/* MAIN DOC */
+.api-main{padding:28px 32px;overflow-y:auto;background:var(--bg);}
+.doc-section{margin-bottom:32px;}
+.doc-title{font-size:22px;font-weight:800;color:var(--ink);margin-bottom:6px;}
+.doc-sub{font-size:14px;color:var(--ink3);margin-bottom:20px;}
+.endpoint-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.endpoint-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.endpoint-method{font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;font-family:'JetBrains Mono',monospace;}
+.method-post{background:rgba(22,163,74,.15);color:var(--success);border:1px solid rgba(22,163,74,.2);}
+.method-get{background:rgba(8,145,178,.12);color:var(--accent);border:1px solid rgba(8,145,178,.2);}
+.method-delete{background:rgba(220,38,38,.1);color:var(--danger);border:1px solid rgba(220,38,38,.2);}
+.endpoint-path{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--ink);}
+.endpoint-desc{font-size:12px;color:var(--ink3);margin-left:auto;}
+.endpoint-body{padding:18px;}
+.param-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;}
+.param-table th{text-align:left;padding:8px 10px;font-size:10px;font-weight:700;color:var(--ink3);background:var(--surface2);text-transform:uppercase;}
+.param-table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--ink2);}
+.param-table tr:last-child td{border-bottom:none;}
+.param-name{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--ink);}
+.param-type{font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--surface2);border:1px solid var(--border);color:var(--ink3);}
+.param-req{color:var(--danger);font-size:10px;font-weight:600;}
+.param-opt{color:var(--ink3);font-size:10px;}
+.code-block{background:var(--code-bg);border-radius:var(--radius);padding:16px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;overflow-x:auto;margin-bottom:12px;}
+.code-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}
+.copy-btn{font-size:11px;font-weight:500;color:var(--ink3);cursor:pointer;background:none;border:none;padding:2px 8px;border-radius:4px;transition:color .15s;}
+.copy-btn:hover{color:var(--primary);}
+.kw{color:#93c5fd;}
+.str{color:#86efac;}
+.num{color:#fcd34d;}
+.cmt{color:#64748b;}
+.key{color:#c4b5fd;}
+
+/* RATE LIMITS */
+.rate-table{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.rt-header{padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:700;color:var(--ink);}
+.rt-row{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;}
+.rt-row:last-child{border-bottom:none;}
+.rt-plan{font-weight:600;color:var(--ink);}
+.rt-limit{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600;}
+
+/* SDK CARDS */
+.sdk-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.sdk-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;}
+.sdk-lang{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.sdk-install{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--code-bg);color:#86efac;padding:8px 12px;border-radius:6px;margin-top:8px;}
+
+/* TRY IT */
+.try-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.try-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.try-input{flex:1;background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--ink);font-family:'JetBrains Mono',monospace;outline:none;transition:border-color .2s;}
+.try-input:focus{border-color:var(--primary);}
+
+footer{background:var(--surface);border-top:2px solid var(--border);padding:14px 32px;text-align:center;color:var(--ink3);font-size:12px;flex-shrink:0;}
+footer strong{color:var(--primary);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">SEO Readiness</div>
+  <div class="nav-links">
+    <span class="nav-link">Scanner</span>
+    <span class="nav-link">Batch Scan</span>
+    <span class="nav-link active">API Docs</span>
+    <span class="nav-link">Settings</span>
+  </div>
+  <button class="nav-btn">Get API Key</button>
+</nav>
+
+<div class="body-wrap">
+
+  <!-- API SIDEBAR NAV -->
+  <div class="api-nav">
+    <div class="an-section">
+      <div class="an-label">Getting Started</div>
+      <div class="an-item active">Authentication</div>
+      <div class="an-item">Rate Limits</div>
+      <div class="an-item">SDKs</div>
+      <div class="an-item">Webhooks</div>
+    </div>
+    <div class="an-section">
+      <div class="an-label">Endpoints</div>
+      <div class="an-item"><span class="method-badge mb-post">POST</span>/api/scan</div>
+      <div class="an-item"><span class="method-badge mb-post">POST</span>/api/batch</div>
+      <div class="an-item"><span class="method-badge mb-get">GET</span>/api/results/{id}</div>
+      <div class="an-item"><span class="method-badge mb-del">DEL</span>/api/results/{id}</div>
+    </div>
+    <div class="an-section">
+      <div class="an-label">Response Objects</div>
+      <div class="an-item">ScanResult</div>
+      <div class="an-item">BatchResult</div>
+      <div class="an-item">Error Codes</div>
+    </div>
+    <div class="an-section">
+      <div class="an-label">Pricing</div>
+      <div class="an-item">Free Tier</div>
+      <div class="an-item">Pro API Access</div>
+    </div>
+  </div>
+
+  <!-- MAIN DOCS -->
+  <div class="api-main">
+
+    <!-- AUTHENTICATION -->
+    <div class="doc-section">
+      <div class="doc-title">API Documentation</div>
+      <div class="doc-sub">Integrate SEO Readiness scores into your own tools, dashboards, or workflows. API access available from Pro plan.</div>
+      <div class="endpoint-card">
+        <div class="endpoint-header">
+          <div class="endpoint-method method-post">POST</div>
+          <div class="endpoint-path">/api/scan</div>
+          <div class="endpoint-desc">Single URL SEO scan</div>
+        </div>
+        <div class="endpoint-body">
+          <div style="font-size:12px;color:var(--ink3);margin-bottom:12px;"><strong style="color:var(--ink);">Authentication:</strong> Pass your API key in the <code style="background:var(--surface2);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:11px;">X-API-Key</code> request header.</div>
+          <table class="param-table">
+            <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="param-name">url</td><td><span class="param-type">string</span></td><td class="param-req">Required</td><td>The URL to scan (must include https://)</td></tr>
+              <tr><td class="param-name">checks</td><td><span class="param-type">array</span></td><td class="param-opt">Optional</td><td>Specific checks to run (default: all 17). E.g. ["meta","schema","cwv"]</td></tr>
+              <tr><td class="param-name">wait</td><td><span class="param-type">boolean</span></td><td class="param-opt">Optional</td><td>Wait for result (sync) or get scan ID (async). Default: false</td></tr>
+            </tbody>
+          </table>
+          <div class="code-label"><span>Request</span><button class="copy-btn">Copy</button></div>
+          <div class="code-block">
+<span class="cmt">// POST /api/scan</span>
+<span class="kw">curl</span> <span class="str">-X POST</span> https://api.seoreadiness.io/api/scan \<br/>
+  <span class="str">-H</span> <span class="str">"X-API-Key: sk_live_your_api_key_here"</span> \<br/>
+  <span class="str">-H</span> <span class="str">"Content-Type: application/json"</span> \<br/>
+  <span class="str">-d</span> <span class="str">'{"url": "https://example.com", "wait": true}'</span>
+          </div>
+          <div class="code-label"><span>Response (200 OK)</span><button class="copy-btn">Copy</button></div>
+          <div class="code-block">
+{<br/>
+  <span class="key">"id"</span>: <span class="str">"scan_abc123xyz"</span>,<br/>
+  <span class="key">"url"</span>: <span class="str">"https://example.com"</span>,<br/>
+  <span class="key">"score"</span>: <span class="num">78</span>,<br/>
+  <span class="key">"grade"</span>: <span class="str">"B"</span>,<br/>
+  <span class="key">"scanned_at"</span>: <span class="str">"2026-05-21T09:14:00Z"</span>,<br/>
+  <span class="key">"checks"</span>: {<br/>
+    <span class="key">"meta_title"</span>: { <span class="key">"pass"</span>: <span class="kw">true</span>, <span class="key">"score"</span>: <span class="num">10</span> },<br/>
+    <span class="key">"meta_description"</span>: { <span class="key">"pass"</span>: <span class="kw">true</span>, <span class="key">"score"</span>: <span class="num">10</span> },<br/>
+    <span class="key">"h1_tag"</span>: { <span class="key">"pass"</span>: <span class="kw">true</span>, <span class="key">"score"</span>: <span class="num">10</span> },<br/>
+    <span class="key">"schema_markup"</span>: { <span class="key">"pass"</span>: <span class="kw">false</span>, <span class="key">"score"</span>: <span class="num">0</span>, <span class="key">"issue"</span>: <span class="str">"No structured data found"</span> },<br/>
+    <span class="key">"core_web_vitals"</span>: { <span class="key">"lcp"</span>: <span class="num">3.4</span>, <span class="key">"cls"</span>: <span class="num">0.03</span>, <span class="key">"pass"</span>: <span class="kw">false</span> },<br/>
+    <span class="cmt">// ...12 more checks</span><br/>
+  },<br/>
+  <span class="key">"issues_critical"</span>: <span class="num">2</span>,<br/>
+  <span class="key">"issues_warning"</span>: <span class="num">3</span>,<br/>
+  <span class="key">"load_time_ms"</span>: <span class="num">1240</span><br/>
+}
+          </div>
+        </div>
+      </div>
+
+      <!-- BATCH ENDPOINT -->
+      <div class="endpoint-card">
+        <div class="endpoint-header">
+          <div class="endpoint-method method-post">POST</div>
+          <div class="endpoint-path">/api/batch</div>
+          <div class="endpoint-desc">Batch scan up to 500 URLs</div>
+        </div>
+        <div class="endpoint-body">
+          <div class="code-label"><span>Request</span><button class="copy-btn">Copy</button></div>
+          <div class="code-block">
+<span class="kw">POST</span> /api/batch<br/>
+<span class="kw">X-API-Key</span>: sk_live_your_api_key<br/>
+<br/>
+{<br/>
+  <span class="key">"urls"</span>: [<br/>
+    <span class="str">"https://example.com"</span>,<br/>
+    <span class="str">"https://paystack.com"</span>,<br/>
+    <span class="str">"https://konga.com"</span><br/>
+  ],<br/>
+  <span class="key">"webhook_url"</span>: <span class="str">"https://yourapp.com/webhook/seo"</span><br/>
+}
+          </div>
+          <div class="code-block">
+<span class="cmt">// Response: 202 Accepted (async)</span>
+{ <span class="key">"batch_id"</span>: <span class="str">"batch_xyz789"</span>, <span class="key">"status"</span>: <span class="str">"processing"</span>, <span class="key">"url_count"</span>: <span class="num">3</span> }
+          </div>
+        </div>
+      </div>
+
+      <!-- GET RESULTS -->
+      <div class="endpoint-card">
+        <div class="endpoint-header">
+          <div class="endpoint-method method-get">GET</div>
+          <div class="endpoint-path">/api/results/{id}</div>
+          <div class="endpoint-desc">Retrieve scan or batch results</div>
+        </div>
+        <div class="endpoint-body">
+          <div class="code-block">
+<span class="kw">GET</span> /api/results/scan_abc123xyz<br/>
+<span class="kw">X-API-Key</span>: sk_live_your_api_key<br/>
+<br/>
+<span class="cmt">// Returns full ScanResult or BatchResult object</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RATE LIMITS -->
+    <div class="doc-section">
+      <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:12px;">Rate Limits</div>
+      <div class="rate-table">
+        <div class="rt-header">API Rate Limits by Plan</div>
+        <div class="rt-row">
+          <span class="rt-plan">Free</span>
+          <span class="rt-limit">10 scans/day · Batch: Not available</span>
+          <span style="font-size:11px;color:var(--ink3);">Dashboard access only</span>
+        </div>
+        <div class="rt-row">
+          <span class="rt-plan">Pro</span>
+          <span class="rt-limit">500 scans/day · 5 batches/month (500 URLs each)</span>
+          <span style="font-size:11px;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.2);color:var(--success);padding:2px 8px;border-radius:6px;font-weight:600;">API Access</span>
+        </div>
+        <div class="rt-row">
+          <span class="rt-plan">Enterprise</span>
+          <span class="rt-limit">Unlimited · Custom batch size · Dedicated quota</span>
+          <span style="font-size:11px;color:var(--accent);">Contact us</span>
+        </div>
+      </div>
+      <div style="background:rgba(8,145,178,.06);border:1px solid rgba(8,145,178,.2);border-radius:var(--radius);padding:12px 14px;font-size:12px;color:var(--ink2);">Rate limit headers included in every response: <code style="font-family:monospace;background:#fff;border:1px solid var(--border);padding:1px 4px;border-radius:3px;">X-RateLimit-Limit</code>, <code style="font-family:monospace;background:#fff;border:1px solid var(--border);padding:1px 4px;border-radius:3px;">X-RateLimit-Remaining</code>, <code style="font-family:monospace;background:#fff;border:1px solid var(--border);padding:1px 4px;border-radius:3px;">X-RateLimit-Reset</code></div>
+    </div>
+
+    <!-- SDKs -->
+    <div class="doc-section">
+      <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:12px;">Official SDKs</div>
+      <div class="sdk-row">
+        <div class="sdk-card">
+          <div class="sdk-lang">Python SDK</div>
+          <div style="font-size:12px;color:var(--ink3);">pip install seo-readiness</div>
+          <div class="sdk-install">pip install seo-readiness</div>
+          <div class="code-block" style="margin-top:8px;font-size:11px;">
+<span class="kw">from</span> seo_readiness <span class="kw">import</span> Client<br/>
+client = Client(<span class="str">"sk_live_..."</span>)<br/>
+result = client.scan(<span class="str">"https://example.com"</span>)<br/>
+<span class="kw">print</span>(result.score)  <span class="cmt"># 78</span>
+          </div>
+        </div>
+        <div class="sdk-card">
+          <div class="sdk-lang">Node.js SDK</div>
+          <div style="font-size:12px;color:var(--ink3);">npm install seo-readiness</div>
+          <div class="sdk-install">npm i seo-readiness</div>
+          <div class="code-block" style="margin-top:8px;font-size:11px;">
+<span class="kw">const</span> { Client } = <span class="kw">require</span>(<span class="str">'seo-readiness'</span>)<br/>
+<span class="kw">const</span> client = <span class="kw">new</span> Client(<span class="str">'sk_live_...'</span>)<br/>
+<span class="kw">const</span> result = <span class="kw">await</span> client.scan(<span class="str">'https://example.com'</span>)<br/>
+console.log(result.score) <span class="cmt">// 78</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRY IT LIVE -->
+    <div class="doc-section">
+      <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:12px;">Try It Live</div>
+      <div class="try-card">
+        <div style="font-size:13px;color:var(--ink2);margin-bottom:12px;">Test the API with your key directly in the browser. Results show raw JSON response.</div>
+        <div class="try-row">
+          <input class="try-input" type="text" placeholder="sk_live_your_api_key_here" style="width:240px;flex:none;"/>
+          <input class="try-input" type="text" value="https://example.com" placeholder="https://yoursite.com"/>
+          <button class="btn btn-primary">Send Request</button>
+        </div>
+        <div class="code-label"><span>Response</span></div>
+        <div class="code-block" style="min-height:80px;">
+{ <span class="key">"id"</span>: <span class="str">"scan_live_demo"</span>, <span class="key">"url"</span>: <span class="str">"https://example.com"</span>, <span class="key">"score"</span>: <span class="num">78</span>, <span class="key">"grade"</span>: <span class="str">"B"</span>, <span class="key">"scanned_at"</span>: <span class="str">"2026-05-21T09:14:00Z"</span> ... }
+        </div>
+        <div style="font-size:11px;color:var(--ink3);">API access requires Pro plan ($19/month). Get your key in Settings → API.</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<footer><strong>SEO Readiness Checker</strong>, API Documentation, v2.1 &middot; Pro plan API access · Webhook support</footer>
+</body>
+</html>

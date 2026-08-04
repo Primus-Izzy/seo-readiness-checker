@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Integrations, SEO Readiness Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0FDF4; --surface: #FFFFFF; --surface2: #DCFCE7;
+      --primary: #16A34A; --primary-dark: #15803D; --primary-light: #BBF7D0;
+      --accent: #0891B2; --warning: #CA8A04; --danger: #DC2626;
+      --ink: #0F172A; --ink2: #334155; --ink3: #94A3B8;
+      --border: #D1FAE5; --radius: 8px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    .topnav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; gap: 16px; height: 56px; }
+    .nav-logo { font-weight: 800; font-size: 16px; color: var(--primary); text-decoration: none; }
+    .nav-sep { color: var(--ink3); }
+    .nav-page { font-size: 14px; color: var(--ink2); font-weight: 500; }
+    .nav-back { margin-left: auto; font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 500; padding: 6px 14px; border: 1px solid rgba(8,145,178,0.3); border-radius: var(--radius); transition: background 0.2s; }
+    .nav-back:hover { background: rgba(8,145,178,0.08); }
+
+    .page-hero { background: linear-gradient(135deg, #0C4A6E 0%, #16A34A 100%); padding: 48px 40px 40px; color: #fff; }
+    .hero-kicker { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #BAE6FD; margin-bottom: 10px; }
+    .hero-title { font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+    .hero-sub { font-size: 15px; color: rgba(255,255,255,0.8); max-width: 580px; line-height: 1.6; margin-bottom: 20px; }
+    .gsc-callout { display: inline-flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 14px 20px; max-width: 640px; }
+    .gsc-callout-icon { font-size: 24px; }
+    .gsc-callout-text { font-size: 13px; color: rgba(255,255,255,0.85); line-height: 1.6; font-style: italic; }
+
+    .main-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+    .section-title { font-size: 22px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .section-sub { font-size: 14px; color: var(--ink3); margin-bottom: 24px; line-height: 1.5; }
+    .section-gap { margin-bottom: 48px; }
+
+    /* INTEGRATION CARDS */
+    .integration-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .int-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 24px; transition: border-color 0.2s, box-shadow 0.2s; }
+    .int-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(22,163,74,0.1); }
+    .int-card.featured { border-color: var(--primary); background: #F0FDF4; }
+    .int-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .int-logo { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .int-logo-gsc { background: #E8F5E9; }
+    .int-logo-ahrefs { background: #FFF3E0; }
+    .int-logo-semrush { background: #E3F2FD; }
+    .int-logo-wp { background: #F3E5F5; }
+    .int-logo-shopify { background: #E8F5E9; }
+    .int-logo-wf { background: #E3F2FD; }
+    .int-logo-zap { background: #FFF9C4; }
+    .int-logo-api { background: #F3E5F5; }
+    .int-name { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .int-category { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+    .connected-badge { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; background: rgba(22,163,74,0.1); color: var(--primary); padding: 3px 10px; border-radius: 999px; }
+    .conn-dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; }
+    .int-desc { font-size: 13px; color: var(--ink3); line-height: 1.6; margin-bottom: 16px; }
+    .int-features { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .int-feature { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--ink2); }
+    .int-feature-icon { font-size: 12px; margin-top: 1px; flex-shrink: 0; }
+    .int-action { display: flex; gap: 8px; }
+    .btn-connect { flex: 1; padding: 9px 16px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-connect:hover { background: var(--primary-dark); }
+    .btn-connected { flex: 1; padding: 9px 16px; background: var(--surface2); color: var(--primary); border: 1px solid var(--primary); border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-docs { padding: 9px 14px; background: transparent; color: var(--ink3); border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; cursor: pointer; transition: all 0.2s; }
+    .btn-docs:hover { border-color: var(--ink3); color: var(--ink2); }
+
+    /* GSC SNAPSHOT */
+    .gsc-snapshot { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 32px; }
+    .gsc-snapshot-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+    .gsc-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .gsc-metric { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .gsc-metric-num { font-size: 22px; font-weight: 800; color: var(--ink); }
+    .gsc-metric-label { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+    .gsc-metric-change { font-size: 11px; font-weight: 600; margin-top: 2px; }
+    .change-up { color: var(--primary); }
+    .change-down { color: var(--danger); }
+
+    /* ZAPIER SECTION */
+    .zapier-templates { display: flex; flex-direction: column; gap: 12px; }
+    .zap-template { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 18px; transition: border-color 0.2s; cursor: pointer; }
+    .zap-template:hover { border-color: var(--primary); }
+    .zap-icon { font-size: 20px; }
+    .zap-content { flex: 1; }
+    .zap-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .zap-detail { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+    .zap-use-btn { font-size: 12px; font-weight: 600; color: var(--primary); border: 1px solid var(--primary); padding: 5px 12px; border-radius: var(--radius); background: none; cursor: pointer; transition: all 0.2s; }
+    .zap-use-btn:hover { background: var(--surface2); }
+
+    /* API PREVIEW */
+    .api-preview { background: #0F172A; border-radius: 12px; padding: 24px; color: #E2E8F0; font-size: 13px; font-family: 'Courier New', monospace; overflow-x: auto; margin-bottom: 16px; }
+    .api-comment { color: #64748B; }
+    .api-key { color: #93C5FD; }
+    .api-str { color: #86EFAC; }
+    .api-num { color: #FCD34D; }
+
+    .section-divider { height: 1px; background: var(--border); margin: 40px 0; }
+  </style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="nav-logo" href="index.html">✅ SEO Readiness</a>
+  <span class="nav-sep">/</span>
+  <span class="nav-page">Integrations</span>
+  <a class="nav-back" href="index.html">Back to Gallery</a>
+</nav>
+
+<div class="page-hero">
+  <div class="hero-kicker">Screen 17</div>
+  <h1 class="hero-title">Integrations</h1>
+  <p class="hero-sub">Connect SEO Readiness Checker with the tools you already use. Pull real data from Google Search Console, import existing audits, and automate scans.</p>
+  <div class="gsc-callout">
+    <span class="gsc-callout-icon">💡</span>
+    <div class="gsc-callout-text">Connect GSC to see how Google sees your site vs how we see it. The difference reveals issues that our static scan alone cannot catch.</div>
+  </div>
+</div>
+
+<div class="main-wrap">
+
+  <!-- GSC SNAPSHOT (when connected) -->
+  <div class="section-gap">
+    <div class="section-title">Google Search Console</div>
+    <div class="section-sub">Connected as you@example.com. Showing data for example.com. Last synced: 12 minutes ago.</div>
+    <div class="gsc-snapshot">
+      <div class="gsc-snapshot-title">Search Console Overview (Last 28 Days)</div>
+      <div class="gsc-metrics">
+        <div class="gsc-metric">
+          <div class="gsc-metric-num">18,420</div>
+          <div class="gsc-metric-label">Total Clicks</div>
+          <div class="gsc-metric-change change-up">+14.2% vs prior period</div>
+        </div>
+        <div class="gsc-metric">
+          <div class="gsc-metric-num">284,600</div>
+          <div class="gsc-metric-label">Impressions</div>
+          <div class="gsc-metric-change change-up">+8.7% vs prior period</div>
+        </div>
+        <div class="gsc-metric">
+          <div class="gsc-metric-num">6.5%</div>
+          <div class="gsc-metric-label">Average CTR</div>
+          <div class="gsc-metric-change change-down">-0.3% vs prior period</div>
+        </div>
+        <div class="gsc-metric">
+          <div class="gsc-metric-num">18.4</div>
+          <div class="gsc-metric-label">Avg. Position</div>
+          <div class="gsc-metric-change change-up">+2.1 pts vs prior period</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="integration-grid">
+      <div class="int-card featured">
+        <div class="int-header">
+          <div class="int-logo int-logo-gsc">🔍</div>
+          <div>
+            <div class="int-name">Google Search Console</div>
+            <div class="int-category">Data Integration</div>
+          </div>
+          <div class="connected-badge"><span class="conn-dot"></span>Connected</div>
+        </div>
+        <div class="int-desc">Pull real-time data directly from GSC. See which pages are indexed, what queries drive traffic, and crawl errors Google has flagged.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✅</span>Live click, impression, and CTR data</div>
+          <div class="int-feature"><span class="int-feature-icon">✅</span>Index coverage report synced daily</div>
+          <div class="int-feature"><span class="int-feature-icon">✅</span>Core Web Vitals from field data</div>
+          <div class="int-feature"><span class="int-feature-icon">✅</span>Sitemap submission and status</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connected">Connected</button>
+          <button class="btn-docs">Settings</button>
+        </div>
+      </div>
+
+      <div class="int-card">
+        <div class="int-header">
+          <div class="int-logo int-logo-ahrefs">📊</div>
+          <div>
+            <div class="int-name">Ahrefs</div>
+            <div class="int-category">Backlink Data</div>
+          </div>
+        </div>
+        <div class="int-desc">Import backlink data and domain authority from Ahrefs to add off-page SEO metrics to your audit report.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Domain Rating and backlink count</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Referring domains count</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Organic keyword ranking count</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connect">Connect Ahrefs</button>
+          <button class="btn-docs">Docs</button>
+        </div>
+      </div>
+
+      <div class="int-card">
+        <div class="int-header">
+          <div class="int-logo int-logo-semrush">🎯</div>
+          <div>
+            <div class="int-name">Semrush</div>
+            <div class="int-category">Import Audits</div>
+          </div>
+        </div>
+        <div class="int-desc">Import an existing Semrush audit to compare findings and avoid duplicate work. See what each tool catches that the other misses.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Import Semrush site audit CSV</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Side-by-side issue comparison</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Unified recommendation list</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connect">Import Semrush Audit</button>
+          <button class="btn-docs">Docs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- CMS PLUGINS -->
+  <div class="section-gap">
+    <div class="section-title">CMS Plugins</div>
+    <div class="section-sub">Install our plugin in your CMS to enable automatic scans when you publish new content. Catch SEO issues before they go live.</div>
+    <div class="integration-grid">
+      <div class="int-card">
+        <div class="int-header">
+          <div class="int-logo int-logo-wp">🔷</div>
+          <div>
+            <div class="int-name">WordPress Plugin</div>
+            <div class="int-category">CMS Integration</div>
+          </div>
+        </div>
+        <div class="int-desc">Install once, scan automatically on every publish. Adds a live SEO score panel to your WordPress editor sidebar.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Auto-scan on every post/page publish</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>SEO score widget in Gutenberg editor</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Real-time on-page check as you type</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Compatible with Yoast, RankMath, and AIOSEO</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connect">Install WordPress Plugin</button>
+          <button class="btn-docs">Docs</button>
+        </div>
+      </div>
+
+      <div class="int-card">
+        <div class="int-header">
+          <div class="int-logo int-logo-shopify">🟢</div>
+          <div>
+            <div class="int-name">Shopify App</div>
+            <div class="int-category">E-commerce SEO</div>
+          </div>
+        </div>
+        <div class="int-desc">SEO Readiness Checker for Shopify. Scan all products and collection pages. Identify e-commerce specific issues like missing product schema and price indexing.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Product and collection page scans</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Price in HTML check (Google indexing)</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Automated bulk scans for large catalogs</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connect">Get Shopify App</button>
+          <button class="btn-docs">Docs</button>
+        </div>
+      </div>
+
+      <div class="int-card">
+        <div class="int-header">
+          <div class="int-logo int-logo-wf">🌐</div>
+          <div>
+            <div class="int-name">Webflow Integration</div>
+            <div class="int-category">CMS Integration</div>
+          </div>
+        </div>
+        <div class="int-desc">Connect your Webflow project via webhook. Each publish triggers an automatic SEO scan with results sent to your dashboard and Slack.</div>
+        <div class="int-features">
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Publish webhook triggers scan automatically</div>
+          <div class="int-feature"><span class="int-feature-icon">✓</span>Results appear in your SEO Readiness dashboard</div>
+        </div>
+        <div class="int-action">
+          <button class="btn-connect">Setup Webflow</button>
+          <button class="btn-docs">Docs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- ZAPIER -->
+  <div class="section-gap">
+    <div class="section-title">Zapier Automation</div>
+    <div class="section-sub">Use our Zapier integration to trigger scans on a schedule, send results to Slack, or notify your team when scores change.</div>
+    <div class="zapier-templates">
+      <div class="zap-template">
+        <span class="zap-icon">⏰</span>
+        <div class="zap-content">
+          <div class="zap-name">Weekly SEO Score Digest to Slack</div>
+          <div class="zap-detail">Every Monday 9 AM: scan your site and post the score summary to your team Slack channel</div>
+        </div>
+        <button class="zap-use-btn">Use Template</button>
+      </div>
+      <div class="zap-template">
+        <span class="zap-icon">🚨</span>
+        <div class="zap-content">
+          <div class="zap-name">Score Drop Alert to Email</div>
+          <div class="zap-detail">When your SEO score drops 5+ points: send an email alert with the specific issues that caused the drop</div>
+        </div>
+        <button class="zap-use-btn">Use Template</button>
+      </div>
+      <div class="zap-template">
+        <span class="zap-icon">📊</span>
+        <div class="zap-content">
+          <div class="zap-name">New Post Published: Auto-Scan and Log</div>
+          <div class="zap-detail">When new WordPress post is published: trigger SEO scan and log results to Google Sheets</div>
+        </div>
+        <button class="zap-use-btn">Use Template</button>
+      </div>
+      <div class="zap-template">
+        <span class="zap-icon">📅</span>
+        <div class="zap-content">
+          <div class="zap-name">Monthly Client Report to Email</div>
+          <div class="zap-detail">First of every month: generate PDF report for each client site and email it to the client automatically</div>
+        </div>
+        <button class="zap-use-btn">Use Template</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- API -->
+  <div class="section-gap">
+    <div class="section-title">REST API for Agencies</div>
+    <div class="section-sub">Scan client sites in bulk from your own systems. Used by 34 agencies that integrate our checks into their own workflow tools.</div>
+    <div class="api-preview">
+<span class="api-comment"># Scan any site from your code</span>
+POST https://api.seoreadiness.com/v1/scan
+
+{
+  <span class="api-key">"url"</span>: <span class="api-str">"https://client-website.com"</span>,
+  <span class="api-key">"template"</span>: <span class="api-str">"full_audit"</span>,
+  <span class="api-key">"webhook"</span>: <span class="api-str">"https://youragency.com/hooks/seo"</span>
+}
+
+<span class="api-comment"># Response includes all 87 check results + score</span>
+</div>
+    <div style="display:flex;gap:10px;">
+      <a href="11-api-docs.html" style="display:inline-flex;align-items:center;gap:8px;padding:11px 20px;background:var(--primary);color:#fff;border-radius:var(--radius);font-size:14px;font-weight:600;text-decoration:none;transition:background 0.2s;" onmouseover="this.style.background='#15803D'" onmouseout="this.style.background='#16A34A'">View Full API Docs</a>
+      <button style="padding:11px 20px;background:transparent;color:var(--ink3);border:1px solid var(--border);border-radius:var(--radius);font-size:14px;cursor:pointer;">Download Postman Collection</button>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
