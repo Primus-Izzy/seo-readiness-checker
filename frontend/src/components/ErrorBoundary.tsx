@@ -37,17 +37,17 @@ export default class ErrorBoundary extends Component<Props, State> {
     return (
       <div
         role="alert"
-        className="card my-6 border-[var(--status-fail-border)] bg-[var(--status-fail-bg)] p-5"
+        className="card-raised my-8 border-[color:var(--fail-border)] bg-[color:var(--fail-bg)] p-6"
       >
-        <h2 className="font-semibold text-danger">
+        <h2 className="text-section font-semibold text-fail">
           {this.props.label ? `${this.props.label} could not be displayed` : 'Something went wrong'}
         </h2>
-        <p className="mt-1 text-sm text-ink2">
-          The scan finished, but this section failed to render. Try scanning again, and export the
-          JSON if you need the raw result.
+        <p className="mt-2 max-w-prose text-sm text-ink2">
+          The scan finished, but this section failed to render. Try scanning again, and export the JSON if you need
+          the raw result.
         </p>
-        <p className="mt-2 font-mono text-xs text-ink3">{error.message}</p>
-        <button type="button" className="btn-outline mt-4" onClick={this.reset}>
+        <p className="code-block mt-4">{error.message}</p>
+        <button type="button" className="btn-outline tap mt-6" onClick={this.reset}>
           Try again
         </button>
       </div>

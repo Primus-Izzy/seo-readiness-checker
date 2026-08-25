@@ -6,7 +6,7 @@ const TABS: { id: ViewId; label: string }[] = [
   { id: 'scan', label: 'Scan' },
   { id: 'paste', label: 'Paste' },
   { id: 'batch', label: 'Batch' },
-  { id: 'guide', label: 'Fix Guide' },
+  { id: 'guide', label: 'Guide' },
   { id: 'api', label: 'API' },
 ];
 
@@ -17,42 +17,71 @@ interface HeaderProps {
   onToggleTheme: () => void;
 }
 
+/**
+ * The shell has to survive a 320px screen. The logo and the theme toggle are
+ * one fixed cluster on the left, so the toggle can never be pushed off the
+ * edge, and the tabs live in a strip that scrolls inside itself rather than
+ * widening the document. Selection is carried by weight, fill and a 2px rule,
+ * never by the accent, which belongs to primary actions and pass states.
+ */
 export default function Header({ view, onChangeView, theme, onToggleTheme }: HeaderProps) {
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  const toggleLabel = `Switch to ${nextTheme} theme`;
+
   return (
     <header className="no-print sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-content items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
-        <button
-          type="button"
-          onClick={() => onChangeView('scan')}
-          className="shrink-0"
-          aria-label="SEO Readiness Checker home"
-        >
-          <Logo />
-        </button>
+      <div className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 md:gap-6 md:px-8">
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onChangeView('scan')}
+            className="tap flex shrink-0 items-center rounded-lg"
+            aria-label="SEO Readiness Checker home"
+          >
+            <Logo />
+          </button>
 
-        <nav aria-label="Main" className="flex min-w-0 items-center gap-0.5 sm:gap-1">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onChangeView(tab.id)}
-              aria-current={view === tab.id ? 'page' : undefined}
-              className={`rounded-brand px-2 py-1.5 text-sm font-semibold transition-colors sm:px-3 ${
-                view === tab.id ? 'bg-surface2 text-primary-dark' : 'text-ink2 hover:bg-surface2'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
           <button
             type="button"
             onClick={onToggleTheme}
-            className="ml-0.5 shrink-0 rounded-brand border border-line px-2 py-1.5 text-sm text-ink2 hover:bg-surface2 sm:ml-1 sm:px-2.5"
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="tap flex shrink-0 items-center justify-center rounded-lg border border-line px-3 py-1 text-sm text-ink2 transition-colors hover:border-line-strong hover:text-ink"
+            aria-label={toggleLabel}
+            title={toggleLabel}
           >
             <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
           </button>
+        </div>
+
+        {/*
+          overflow-x-auto plus min-w-0 keeps the overflow inside the strip. The
+          inner row is w-max below md so no tab is ever squeezed or clipped;
+          from md the strip cannot overflow, so it can right-align safely.
+        */}
+        <nav
+          aria-label="Main"
+          className="min-w-0 flex-1 overflow-x-auto md:flex md:justify-end"
+          style={{ scrollbarWidth: 'none' }}
+        >
+          <div className="flex w-max items-center gap-1">
+            {TABS.map((tab) => {
+              const current = view === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onChangeView(tab.id)}
+                  aria-current={current ? 'page' : undefined}
+                  className={`tap flex-none whitespace-nowrap rounded-lg border-b-2 px-3 py-1 text-sm transition-colors ${
+                    current
+                      ? 'border-ink bg-sunken font-semibold text-ink'
+                      : 'border-transparent font-medium text-ink2 hover:bg-sunken hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </div>
     </header>

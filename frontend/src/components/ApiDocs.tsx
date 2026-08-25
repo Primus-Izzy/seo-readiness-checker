@@ -1,62 +1,121 @@
+interface StatusCode {
+  code: string;
+  meaning: string;
+}
+
 interface EndpointProps {
+  id: string;
   method: string;
   path: string;
   description: string;
   request?: string;
   response: string;
+  codes: StatusCode[];
 }
+
+/** Every anchor in the page, in page order, so the contents cannot drift. */
+const SECTIONS = [
+  { id: 'scan', label: 'POST /api/scan' },
+  { id: 'analyze', label: 'POST /api/analyze' },
+  { id: 'batch', label: 'POST /api/scan/batch' },
+  { id: 'checks', label: 'GET /api/checks' },
+  { id: 'health', label: 'GET /health' },
+  { id: 'errors', label: 'Errors' },
+  { id: 'safety', label: 'Safety' },
+];
 
 function CodeBlock({ children }: { children: string }) {
   return (
-    <pre className="mt-2 overflow-x-auto rounded-brand border border-line bg-bg p-4 font-mono text-xs leading-relaxed text-ink2">
+    <pre className="code-block mt-2">
       <code>{children}</code>
     </pre>
   );
 }
 
-function Endpoint({ method, path, description, request, response }: EndpointProps) {
+function StatusCodes({ codes }: { codes: StatusCode[] }) {
   return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-md border border-[var(--status-pass-border)] bg-[var(--status-pass-bg)] px-2.5 py-1 font-mono text-xs font-bold text-primary-dark">
+    <>
+      <h3 className="eyebrow mt-6">Status codes</h3>
+      <dl className="mt-2 space-y-2">
+        {codes.map((entry) => (
+          <div key={entry.code} className="flex gap-4 text-sm">
+            <dt className="w-12 shrink-0 font-mono font-semibold text-ink">{entry.code}</dt>
+            <dd className="max-w-prose text-ink2">{entry.meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+function Endpoint({ id, method, path, description, request, response, codes }: EndpointProps) {
+  return (
+    <section id={id} className="card-raised scroll-mt-16 p-6" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`} className="flex flex-wrap items-center gap-3">
+        {/* The method chip stays neutral: the accent is spent on actions and
+            pass states, and a green POST is neither. */}
+        <span className="rounded-lg border border-line bg-sunken px-2 py-1 font-mono text-label text-ink2">
           {method}
         </span>
-        <code className="font-mono text-sm font-semibold text-ink">{path}</code>
-      </div>
-      <p className="mt-3 text-sm text-ink2">{description}</p>
+        <code className="font-mono text-base font-semibold text-ink">{path}</code>
+      </h2>
+      <p className="mt-3 max-w-prose text-sm text-ink2">{description}</p>
       {request && (
         <>
-          <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-ink3">Request</h3>
+          <h3 className="eyebrow mt-6">Request</h3>
           <CodeBlock>{request}</CodeBlock>
         </>
       )}
-      <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-ink3">Response</h3>
+      <h3 className="eyebrow mt-6">Response</h3>
       <CodeBlock>{response}</CodeBlock>
+      <StatusCodes codes={codes} />
     </section>
   );
 }
 
 export default function ApiDocs() {
   return (
-    <div className="space-y-6 py-8">
-      <section>
-        <h1 className="text-2xl font-bold text-ink">API</h1>
-        <p className="mt-1 max-w-2xl text-ink2">
+    <div className="py-12">
+      <header className="mb-12">
+        <p className="eyebrow">Reference</p>
+        <h1 className="mt-2 text-title font-bold text-ink">API</h1>
+        <p className="mt-3 max-w-prose text-base text-ink2">
           The scanner is a JSON API. No key is needed. Requests are rate limited per IP: 60 calls to{' '}
-          <code className="font-mono text-xs">/api/scan</code> and{' '}
-          <code className="font-mono text-xs">/api/analyze</code> combined, and 10 batch scans, every 15 minutes.
+          <code className="font-mono text-sm">/api/scan</code> and{' '}
+          <code className="font-mono text-sm">/api/analyze</code> combined, and 10 batch scans, every 15 minutes.
           Scan results are cached for five minutes per URL.
         </p>
-      </section>
+      </header>
 
-      <Endpoint
-        method="POST"
-        path="/api/scan"
-        description="Scan one URL and return the full report, including every check, category scores, and prioritised fixes."
-        request={`curl -X POST https://your-host/api/scan \\
+      <div className="lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-12">
+        {/* A reference page is read by jumping, not scrolling, so on a wide
+            screen the contents stay in view. */}
+        <nav aria-label="On this page" className="no-print mb-8 hidden lg:sticky lg:top-16 lg:mb-0 lg:block">
+          <p className="eyebrow">On this page</p>
+          <ul className="mt-2 space-y-1">
+            {SECTIONS.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="tap flex items-center rounded-lg px-3 py-2 font-mono text-caption text-ink2 hover:bg-sunken hover:text-ink"
+                >
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-8">
+          <Endpoint
+            id="scan"
+            method="POST"
+            path="/api/scan"
+            description="Scan one URL and return the full report, including every check, category scores, and prioritised fixes."
+            request={`curl -X POST https://your-host/api/scan \\
   -H "Content-Type: application/json" \\
   -d '{"url": "example.com", "noCache": false}'`}
-        response={`{
+            response={`{
   "success": true,
   "data": {
     "url": "example.com",
@@ -70,16 +129,28 @@ export default function ApiDocs() {
     "details": { "statusCode": 200, "loadTimeMs": 412, ... }
   }
 }`}
-      />
+            codes={[
+              { code: '200', meaning: 'The report was built. The scanned page may itself have returned anything.' },
+              {
+                code: '400',
+                meaning:
+                  'No url in the body, or the URL was rejected before any request went out, for example a private address or an unsupported scheme.',
+              },
+              { code: '429', meaning: 'The 60 scans per 15 minutes were used up. Retry-After says how long to wait.' },
+              { code: '502', meaning: 'The target site failed to respond properly.' },
+              { code: '504', meaning: 'The target site took too long to respond.' },
+            ]}
+          />
 
-      <Endpoint
-        method="POST"
-        path="/api/analyze"
-        description="Run the same checks against HTML you already have, with no network request. Reaches localhost, staging behind a VPN, pages that need a login, and sites that turn scanners away. The URL is only used for the canonical, link, and HTTPS checks, so private hosts and non-standard ports are accepted here. HTML is capped at 2 MB, and a larger document returns 413."
-        request={`curl -X POST https://your-host/api/analyze \\
+          <Endpoint
+            id="analyze"
+            method="POST"
+            path="/api/analyze"
+            description="Run the same checks against HTML you already have, with no network request. Reaches localhost, staging behind a VPN, pages that need a login, and sites that turn scanners away. The URL is only used for the canonical, link, and HTTPS checks, so private hosts and non-standard ports are accepted here. HTML is capped at 2 MB, and a larger document returns 413."
+            request={`curl -X POST https://your-host/api/analyze \\
   -H "Content-Type: application/json" \\
   -d "{\\"url\\": \\"http://localhost:3000/pricing\\", \\"html\\": \\"<!doctype html>...\\"}"`}
-        response={`{
+            response={`{
   "success": true,
   "data": {
     "url": "http://localhost:3000/pricing",
@@ -94,16 +165,27 @@ export default function ApiDocs() {
 Same report shape as /api/scan. Because nothing is fetched, robots.txt, the
 sitemap, llms.txt, AI crawler access, response time and compression report as
 "info" rather than as absent, and header checks such as HSTS see no headers.`}
-      />
+            codes={[
+              { code: '200', meaning: 'The report was built from the HTML you sent.' },
+              { code: '400', meaning: 'No url, no html, or a URL that is not a usable http or https address.' },
+              { code: '413', meaning: 'The HTML was over 2 MB. The error names the limit.' },
+              {
+                code: '429',
+                meaning: 'This shares the 60 per 15 minutes with /api/scan. Retry-After says how long to wait.',
+              },
+              { code: '500', meaning: 'The HTML could not be analysed at all.' },
+            ]}
+          />
 
-      <Endpoint
-        method="POST"
-        path="/api/scan/batch"
-        description="Scan up to 10 URLs in one request. Each entry succeeds or fails independently, so one bad URL does not sink the batch."
-        request={`curl -X POST https://your-host/api/scan/batch \\
+          <Endpoint
+            id="batch"
+            method="POST"
+            path="/api/scan/batch"
+            description="Scan up to 10 URLs in one request. Each entry succeeds or fails independently, so one bad URL does not sink the batch."
+            request={`curl -X POST https://your-host/api/scan/batch \\
   -H "Content-Type: application/json" \\
   -d '{"urls": ["example.com", "example.com/pricing"]}'`}
-        response={`{
+            response={`{
   "success": true,
   "data": {
     "results": [
@@ -114,13 +196,23 @@ sitemap, llms.txt, AI crawler access, response time and compression report as
     "failed": 1
   }
 }`}
-      />
+            codes={[
+              {
+                code: '200',
+                meaning:
+                  'The batch ran. A URL that failed is reported inside results with ok false, not as an HTTP error.',
+              },
+              { code: '400', meaning: 'No urls array, an empty one, more than 10 entries, or nothing usable in it.' },
+              { code: '429', meaning: 'The 10 batches per 15 minutes were used up. Retry-After says how long to wait.' },
+            ]}
+          />
 
-      <Endpoint
-        method="GET"
-        path="/api/checks"
-        description="The catalog of every check, with its category, weight, and remediation text. Useful for building your own reporting on top of the scanner."
-        response={`{
+          <Endpoint
+            id="checks"
+            method="GET"
+            path="/api/checks"
+            description="The catalog of every check, with its category, weight, and remediation text. Useful for building your own reporting on top of the scanner."
+            response={`{
   "success": true,
   "data": {
     "categories": { "meta": "Meta & Indexing", "geo": "AI Search (GEO/AEO)", ... },
@@ -128,36 +220,49 @@ sitemap, llms.txt, AI crawler access, response time and compression report as
     "total": 59
   }
 }`}
-      />
+            codes={[
+              { code: '200', meaning: 'The catalog. It changes only when the scanner ships new checks.' },
+              { code: '429', meaning: 'The shared limit on /api/ was reached. Retry-After says how long to wait.' },
+            ]}
+          />
 
-      <Endpoint
-        method="GET"
-        path="/health"
-        description="Liveness probe with the running version and uptime."
-        response={`{ "status": "healthy", "version": "2.0.0", "uptimeSeconds": 1284, "timestamp": "..." }`}
-      />
+          <Endpoint
+            id="health"
+            method="GET"
+            path="/health"
+            description="Liveness probe with the running version and uptime."
+            response={`{ "status": "healthy", "version": "2.0.0", "uptimeSeconds": 1284, "timestamp": "..." }`}
+            codes={[
+              {
+                code: '200',
+                meaning: 'The process is up. This route sits outside /api/, so the API rate limits do not apply to it.',
+              },
+            ]}
+          />
 
-      <section className="card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-ink">Errors</h2>
-        <p className="mt-2 text-sm text-ink2">
-          Failures return <code className="font-mono text-xs">{'{ "success": false, "error": "..." }'}</code> with a
-          status that says whose problem it is. 400 means the URL was rejected before any request went out, for
-          example a private address or an unsupported scheme. 413 means the request body was too large, which for{' '}
-          <code className="font-mono text-xs">/api/analyze</code> means HTML over 2 MB. 502 means the target site
-          failed to respond properly, 504 means it timed out, and 429 means you hit the rate limit.
-        </p>
-      </section>
+          <section id="errors" className="card-raised scroll-mt-16 p-6">
+            <h2 className="text-section font-semibold text-ink">Errors</h2>
+            <p className="mt-2 max-w-prose text-sm text-ink2">
+              Failures return <code className="font-mono text-sm">{'{ "success": false, "error": "..." }'}</code> with
+              a status that says whose problem it is. 400 means the URL was rejected before any request went out, for
+              example a private address or an unsupported scheme. 413 means the request body was too large, which for{' '}
+              <code className="font-mono text-sm">/api/analyze</code> means HTML over 2 MB. 502 means the target site
+              failed to respond properly, 504 means it timed out, and 429 means you hit the rate limit.
+            </p>
+          </section>
 
-      <section className="card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-ink">Safety</h2>
-        <p className="mt-2 text-sm text-ink2">
-          Every hostname is resolved before a request is made, and private, loopback, link-local, and cloud
-          metadata addresses are refused, on the original URL and on every redirect hop. Each fetch times out after
-          15 seconds, a whole scan after 30, and a page over 2 MB is rejected rather than truncated.{' '}
-          <code className="font-mono text-xs">/api/analyze</code> makes no outbound request at all, which is why it
-          accepts addresses the scanner refuses.
-        </p>
-      </section>
+          <section id="safety" className="card-raised scroll-mt-16 p-6">
+            <h2 className="text-section font-semibold text-ink">Safety</h2>
+            <p className="mt-2 max-w-prose text-sm text-ink2">
+              Every hostname is resolved before a request is made, and private, loopback, link-local, and cloud
+              metadata addresses are refused, on the original URL and on every redirect hop. Each fetch times out
+              after 15 seconds, a whole scan after 30, and a page over 2 MB is rejected rather than truncated.{' '}
+              <code className="font-mono text-sm">/api/analyze</code> makes no outbound request at all, which is why
+              it accepts addresses the scanner refuses.
+            </p>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

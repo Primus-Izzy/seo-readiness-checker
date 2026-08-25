@@ -1,6 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { MAX_PASTED_HTML_BYTES } from '../lib/api';
 import { Spinner } from './ui';
+import { statusRail } from '../lib/status';
 
 export interface PasteState {
   url: string;
@@ -57,25 +58,26 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
   };
 
   return (
-    <section className={compact ? 'no-print pt-6' : 'py-10 sm:py-14'}>
+    <section className={compact ? 'no-print pt-6' : 'py-12'}>
       {!compact && (
-        <>
-          <h1 className="max-w-2xl text-3xl font-bold leading-tight tracking-[-0.5px] text-ink sm:text-[40px]">
+        <header className="mb-12">
+          <p className="eyebrow">Paste mode</p>
+          <h1 className="mt-2 max-w-prose text-title font-bold text-ink">
             Check a page the scanner cannot reach.
           </h1>
-          <p className="mt-4 max-w-2xl text-ink2">
+          <p className="mt-3 max-w-prose text-base text-ink2">
             Paste the HTML and the address it was served from. Nothing is requested over the network, so this
             works for localhost, a staging host behind a VPN, a page that needs a login, and any site that turns
             scanners away.
           </p>
-        </>
+        </header>
       )}
 
-      <form onSubmit={submit} className={compact ? '' : 'mt-8 max-w-3xl'}>
-        <label htmlFor="paste-url" className="block text-sm font-semibold text-ink">
+      <form onSubmit={submit} className={compact ? '' : 'max-w-3xl'}>
+        <label htmlFor="paste-url" className="block text-base font-semibold text-ink">
           Page URL
         </label>
-        <p id="paste-url-help" className="mt-1 text-sm text-ink3">
+        <p id="paste-url-help" className="mt-1 max-w-prose text-caption text-ink3">
           Used for canonical, link and HTTPS checks. It is never requested.
         </p>
         <input
@@ -87,16 +89,16 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
           onChange={(event) => onChange({ ...state, url: event.target.value })}
           placeholder="http://localhost:3000/pricing"
           aria-describedby="paste-url-help"
-          className="field mt-2"
+          className={`field mt-2 ${loading ? 'field-readonly' : ''}`}
           readOnly={loading}
           required
         />
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
-          <label htmlFor="paste-html" className="text-sm font-semibold text-ink">
+          <label htmlFor="paste-html" className="text-base font-semibold text-ink">
             Page HTML
           </label>
-          <label className="cursor-pointer text-sm font-semibold text-accent hover:underline">
+          <label className="tap inline-flex cursor-pointer items-center text-sm font-semibold text-primary hover:underline">
             Load an .html file
             <input
               type="file"
@@ -106,7 +108,7 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
             />
           </label>
         </div>
-        <p id="paste-html-help" className="mt-1 text-sm text-ink3">
+        <p id="paste-html-help" className="mt-1 max-w-prose text-caption text-ink3">
           Use View Source, or Copy outer HTML from developer tools if the page is rendered by JavaScript.
         </p>
         <textarea
@@ -118,17 +120,17 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
           aria-describedby="paste-html-help"
           spellCheck={false}
           rows={compact ? 6 : 14}
-          className="field mt-2 resize-y font-mono text-xs leading-relaxed"
+          className={`field mt-2 resize-y font-mono text-sm leading-relaxed ${loading ? 'field-readonly' : ''}`}
           readOnly={loading}
           required
         />
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className={tooBig ? 'font-semibold text-danger' : 'text-ink3'}>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className={`text-caption ${tooBig ? 'font-semibold text-fail' : 'text-ink3'}`}>
             {bytes === 0 ? `Up to ${MAX_MB} MB` : `${formatSize(bytes)} of ${MAX_MB} MB`}
           </span>
           {state.fileError && (
-            <span role="alert" className="font-semibold text-danger">
+            <span role="alert" className="text-caption font-semibold text-fail">
               {state.fileError}
             </span>
           )}
@@ -139,7 +141,7 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
           not blur it to <body> and strand keyboard focus. aria-busy carries the
           state, and submit() ignores the event while loading.
         */}
-        <button type="submit" className="btn-primary mt-4 w-full sm:w-52" aria-busy={loading} disabled={!ready}>
+        <button type="submit" className="btn-primary tap mt-6 w-full sm:w-52" aria-busy={loading} disabled={!ready}>
           {loading ? (
             <>
               <Spinner /> Running checks
@@ -151,14 +153,24 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
       </form>
 
       {!compact && (
-        <div className="card mt-8 max-w-3xl p-5">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-ink3">What this mode cannot see</h2>
-          <p className="mt-2 text-sm text-ink2">
+        // A limitation the reader has to know about before they read the report
+        // is not a footnote. It gets the same rail the "not applicable" status
+        // carries in the report itself, because that is exactly what these
+        // checks come back as.
+        <aside
+          className="mt-12 max-w-prose rounded-lg border border-line bg-sunken p-6"
+          style={statusRail('info')}
+          aria-labelledby="paste-limits"
+        >
+          <h2 id="paste-limits" className="text-section font-semibold text-ink">
+            What this mode cannot see
+          </h2>
+          <p className="mt-2 max-w-prose text-sm text-ink2">
             robots.txt, the sitemap, llms.txt, response time and compression are reported as not evaluated, because
             there is no request to measure. HSTS and the X-Robots-Tag header are read as absent, since no response
             headers were sent. Everything else is the same report a normal scan produces.
           </p>
-        </div>
+        </aside>
       )}
     </section>
   );

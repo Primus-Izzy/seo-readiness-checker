@@ -10,7 +10,7 @@ export default function Logo({ size = 36 }: LogoProps) {
   return (
     <span className="inline-flex items-center gap-3">
       <span
-        className="inline-flex items-center justify-center rounded-[10px]"
+        className="inline-flex shrink-0 items-center justify-center rounded-lg"
         style={{
           width: size,
           height: size,
@@ -32,8 +32,11 @@ export default function Logo({ size = 36 }: LogoProps) {
           <path d="M9 12l2.5 2.5L21 5" />
         </svg>
       </span>
-      {/* The wordmark drops out below the sm breakpoint so the mark stands alone. */}
-      <span className="hidden text-lg font-bold tracking-[-0.3px] text-ink sm:inline">
+      {/*
+        The wordmark drops out below md so the mark, the theme toggle and the
+        tab strip all fit a 320px screen without the document going sideways.
+      */}
+      <span className="hidden whitespace-nowrap text-section font-bold text-ink md:inline">
         SEO Readiness <span className="text-primary">Checker</span>
       </span>
     </span>

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BatchScanItem, SeoReport } from './types/seo';
-import { analyzeHtml, scanUrl } from './lib/api';
+import { analyzeHtml, ApiError, isCancelled, scanUrl, type ApiErrorKind } from './lib/api';
 import { clearHistory, loadHistory, previousScoreFor, recordScan, safeHost, type HistoryEntry } from './lib/history';
 import Header, { type ViewId } from './components/Header';
 import ScanForm from './components/ScanForm';
@@ -12,11 +12,14 @@ import ApiDocs from './components/ApiDocs';
 import HistoryPanel from './components/HistoryPanel';
 import ErrorBoundary from './components/ErrorBoundary';
 import Logo from './components/Logo';
-import { Spinner } from './components/ui';
+import { Skeleton } from './components/ui';
 
 type Theme = 'light' | 'dark';
 
 const VALID_VIEWS: ViewId[] = ['scan', 'paste', 'batch', 'guide', 'api'];
+
+/** Which input produced a report, so each tab keeps its own result. */
+type ReportSource = 'scan' | 'paste';
 
 function initialTheme(): Theme {
   try {
@@ -45,26 +48,421 @@ function setQueryParam(key: string, value: string | null): void {
 const EMPTY_BATCH: BatchState = { input: '', items: null, loading: false, error: null };
 const EMPTY_PASTE: PasteState = { url: '', html: '', fileError: null };
 
-/** Which input produced the report on screen, so each tab shows its own result. */
-type ReportSource = 'scan' | 'paste';
+/* ------------------------------------------------------------------ *
+ * The wait
+ * ------------------------------------------------------------------ */
+
+interface Stage {
+  /** Seconds elapsed at which this stage becomes the current one. */
+  at: number;
+  label: string;
+}
+
+// A scan takes three to thirty seconds, so the wait gets named steps rather
+// than one anonymous spinner. The timings are the shape of a typical scan, and
+// the last stage holds until the answer arrives.
+const SCAN_STAGES: Stage[] = [
+  { at: 0, label: 'Fetching the page' },
+  { at: 3, label: 'Reading robots.txt and the sitemap' },
+  { at: 8, label: 'Running 59 checks' },
+  { at: 16, label: 'Building your report' },
+];
+
+const PASTE_STAGES: Stage[] = [
+  { at: 0, label: 'Reading the HTML you pasted' },
+  { at: 2, label: 'Running 59 checks' },
+  { at: 6, label: 'Building your report' },
+];
+
+function formatElapsed(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
+}
+
+function formatWait(seconds: number): string {
+  if (seconds < 60) return `${seconds} seconds`;
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? 'a minute' : `${minutes} minutes`;
+}
+
+/** Ticks once a second from mount, which is how long the caller has waited. */
+function useElapsedSeconds(): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const id = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return seconds;
+}
+
+interface ScanProgressProps {
+  mode: ReportSource;
+  onCancel: () => void;
+  /** One line instead of the full list, for the strip above a stale report. */
+  compact?: boolean;
+}
+
+function ScanProgress({ mode, onCancel, compact = false }: ScanProgressProps) {
+  const stages = mode === 'paste' ? PASTE_STAGES : SCAN_STAGES;
+  const seconds = useElapsedSeconds();
+  const current = stages.reduce((found, stage, index) => (seconds >= stage.at ? index : found), 0);
+
+  return (
+    <div className="no-print flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 flex-1">
+        {/* The only live region while a scan runs, so stages are announced. */}
+        <p className="text-base font-semibold text-ink" role="status" aria-live="polite">
+          {stages[current].label}
+        </p>
+
+        {!compact && (
+          <ol className="mt-4 space-y-3">
+            {stages.map((stage, index) => (
+              <li
+                key={stage.label}
+                className={`flex items-center gap-3 text-caption ${index === current ? 'text-ink' : 'text-ink3'}`}
+              >
+                <span aria-hidden="true" className="w-3 shrink-0 text-center">
+                  {index < current ? '✓' : index === current ? '•' : ''}
+                </span>
+                {stage.label}
+                {index < current && <span className="sr-only">done</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4">
+        {/* Silent until the wait is long enough to be worth counting. */}
+        {seconds >= 5 && (
+          <span className="text-caption tabular-nums text-ink3">{formatElapsed(seconds)}</span>
+        )}
+        <button type="button" className="btn-muted btn-sm tap" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The report's own shape, so the page does not jump when the answer lands. */
+function ReportSkeleton() {
+  return (
+    <div className="no-print mt-8 space-y-8" aria-hidden="true">
+      <div className="card-raised p-6">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-4">
+            <Skeleton className="h-3 w-1/4" />
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-2 w-full rounded-full" />
+          </div>
+          <div className="shrink-0" style={{ width: 148, height: 148 }}>
+            <Skeleton className="h-full w-full rounded-full" />
+          </div>
+        </div>
+      </div>
+
+      <div className="card-raised p-6">
+        <Skeleton className="h-4 w-1/3" />
+        <div className="mt-6 space-y-6">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-start gap-4">
+              <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card-raised p-6">
+        <Skeleton className="h-4 w-1/4" />
+        <div className="mt-6 space-y-4">
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <div key={row} className="flex items-center gap-4">
+              <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
+              <Skeleton className="h-3 flex-1" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A re-scan freezes the old report rather than dimming the page. inert takes
+ * the keyboard with it, which pointer-events-none never did.
+ */
+function FrozenWhileBusy({ busy, children }: { busy: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.toggleAttribute('inert', busy);
+  }, [busy]);
+  return (
+    <div ref={ref} aria-busy={busy} className="scroll-mt-16">
+      {children}
+    </div>
+  );
+}
+
+function StaleReportBanner({ mode, host, onCancel }: { mode: ReportSource; host: string; onCancel: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Freezing the report can strand focus on the button that started the
+  // re-scan, so pick it up here, but only when it was actually lost.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) ref.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      className="no-print mt-8 rounded-2xl border border-line bg-sunken p-6"
+    >
+      <p className="eyebrow">Showing the previous report</p>
+      <p className="mt-2 max-w-prose text-base text-ink2">
+        Running a fresh scan of {host}. The report below stays readable until the new one lands.
+      </p>
+      <div className="mt-4">
+        <ScanProgress mode={mode} onCancel={onCancel} compact />
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Failure
+ * ------------------------------------------------------------------ */
+
+type FailureAction = 'retry' | 'paste' | 'edit' | 'wait';
+
+interface Failure {
+  kind: ApiErrorKind;
+  /** The address that was attempted, carried into Paste mode. */
+  url: string;
+  host: string;
+  retryAfterSeconds: number | null;
+}
+
+interface FailureCopy {
+  title: string;
+  cause: string;
+  action: FailureAction;
+  actionLabel: string;
+}
+
+/**
+ * Every class of failure gets its own card: a title, a plain cause, and one
+ * press. Anything the server says that is not a class we recognise arrives here
+ * as 'server', so a raw error string never reaches the page.
+ */
+function failureCopy(failure: Failure): FailureCopy {
+  const where = failure.host || 'that address';
+
+  switch (failure.kind) {
+    case 'unresolvable':
+      return {
+        title: 'That address did not resolve',
+        cause: `Nothing on the public internet answers for ${where}. Check the spelling, or the domain may be new and still propagating.`,
+        action: 'retry',
+        actionLabel: 'Try again',
+      };
+    case 'refused':
+      return {
+        title: 'The scanner will not fetch that address',
+        cause: `Fetching is limited to public hosts on the standard web ports, so ${where} is refused. Paste the page source instead and all 59 checks still run.`,
+        action: 'paste',
+        actionLabel: 'Use Paste mode',
+      };
+    case 'timeout':
+      return {
+        title: 'The site took too long',
+        cause: `${where} did not send a page within sixty seconds. A slow site often answers on a second attempt.`,
+        action: 'retry',
+        actionLabel: 'Try again',
+      };
+    case 'rate-limit':
+      // The server sends Retry-After, so the wait can be counted out. Without
+      // it there is no honest number to show and the button stays live.
+      return failure.retryAfterSeconds
+        ? {
+            title: 'You have reached the scan limit',
+            cause: `This connection has run too many scans. The limit lifts in ${formatWait(failure.retryAfterSeconds)}.`,
+            action: 'wait',
+            actionLabel: 'Try again',
+          }
+        : {
+            title: 'You have reached the scan limit',
+            cause: 'This connection has run too many scans. Wait a few minutes, then run it again.',
+            action: 'retry',
+            actionLabel: 'Try again',
+          };
+    case 'offline':
+      return {
+        title: 'Could not reach the scanner',
+        cause: 'The request never left this browser, or the server did not answer. Check your connection, then run it again.',
+        action: 'retry',
+        actionLabel: 'Try again',
+      };
+    case 'upstream':
+      return {
+        title: 'The site did not return a readable page',
+        cause: `${where} answered, but not with HTML the scanner could read. Pages behind a login or a bot filter do this. Paste the source and every check still runs.`,
+        action: 'paste',
+        actionLabel: 'Use Paste mode',
+      };
+    case 'invalid-url':
+      return {
+        title: 'That is not a web address',
+        cause: 'Enter a full address, such as example.com or https://example.com/pricing.',
+        action: 'edit',
+        actionLabel: 'Edit the address',
+      };
+    case 'too-large':
+      return {
+        title: 'That document is too large',
+        cause: 'The scanner reads up to 2 MB of HTML. Save the page source and strip any inlined images or data before pasting it.',
+        action: 'edit',
+        actionLabel: 'Edit the HTML',
+      };
+    default:
+      return {
+        title: 'The scan did not finish',
+        cause: 'The scanner stopped partway through and nothing was saved. This is usually temporary.',
+        action: 'retry',
+        actionLabel: 'Try again',
+      };
+  }
+}
+
+/** Counts down to the moment the rate limit lifts, then becomes the door. */
+function RetryCountdown({ seconds, label, onRetry }: { seconds: number; label: string; onRetry: () => void }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    setLeft(seconds);
+    if (seconds <= 0) return;
+    const id = window.setInterval(() => setLeft((value) => (value <= 1 ? 0 : value - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [seconds]);
+
+  if (left <= 0) {
+    return (
+      <button type="button" className="btn-primary tap" onClick={onRetry}>
+        {label}
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="btn-primary tap" disabled aria-disabled="true">
+      {label} in {formatElapsed(left)}
+    </button>
+  );
+}
+
+interface FailureCardProps {
+  failure: Failure;
+  onRetry: () => void;
+  onPaste: () => void;
+  onEdit: () => void;
+}
+
+function FailureCard({ failure, onRetry, onPaste, onEdit }: FailureCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const copy = failureCopy(failure);
+
+  // A failure is the whole answer to what the user just pressed, so focus goes
+  // to it rather than being left on a button that now does nothing.
+  useEffect(() => {
+    ref.current?.focus();
+  }, [failure]);
+
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      tabIndex={-1}
+      className="card-raised mt-8 p-6"
+      style={{ borderColor: 'var(--fail-border)', backgroundColor: 'var(--fail-bg)' }}
+    >
+      <h2 className="text-section text-ink">{copy.title}</h2>
+      <p className="mt-3 max-w-prose text-base text-ink2">{copy.cause}</p>
+      <div className="mt-6">
+        {copy.action === 'wait' ? (
+          <RetryCountdown seconds={failure.retryAfterSeconds ?? 0} label={copy.actionLabel} onRetry={onRetry} />
+        ) : (
+          <button
+            type="button"
+            className="btn-primary tap"
+            onClick={copy.action === 'paste' ? onPaste : copy.action === 'edit' ? onEdit : onRetry}
+          >
+            {copy.actionLabel}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Anything thrown by a scan, reduced to one of the classes we can render. */
+function toFailure(error: unknown, url: string): Failure {
+  if (error instanceof ApiError) {
+    return {
+      kind: error.kind,
+      url,
+      host: error.host || safeHost(url),
+      retryAfterSeconds: error.retryAfterSeconds,
+    };
+  }
+  return { kind: 'server', url, host: safeHost(url), retryAfterSeconds: null };
+}
+
+/* ------------------------------------------------------------------ *
+ * App
+ * ------------------------------------------------------------------ */
 
 export default function App() {
   const [view, setView] = useState<ViewId>(() => requestedView() ?? 'scan');
-  const [report, setReport] = useState<SeoReport | null>(null);
-  const [scannedUrl, setScannedUrl] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
   const [status, setStatus] = useState('');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+
+  // Scan and Paste keep separate slots, so a scan that lands late can never
+  // appear under the Paste tab, and neither can overwrite the other.
+  const [scanReport, setScanReport] = useState<SeoReport | null>(null);
+  const [scanFailure, setScanFailure] = useState<Failure | null>(null);
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scannedUrl, setScannedUrl] = useState('');
   const [previousScore, setPreviousScore] = useState<number | null>(null);
-  const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [reportSource, setReportSource] = useState<ReportSource>('scan');
+
+  const [pasteReport, setPasteReport] = useState<SeoReport | null>(null);
+  const [pasteFailure, setPasteFailure] = useState<Failure | null>(null);
+  const [pasteLoading, setPasteLoading] = useState(false);
+
   // Batch state lives here so switching tabs mid run does not discard results.
   const [batch, setBatch] = useState<BatchState>(EMPTY_BATCH);
   // Same for the pasted document, which is the most expensive thing to retype.
   const [paste, setPaste] = useState<PasteState>(EMPTY_PASTE);
+
   const autoScanned = useRef(false);
   const reportRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const landedOn = useRef<SeoReport | null>(null);
+
+  // Every request carries an id, and only the newest one is allowed to write.
+  const scanRequest = useRef(0);
+  const pasteRequest = useRef(0);
+  const scanAbort = useRef<AbortController | null>(null);
+  const pasteAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -80,19 +478,24 @@ export default function App() {
   }, []);
 
   const runScan = useCallback(async (url: string, opts: { noCache?: boolean } = {}) => {
+    scanAbort.current?.abort();
+    const controller = new AbortController();
+    scanAbort.current = controller;
+    const id = ++scanRequest.current;
+
     setView('scan');
-    setReportSource('scan');
     setQueryParam('view', null);
-    setLoading(true);
-    setError(null);
-    setStatus(`Scanning ${safeHost(url)}`);
+    setScanLoading(true);
+    setScanFailure(null);
+    // This region announces the start and the outcome. The stages in between
+    // are announced by ScanProgress, which owns them.
+    setStatus(`Scanning ${safeHost(url)}.`);
     setScannedUrl(url);
-    // The previous report stays mounted and dimmed so a re-scan does not throw
-    // the reader back to an empty page.
 
     try {
-      const result = await scanUrl(url, opts.noCache === true);
-      setReport(result);
+      const result = await scanUrl(url, { noCache: opts.noCache === true, signal: controller.signal });
+      if (id !== scanRequest.current) return;
+      setScanReport(result);
       setScannedUrl(result.finalUrl);
       const updated = recordScan(result);
       setPreviousScore(previousScoreFor(result.finalUrl, updated));
@@ -103,50 +506,77 @@ export default function App() {
       );
       setQueryParam('url', result.finalUrl);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong';
-      setError(message);
-      setStatus(`Scan failed. ${message}`);
+      if (id !== scanRequest.current) return;
+      if (isCancelled(err)) {
+        setStatus('Scan cancelled.');
+        return;
+      }
+      const failure = toFailure(err, url);
+      setScanFailure(failure);
+      setStatus(`Scan failed. ${failureCopy(failure).title}.`);
     } finally {
-      setLoading(false);
+      if (id === scanRequest.current) setScanLoading(false);
     }
   }, []);
 
   /**
-   * Same result path as runScan, against markup the user already has. The report
-   * is not written to history: history entries are re-opened by scanning them
-   * again, and a pasted page has nothing to fetch.
+   * Same result path as runScan, against markup the user already has. The
+   * report is not written to history: history entries are re-opened by scanning
+   * them again, and a pasted page has nothing to fetch.
    */
   const runAnalyze = useCallback(async (url: string, html: string) => {
+    pasteAbort.current?.abort();
+    const controller = new AbortController();
+    pasteAbort.current = controller;
+    const id = ++pasteRequest.current;
+
     setView('paste');
-    setReportSource('paste');
     setQueryParam('view', 'paste');
     setQueryParam('url', null);
-    setLoading(true);
-    setError(null);
-    setPreviousScore(null);
-    setStatus(`Running checks on the HTML you pasted for ${safeHost(url)}`);
+    setPasteLoading(true);
+    setPasteFailure(null);
+    setStatus(`Running checks on the HTML you pasted for ${safeHost(url)}.`);
 
     try {
-      const result = await analyzeHtml(url, html);
-      setReport(result);
+      const result = await analyzeHtml(url, html, { signal: controller.signal });
+      if (id !== pasteRequest.current) return;
+      setPasteReport(result);
       setStatus(
         `Analysis complete. ${safeHost(result.finalUrl)} scored ${result.score} out of 100, ` +
           `${result.summary.failed} issues and ${result.summary.warnings} warnings found.`
       );
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong';
-      setError(message);
-      setStatus(`Analysis failed. ${message}`);
+      if (id !== pasteRequest.current) return;
+      if (isCancelled(err)) {
+        setStatus('Analysis cancelled.');
+        return;
+      }
+      const failure = toFailure(err, url);
+      setPasteFailure(failure);
+      setStatus(`Analysis failed. ${failureCopy(failure).title}.`);
     } finally {
-      setLoading(false);
+      if (id === pasteRequest.current) setPasteLoading(false);
     }
   }, []);
 
-  // Move focus to the report when one first appears, so keyboard users are not
-  // left at the top of the page after the button they pressed was disabled.
+  // Land on the report's own heading. Focusing the wrapper painted a 2px ring
+  // around six thousand pixels of document and told a screen reader nothing.
+  // Each report is landed on once, so changing tabs never steals focus.
   useEffect(() => {
-    if (report && !loading) reportRef.current?.focus();
-  }, [report, loading]);
+    const shown = view === 'scan' ? scanReport : view === 'paste' ? pasteReport : null;
+    const busy = view === 'paste' ? pasteLoading : scanLoading;
+    if (!shown || busy || landedOn.current === shown) return;
+    landedOn.current = shown;
+
+    const heading = reportRef.current?.querySelector<HTMLElement>('#report-title');
+    if (heading) {
+      // ReportView owns that attribute; set it only if it is missing.
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus();
+    } else {
+      mainRef.current?.focus();
+    }
+  }, [view, scanReport, pasteReport, scanLoading, pasteLoading]);
 
   // Scanning ?url=... on load makes every report a shareable link. A ?view=
   // in the same link wins, so a bookmarked tab is not yanked away.
@@ -171,9 +601,18 @@ export default function App() {
     [runScan]
   );
 
+  const cancelScan = () => {
+    scanAbort.current?.abort();
+  };
+
+  const cancelPaste = () => {
+    pasteAbort.current?.abort();
+  };
+
   const startNewScan = () => {
-    setReport(null);
-    setError(null);
+    scanAbort.current?.abort();
+    setScanReport(null);
+    setScanFailure(null);
     setStatus('');
     setScannedUrl('');
     setPreviousScore(null);
@@ -181,67 +620,129 @@ export default function App() {
   };
 
   const startNewPaste = () => {
-    setReport(null);
-    setError(null);
+    pasteAbort.current?.abort();
+    setPasteReport(null);
+    setPasteFailure(null);
     setStatus('');
-    setPreviousScore(null);
     setPaste(EMPTY_PASTE);
   };
 
-  // Each tab shows the result it produced, so a pasted report does not turn up
-  // under a Scan tab whose URL field says something else.
-  const scanBusy = loading && reportSource === 'scan';
-  const pasteBusy = loading && reportSource === 'paste';
-  const scanResult = reportSource === 'scan' ? report : null;
-  const pasteResult = reportSource === 'paste' ? report : null;
+  /** Carry a refused address into Paste mode, which is the way through it. */
+  const switchToPaste = (url: string) => {
+    setScanFailure(null);
+    setPaste((current) => ({ ...current, url, fileError: null }));
+    setView('paste');
+    setQueryParam('view', 'paste');
+    window.requestAnimationFrame(() => {
+      document.getElementById('paste-html')?.focus();
+    });
+  };
 
-  // Re-scan re-fetches for a scanned page and re-reads the textarea for a pasted
-  // one, so the button means "run it again" in both modes.
-  const rescan =
-    reportSource === 'paste'
-      ? (url: string) => {
-          void runAnalyze(url, paste.html);
-        }
-      : runScan;
+  const focusField = (id: string) => {
+    const field = document.getElementById(id);
+    if (field instanceof HTMLElement) field.focus();
+  };
 
-  const resultBlock = (
+  // Re-scan re-fetches for a scanned page and re-reads the textarea for a
+  // pasted one, so the button means "run it again" in both modes.
+  const rescanPaste = (url: string) => {
+    void runAnalyze(url, paste.html);
+  };
+
+  const scanFailureCard = scanFailure && (
+    <FailureCard
+      failure={scanFailure}
+      onRetry={() => void runScan(scanFailure.url, { noCache: true })}
+      onPaste={() => switchToPaste(scanFailure.url)}
+      onEdit={() => {
+        setScanFailure(null);
+        focusField('url');
+      }}
+    />
+  );
+
+  const scanSlot = (
     <>
-      {error && (
-        <div role="alert" className="card mt-6 border-[var(--status-fail-border)] bg-[var(--status-fail-bg)] p-5">
-          <p className="font-semibold text-danger">{reportSource === 'paste' ? 'Analysis failed' : 'Scan failed'}</p>
-          <p className="mt-1 text-sm text-ink2">{error}</p>
-        </div>
+      {scanLoading && !scanReport && (
+        <>
+          <div className="card-raised mt-8 p-6">
+            <ScanProgress mode="scan" onCancel={cancelScan} />
+          </div>
+          <ReportSkeleton />
+        </>
       )}
 
-      {loading && !report && (
-        <div className="flex flex-col items-center justify-center gap-3 py-16 text-ink2">
-          <Spinner className="h-8 w-8 text-primary" />
-          <p className="font-medium">
-            {reportSource === 'paste'
-              ? 'Running every check on the HTML you pasted'
-              : 'Fetching the page and running every check'}
-          </p>
-          <p className="text-sm text-ink3">This usually takes a few seconds.</p>
-        </div>
+      {scanLoading && scanReport && (
+        <StaleReportBanner mode="scan" host={safeHost(scannedUrl)} onCancel={cancelScan} />
       )}
 
-      {report && (
-        <div
-          ref={reportRef}
-          tabIndex={-1}
-          aria-busy={loading}
-          className={loading ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}
-        >
-          <ErrorBoundary label="The report">
-            <ReportView report={report} previousScore={previousScore} onRescan={rescan} />
-          </ErrorBoundary>
-        </div>
+      {/* With no report yet the failure is the answer, so it takes the slot.
+          With one on screen it sits under the report it failed to replace. */}
+      {!scanReport && scanFailureCard}
+
+      {scanReport && (
+        <FrozenWhileBusy busy={scanLoading}>
+          <div ref={reportRef}>
+            <ErrorBoundary label="The report">
+              <ReportView report={scanReport} previousScore={previousScore} onRescan={runScan} />
+            </ErrorBoundary>
+          </div>
+        </FrozenWhileBusy>
       )}
+
+      {scanReport && scanFailureCard}
+    </>
+  );
+
+  const pasteFailureCard = pasteFailure && (
+    <FailureCard
+      failure={pasteFailure}
+      onRetry={() => void runAnalyze(pasteFailure.url, paste.html)}
+      onPaste={() => focusField('paste-html')}
+      onEdit={() => {
+        setPasteFailure(null);
+        focusField(pasteFailure.kind === 'invalid-url' ? 'paste-url' : 'paste-html');
+      }}
+    />
+  );
+
+  const pasteSlot = (
+    <>
+      {pasteLoading && !pasteReport && (
+        <>
+          <div className="card-raised mt-8 p-6">
+            <ScanProgress mode="paste" onCancel={cancelPaste} />
+          </div>
+          <ReportSkeleton />
+        </>
+      )}
+
+      {pasteLoading && pasteReport && (
+        <StaleReportBanner mode="paste" host={safeHost(paste.url)} onCancel={cancelPaste} />
+      )}
+
+      {!pasteReport && pasteFailureCard}
+
+      {pasteReport && (
+        <FrozenWhileBusy busy={pasteLoading}>
+          <div ref={reportRef}>
+            <ErrorBoundary label="The report">
+              <ReportView report={pasteReport} previousScore={null} onRescan={rescanPaste} />
+            </ErrorBoundary>
+          </div>
+        </FrozenWhileBusy>
+      )}
+
+      {pasteReport && pasteFailureCard}
     </>
   );
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main" className="skip-link btn-primary no-print">
+        Skip to content
+      </a>
+
       <Header
         view={view}
         onChangeView={changeView}
@@ -249,8 +750,8 @@ export default function App() {
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       />
 
-      <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 sm:px-8">
-        {/* One live region for the whole scan flow, kept populated on success. */}
+      <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 sm:px-8">
+        {/* One live region for outcomes. Progress is announced by ScanProgress. */}
         <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {status}
         </p>
@@ -259,29 +760,29 @@ export default function App() {
           <>
             <ScanForm
               onScan={(url) => void runScan(url)}
-              loading={scanBusy}
+              loading={scanLoading}
               value={scannedUrl}
               onValueChange={setScannedUrl}
-              compact={!!scanResult}
+              compact={!!scanReport}
             />
 
-            {scanResult && (
+            {scanReport && (
               <div className="no-print pb-6 pt-4">
-                <button type="button" className="text-sm font-semibold text-ink3 hover:text-primary" onClick={startNewScan}>
+                <button
+                  type="button"
+                  className="tap text-sm font-semibold text-ink3 hover:text-primary"
+                  onClick={startNewScan}
+                >
                   ← Start a new scan
                 </button>
               </div>
             )}
 
-            {reportSource === 'scan' && resultBlock}
+            {scanSlot}
 
-            {!scanResult && !scanBusy && (
-              <div className="pb-16">
-                <HistoryPanel
-                  entries={history}
-                  onSelect={openReport}
-                  onClear={() => setHistory(clearHistory())}
-                />
+            {!scanReport && !scanLoading && (
+              <div className="pb-16 pt-12">
+                <HistoryPanel entries={history} onSelect={openReport} onClear={() => setHistory(clearHistory())} />
               </div>
             )}
           </>
@@ -293,19 +794,23 @@ export default function App() {
               state={paste}
               onChange={setPaste}
               onAnalyze={(url, html) => void runAnalyze(url, html)}
-              loading={pasteBusy}
-              compact={!!pasteResult}
+              loading={pasteLoading}
+              compact={!!pasteReport}
             />
 
-            {pasteResult && (
+            {pasteReport && (
               <div className="no-print pb-6 pt-4">
-                <button type="button" className="text-sm font-semibold text-ink3 hover:text-primary" onClick={startNewPaste}>
+                <button
+                  type="button"
+                  className="tap text-sm font-semibold text-ink3 hover:text-primary"
+                  onClick={startNewPaste}
+                >
                   ← Start over
                 </button>
               </div>
             )}
 
-            {reportSource === 'paste' && resultBlock}
+            {pasteSlot}
           </>
         )}
 
@@ -321,7 +826,7 @@ export default function App() {
       </main>
 
       <footer className="no-print border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-ink3 sm:flex-row sm:px-8">
+        <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-4 px-4 py-6 text-sm text-ink3 sm:flex-row sm:px-8">
           <Logo size={28} />
           <p>Technical, content, and AI search readiness in one report.</p>
         </div>

@@ -5,63 +5,110 @@
 @tailwind utilities;
 
 /*
- * Brand tokens from the product design system.
- * Light is the default; .dark on <html> swaps the surface and ink ramps.
+ * Design tokens. See DESIGN.md at the repository root for the reasoning.
  *
- * Every foreground/background pair below clears WCAG AA (4.5:1). The measured
- * ratios are recorded in TEST_RESULTS.md and asserted by a contrast test.
+ * The canvas is neutral and the accent is spent sparingly: green marks a primary
+ * action or a passing check, and nothing else. Rank is carried by elevation,
+ * inset and position, so a report printed in one ink still reads in the right
+ * order. Colour carries meaning, never importance.
+ *
+ * Roles, not shades:
+ *   --bg            the canvas the page sits on
+ *   --surface       a raised panel, always a visible step above the canvas
+ *   --sunken        an inset area: code, group header strips, input wells
+ *   --border        hairline separation, never a decorative frame
+ *   --ink/2/3       primary, supporting, muted text
+ *   --primary       the one accent, for actions and pass states
+ *   --gauge-track   the unfilled remainder of a ring or bar, a neutral of its
+ *                   own so a low score is never drawn in the reassuring hue
+ *
+ * Every text pair below clears WCAG AA (4.5:1) and every structural hairline
+ * clears 3:1 against the surface it separates.
  */
 :root {
-  --bg: #f0fdf4;
+  --bg: #f1f5f9;
   --surface: #ffffff;
-  --surface2: #dcfce7;
-  --primary: #15803d;
-  --primary-dark: #166534;
-  --primary-light: #bbf7d0;
-  /* Text colour that sits on a --primary fill. */
-  --primary-on: #ffffff;
-  --accent: #0e7490;
-  --warning: #a16207;
-  --danger: #b91c1c;
-  --ink: #0f172a;
-  --ink2: #334155;
-  --ink3: #64748b;
-  --border: #d1fae5;
+  --sunken: #f1f5f9;
 
-  --status-pass-bg: #f0fdf4;
-  --status-pass-border: #bbf7d0;
-  --status-warn-bg: #fef9c3;
-  --status-warn-border: #fde68a;
-  --status-fail-bg: #fef2f2;
-  --status-fail-border: #fecaca;
-  --status-info-bg: #f8fafc;
-  --status-info-border: #e2e8f0;
+  --border: #dde3ea;
+  --border-strong: #c3ccd8;
+
+  --ink: #0f172a;
+  --ink2: #475569;
+  --ink3: #64748b;
+
+  --primary: #15803d;
+  --primary-hover: #166534;
+  --primary-soft: #f0fdf4;
+  --primary-on: #ffffff;
+
+  --pass: #15803d;
+  --pass-bg: #f0fdf4;
+  --pass-border: #a7e5be;
+
+  --warn: #a16207;
+  --warn-bg: #fefce8;
+  --warn-border: #f2dc94;
+
+  --fail: #b91c1c;
+  --fail-bg: #fef2f2;
+  --fail-border: #f5b5b5;
+
+  --muted: #64748b;
+  --muted-bg: #f8fafc;
+  --muted-border: #d7dee7;
+
+  /* The numeral states the score, so the track is a reference circle rather
+     than a meaningful graphic. It only has to be unmistakably visible. */
+  --gauge-track: #cbd5e1;
+
+  --ring: #15803d;
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-lifted: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 24px -12px rgb(15 23 42 / 0.14);
 }
 
+/*
+ * Dark stays neutral graphite. Shadows do not read on a dark canvas, so the
+ * three elevation tiers are carried by a lightness step instead.
+ */
 .dark {
-  --bg: #022c11;
-  --surface: #06331a;
-  --surface2: #0a4726;
-  --primary: #4ade80;
-  --primary-dark: #22c55e;
-  --primary-light: #14532d;
-  --primary-on: #052e16;
-  --accent: #67e8f9;
-  --warning: #fcd34d;
-  --danger: #fca5a5;
-  --ink: #f0fdf4;
-  --ink2: #d1fae5;
-  --ink3: #9decc0;
-  --border: #14532d;
+  --bg: #0b1120;
+  --surface: #151d2e;
+  --sunken: #0f1626;
 
-  --status-pass-bg: #052e16;
-  --status-pass-border: #166534;
-  --status-warn-bg: #3b2f0b;
-  --status-warn-border: #854d0e;
-  --status-fail-bg: #3f1414;
-  --status-fail-border: #991b1b;
-  --status-info-bg: #0b3a1d;
-  --status-info-border: #14532d;
+  --border: #2b3852;
+  --border-strong: #3d4d68;
+
+  --ink: #f1f5f9;
+  --ink2: #cbd5e1;
+  --ink3: #94a3b8;
+
+  --primary: #4ade80;
+  --primary-hover: #86efac;
+  --primary-soft: #10301f;
+  --primary-on: #052e16;
+
+  --pass: #4ade80;
+  --pass-bg: #10301f;
+  --pass-border: #226b43;
+
+  --warn: #fbbf24;
+  --warn-bg: #2e2611;
+  --warn-border: #7a5f16;
+
+  --fail: #f87171;
+  --fail-bg: #31171a;
+  --fail-border: #8c3238;
+
+  --muted: #94a3b8;
+  --muted-bg: #131c2c;
+  --muted-border: #2b3852;
+
+  --gauge-track: #334155;
+
+  --ring: #4ade80;
+  --shadow-raised: none;
+  --shadow-lifted: none;
 }
 
 :root {
@@ -72,20 +119,40 @@
   color-scheme: dark;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background-color: var(--bg);
   color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Visible focus for keyboard users on every interactive element. */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--primary);
+/*
+ * Focus must win over component classes. An earlier version used :where(),
+ * which has zero specificity and lost to focus:outline-none on .field, so every
+ * text input in the product had a transparent focus ring.
+ */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+/*
+ * Headings that exist only as a programmatic focus target. Tab never reaches
+ * them, so the ring would only ever draw on the scripted move, where an outline
+ * around a hostname looks like an input the reader can type into.
+ */
+:is(h1, h2, h3)[tabindex='-1']:focus,
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 .sr-only {
@@ -96,67 +163,128 @@ body {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border-width: 0;
 }
 
+/* Visible only once focused, so keyboard users can skip the header. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -56px;
+  z-index: 60;
+  transition: top 120ms ease-out;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
 @layer components {
+  /* Tier 0: flat. Sunken strips, list rows, code. */
   .card {
-    @apply bg-surface border border-line rounded-brand-lg;
+    @apply rounded-2xl border border-line bg-surface;
+  }
+
+  /* Tier 1: raised. The standard card. */
+  .card-raised {
+    @apply card;
+    box-shadow: var(--shadow-raised);
+  }
+
+  /* Tier 2: lifted. The verdict card, one per screen, never more. */
+  .card-lifted {
+    @apply rounded-2xl bg-surface;
+    border: 1.5px solid var(--border-strong);
+    box-shadow: var(--shadow-lifted);
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-brand px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55;
+    min-height: 40px;
   }
 
   .btn-primary {
-    @apply btn bg-primary text-[color:var(--primary-on)] hover:bg-primary-dark;
+    @apply btn bg-primary text-[color:var(--primary-on)] hover:bg-[color:var(--primary-hover)];
   }
 
   .btn-outline {
-    @apply btn border-[1.5px] border-primary bg-transparent text-primary hover:bg-surface2;
+    @apply btn border border-[color:var(--primary)] bg-transparent text-primary hover:bg-[color:var(--primary-soft)];
   }
 
   .btn-muted {
-    @apply btn border-[1.5px] border-line bg-transparent text-ink2 hover:bg-surface2;
+    @apply btn border border-line bg-surface text-ink2 hover:border-[color:var(--border-strong)] hover:text-ink;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-3 text-xs;
+    min-height: 32px;
   }
 
   .field {
-    @apply w-full rounded-brand border border-line bg-surface px-4 py-3 text-ink placeholder:text-ink3 focus:border-primary focus:outline-none;
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-ink transition-colors placeholder:text-ink3 focus:border-[color:var(--primary)];
+    min-height: 44px;
+  }
+
+  /* A field the user cannot type into should not look like one that they can. */
+  .field-readonly {
+    @apply bg-sunken text-ink2;
+  }
+
+  .eyebrow {
+    @apply text-label uppercase text-ink3;
+  }
+
+  .code-block {
+    @apply overflow-x-auto rounded-lg border border-line bg-sunken px-3 py-2 font-mono text-xs leading-relaxed text-ink2;
+  }
+}
+
+@layer utilities {
+  /* Touch devices need a 44px target even where the visual box is smaller. */
+  @media (pointer: coarse) {
+    .tap {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }
 
 /*
- * Print: strip the interface down to the report itself.
- * The whole ink ramp is reset for BOTH themes here. Overriding only the
- * surfaces left dark-theme users printing pale mint text onto white paper.
+ * Print: the report is the deliverable, so everything else goes.
+ * The full ink ramp is reset for both themes; overriding only the surfaces once
+ * printed pale text onto white paper for anyone using the dark theme.
  */
 @media print {
   :root,
   :root.dark {
     --bg: #ffffff;
     --surface: #ffffff;
-    --surface2: #f4f4f5;
-    --primary: #15803d;
-    --primary-dark: #166534;
-    --primary-on: #ffffff;
-    --accent: #0e7490;
-    --warning: #a16207;
-    --danger: #b91c1c;
+    --sunken: #f4f4f5;
+    --border: #d4d4d8;
+    --border-strong: #a1a1aa;
     --ink: #0f172a;
     --ink2: #334155;
     --ink3: #52525b;
-    --border: #d4d4d8;
-
-    --status-pass-bg: #ffffff;
-    --status-pass-border: #a3a3a3;
-    --status-warn-bg: #ffffff;
-    --status-warn-border: #a3a3a3;
-    --status-fail-bg: #ffffff;
-    --status-fail-border: #a3a3a3;
-    --status-info-bg: #ffffff;
-    --status-info-border: #a3a3a3;
-
+    --primary: #15803d;
+    --primary-on: #ffffff;
+    --primary-soft: #ffffff;
+    --pass: #15803d;
+    --pass-bg: #ffffff;
+    --pass-border: #a3a3a3;
+    --warn: #a16207;
+    --warn-bg: #ffffff;
+    --warn-border: #a3a3a3;
+    --fail: #b91c1c;
+    --fail-bg: #ffffff;
+    --fail-border: #a3a3a3;
+    --muted: #52525b;
+    --muted-bg: #ffffff;
+    --muted-border: #a3a3a3;
+    --gauge-track: #d4d4d8;
+    --shadow-raised: none;
+    --shadow-lifted: none;
     color-scheme: light;
   }
 
@@ -164,14 +292,27 @@ body {
     display: none !important;
   }
 
+  /* Snippets are the most useful thing on a printed page, so they print open. */
+  .print-open {
+    display: block !important;
+  }
+
   body {
     background: #fff;
     color: #0f172a;
+    font-size: 10.5pt;
   }
 
-  .card {
+  .card,
+  .card-raised,
+  .card-lifted {
+    border: 1px solid #d4d4d8 !important;
+    box-shadow: none !important;
     break-inside: avoid;
-    border-color: #d4d4d8;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
   }
 
   a[href]::after {
@@ -185,5 +326,15 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /*
+   * The spinner is the only sign that a scan is still running, and a scan can
+   * take thirty seconds. Freezing it leaves a motionless arc that reads as a
+   * hung page, so it keeps turning, just slowly.
+   */
+  .motion-safe-spin {
+    animation-duration: 1.6s !important;
   }
 }

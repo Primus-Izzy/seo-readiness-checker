@@ -1,6 +1,7 @@
 import type { SeoReport } from '../types/seo';
 
 const STORAGE_KEY = 'seo-checker.history.v1';
+const DONE_KEY = 'seo-checker.done.v1';
 const MAX_ENTRIES = 40;
 
 export interface HistoryEntry {
@@ -70,10 +71,79 @@ export function recordScan(report: SeoReport): HistoryEntry[] {
 export function clearHistory(): HistoryEntry[] {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    // The ticked-off fixes are keyed by page, so leaving them behind would keep
+    // a record of which addresses were scanned after the list said it was clear.
+    localStorage.removeItem(DONE_KEY);
   } catch {
     // ignore
   }
   return [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Fixes marked done                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Which recommendations the reader has already ticked off, per page. Working
+ * through six fixes takes longer than one sitting, so the ticks survive a
+ * reload the same way the history list does.
+ */
+interface DonePage {
+  page: string;
+  ids: string[];
+}
+
+function readDone(): DonePage[] {
+  try {
+    const raw = localStorage.getItem(DONE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is DonePage =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof (entry as DonePage).page === 'string' &&
+        Array.isArray((entry as DonePage).ids) &&
+        (entry as DonePage).ids.every((id) => typeof id === 'string')
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeDone(pages: DonePage[]): void {
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify(pages.slice(0, MAX_ENTRIES)));
+  } catch {
+    // Storage can be full or blocked. The ticks are a convenience, so fail quietly.
+  }
+}
+
+/** The check ids already marked done for this page. */
+export function loadDoneFixes(finalUrl: string): string[] {
+  const key = pageKey(finalUrl);
+  return readDone().find((entry) => entry.page === key)?.ids ?? [];
+}
+
+/** Tick or untick one fix. Returns the page's full list afterwards. */
+export function setDoneFix(finalUrl: string, checkId: string, done: boolean): string[] {
+  const key = pageKey(finalUrl);
+  const pages = readDone();
+  const current = pages.find((entry) => entry.page === key)?.ids ?? [];
+  const ids = done
+    ? current.includes(checkId)
+      ? current
+      : [...current, checkId]
+    : current.filter((id) => id !== checkId);
+
+  // Most recent page first, and a page with nothing ticked stops taking a slot.
+  const next = [{ page: key, ids }, ...pages.filter((entry) => entry.page !== key)].filter(
+    (entry) => entry.ids.length > 0
+  );
+  writeDone(next);
+  return ids;
 }
 
 /**
