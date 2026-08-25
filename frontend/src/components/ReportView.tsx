@@ -1,14 +1,29 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import type { CategoryId, SeoCheck, SeoReport } from '../types/seo';
-import { ImpactPill, ScoreBar, ScoreRing, StatusBadge, scoreColor } from './ui';
+import { ImpactPill, ScoreBar, ScoreRing, StatusBadge } from './ui';
+import { scoreColor } from '../lib/score';
 import { exportReportCsv, exportReportJson } from '../lib/export';
+import { snippetFor } from '../lib/snippets';
+import type { FixSnippet } from '../lib/snippets';
 
 type Filter = 'issues' | 'all' | 'passed';
+
+const FILTER_LABELS: Record<Filter, string> = {
+  issues: 'Issues',
+  all: 'All',
+  passed: 'Passed',
+};
+
+const EMPTY_COPY: Record<Filter, string> = {
+  issues: 'No issues in this view. Everything here passed.',
+  all: 'No checks match this category.',
+  passed: 'Nothing passed in this view yet.',
+};
 
 interface ReportViewProps {
   report: SeoReport;
   previousScore: number | null;
-  onRescan: (url: string) => void;
+  onRescan: (url: string, opts?: { noCache?: boolean }) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -28,8 +43,75 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CheckRow({ check }: { check: SeoCheck }) {
+/**
+ * The markup that fixes a check, collapsed so the report does not turn into a
+ * wall of code. The copy button falls back to a selectable field the same way
+ * the Copy link button does, because the Clipboard API refuses to run outside a
+ * secure context.
+ */
+function SnippetPanel({ snippet }: { snippet: FixSnippet }) {
+  const [open, setOpen] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const codeId = useId();
+  const fallbackId = useId();
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet.code);
+      setCopyState('copied');
+      window.setTimeout(() => setCopyState('idle'), 2000);
+    } catch {
+      setCopyState('failed');
+      setOpen(true);
+    }
+  };
+
+  return (
+    <div className="no-print mt-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <button type="button" className="btn-muted !px-3 !py-1 !text-xs" onClick={copy}>
+          {copyState === 'copied' ? 'Copied' : 'Copy the fix'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls={codeId}
+          className="text-xs font-semibold text-accent hover:underline"
+        >
+          {open ? 'Hide the markup' : 'Show the markup'}
+        </button>
+        <span className="text-xs text-ink3">{snippet.where}</span>
+      </div>
+
+      <div id={codeId} hidden={!open} className="mt-2">
+        <pre className="overflow-x-auto rounded-brand border border-line bg-bg p-3 font-mono text-xs leading-relaxed text-ink2">
+          <code>{snippet.code}</code>
+        </pre>
+      </div>
+
+      {copyState === 'failed' && (
+        <div className="mt-2">
+          <label htmlFor={fallbackId} className="text-xs text-ink2">
+            Copying needs a secure connection. Select the text below instead.
+          </label>
+          <textarea
+            id={fallbackId}
+            readOnly
+            rows={Math.min(10, snippet.code.split('\n').length)}
+            value={snippet.code}
+            onFocus={(event) => event.currentTarget.select()}
+            className="field mt-1 font-mono text-xs"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CheckRow({ check, report }: { check: SeoCheck; report: SeoReport }) {
   const showFix = check.status === 'fail' || check.status === 'warning';
+  const snippet = showFix ? snippetFor(check, report) : null;
   return (
     <li className="border-b border-line px-4 py-3.5 last:border-0 sm:px-5">
       <div className="flex items-start justify-between gap-4">
@@ -37,7 +119,7 @@ function CheckRow({ check }: { check: SeoCheck }) {
           <h4 className="font-semibold text-ink">{check.label}</h4>
           <p className="mt-0.5 text-sm text-ink2">{check.message}</p>
           {check.value !== undefined && check.value !== '' && (
-            <p className="mt-2 overflow-x-auto rounded-brand border border-line bg-bg px-2.5 py-1.5 font-mono text-xs text-ink2">
+            <p className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-brand border border-line bg-bg px-2.5 py-1.5 font-mono text-xs text-ink2">
               {String(check.value)}
             </p>
           )}
@@ -47,6 +129,7 @@ function CheckRow({ check }: { check: SeoCheck }) {
               {check.fix}
             </p>
           )}
+          {snippet && <SnippetPanel snippet={snippet} />}
         </div>
         <StatusBadge status={check.status} />
       </div>
@@ -57,16 +140,32 @@ function CheckRow({ check }: { check: SeoCheck }) {
 export default function ReportView({ report, previousScore, onRescan }: ReportViewProps) {
   const [filter, setFilter] = useState<Filter>('issues');
   const [category, setCategory] = useState<CategoryId | 'all'>('all');
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  // Printing must not silently omit checks the on-screen filter is hiding.
+  const [printing, setPrinting] = useState(false);
+
+  useEffect(() => {
+    const before = () => setPrinting(true);
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
+
+  const effectiveFilter: Filter = printing ? 'all' : filter;
+  const effectiveCategory: CategoryId | 'all' = printing ? 'all' : category;
 
   const visibleChecks = useMemo(() => {
     return report.checks.filter((check) => {
-      if (category !== 'all' && check.category !== category) return false;
-      if (filter === 'issues') return check.status === 'fail' || check.status === 'warning';
-      if (filter === 'passed') return check.status === 'pass';
+      if (effectiveCategory !== 'all' && check.category !== effectiveCategory) return false;
+      if (effectiveFilter === 'issues') return check.status === 'fail' || check.status === 'warning';
+      if (effectiveFilter === 'passed') return check.status === 'pass';
       return true;
     });
-  }, [report.checks, filter, category]);
+  }, [report.checks, effectiveFilter, effectiveCategory]);
 
   const grouped = useMemo(() => {
     const map = new Map<CategoryId, SeoCheck[]>();
@@ -83,15 +182,17 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
 
   const delta = previousScore === null ? null : report.score - previousScore;
   const topFixes = report.recommendations.slice(0, 6);
+  const shareLink = `${window.location.origin}${window.location.pathname}?url=${encodeURIComponent(report.finalUrl)}`;
 
   const copyLink = async () => {
-    const link = `${window.location.origin}/?url=${encodeURIComponent(report.finalUrl)}`;
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(shareLink);
+      setCopyState('copied');
+      window.setTimeout(() => setCopyState('idle'), 2000);
     } catch {
-      setCopied(false);
+      // The Clipboard API needs a secure context, so fall back to showing the
+      // link for manual copying instead of leaving the button lying.
+      setCopyState('failed');
     }
   };
 
@@ -126,7 +227,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
                   className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold"
                   style={{ color: delta > 0 ? 'var(--primary)' : 'var(--danger)' }}
                 >
-                  {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} since last scan
+                  {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} since last scan of this page
                 </span>
               )}
             </div>
@@ -143,11 +244,11 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
         </div>
 
         <div className="no-print mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
-          <button type="button" className="btn-outline" onClick={() => onRescan(report.finalUrl)}>
+          <button type="button" className="btn-outline" onClick={() => onRescan(report.finalUrl, { noCache: true })}>
             Re-scan
           </button>
           <button type="button" className="btn-muted" onClick={copyLink}>
-            {copied ? 'Link copied' : 'Copy link'}
+            {copyState === 'copied' ? 'Link copied' : 'Copy link'}
           </button>
           <button type="button" className="btn-muted" onClick={() => exportReportCsv(report)}>
             Export CSV
@@ -159,6 +260,21 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             Print / PDF
           </button>
         </div>
+
+        {copyState === 'failed' && (
+          <div className="no-print mt-3">
+            <label htmlFor="share-link" className="text-sm text-ink2">
+              Copying needs a secure connection. Here is the link:
+            </label>
+            <input
+              id="share-link"
+              readOnly
+              value={shareLink}
+              onFocus={(event) => event.currentTarget.select()}
+              className="field mt-1 font-mono text-xs"
+            />
+          </div>
+        )}
       </section>
 
       {/* Page facts */}
@@ -188,31 +304,43 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
           Score by category
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {report.categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setCategory(cat.id);
-                setFilter('all');
-              }}
-              className="rounded-brand border border-line p-3 text-left transition-colors hover:border-primary"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-ink">{cat.label}</span>
-                <span className="text-lg font-bold" style={{ color: scoreColor(cat.score) }}>
-                  {cat.score}
-                </span>
-              </div>
-              <div className="mt-2">
-                <ScoreBar score={cat.score} />
-              </div>
-              <p className="mt-2 text-xs text-ink3">
-                {cat.passed}/{cat.total} passed
-                {cat.failed > 0 && ` · ${cat.failed} issue${cat.failed === 1 ? '' : 's'}`}
-              </p>
-            </button>
-          ))}
+          {report.categories.map((cat) => {
+            const notApplicable = cat.total === 0;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setCategory(cat.id);
+                  setFilter('all');
+                }}
+                className="rounded-brand border border-line p-3 text-left transition-colors hover:border-primary"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-ink">{cat.label}</span>
+                  <span
+                    className="text-lg font-bold"
+                    style={{ color: notApplicable ? 'var(--ink3)' : scoreColor(cat.score) }}
+                  >
+                    {notApplicable ? 'n/a' : cat.score}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <ScoreBar score={notApplicable ? 0 : cat.score} />
+                </div>
+                <p className="mt-2 text-xs text-ink3">
+                  {notApplicable ? (
+                    'Nothing to measure on this page'
+                  ) : (
+                    <>
+                      {cat.passed}/{cat.total} passed
+                      {cat.failed > 0 && ` · ${cat.failed} issue${cat.failed === 1 ? '' : 's'}`}
+                    </>
+                  )}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -223,26 +351,30 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             Priority fixes
           </h3>
           <p className="mt-1 text-sm text-ink3">
-            Ordered by impact. Clearing the failures first moves the score most.
+            Ordered by the points each fix recovers, so the top item moves the score most.
           </p>
           <ol className="mt-4 space-y-3">
-            {topFixes.map((rec, index) => (
-              <li key={rec.id} className="rounded-brand border border-line p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface2 text-xs font-bold text-primary-dark">
-                    {index + 1}
-                  </span>
-                  <span className="font-semibold text-ink">{rec.label}</span>
-                  <ImpactPill impact={rec.impact} />
-                  <StatusBadge status={rec.status} />
-                </div>
-                <p className="mt-2 text-sm text-ink2">{rec.message}</p>
-                <p className="mt-1.5 text-sm text-accent">
-                  <span className="font-semibold">Fix: </span>
-                  {rec.fix}
-                </p>
-              </li>
-            ))}
+            {topFixes.map((rec, index) => {
+              const snippet = snippetFor(rec, report);
+              return (
+                <li key={rec.id} className="rounded-brand border border-line p-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface2 text-xs font-bold text-primary-dark">
+                      {index + 1}
+                    </span>
+                    <span className="font-semibold text-ink">{rec.label}</span>
+                    <ImpactPill impact={rec.impact} />
+                    <StatusBadge status={rec.status} />
+                  </div>
+                  <p className="mt-2 text-sm text-ink2">{rec.message}</p>
+                  <p className="mt-1.5 text-sm text-accent">
+                    <span className="font-semibold">Fix: </span>
+                    {rec.fix}
+                  </p>
+                  {snippet && <SnippetPanel snippet={snippet} />}
+                </li>
+              );
+            })}
           </ol>
           {report.recommendations.length > topFixes.length && (
             <p className="mt-3 text-sm text-ink3">
@@ -255,9 +387,15 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
       {/* All checks */}
       <section className="card overflow-hidden" aria-labelledby="checks-heading">
         <div className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <h3 id="checks-heading" className="text-lg font-semibold text-ink">
-            All checks
-          </h3>
+          <div>
+            <h3 id="checks-heading" className="text-lg font-semibold text-ink">
+              All checks
+            </h3>
+            <p className="mt-0.5 text-sm text-ink3">
+              Showing {visibleChecks.length} of {report.checks.length}
+              {!printing && filter !== 'all' && ` · ${FILTER_LABELS[filter].toLowerCase()} only`}
+            </p>
+          </div>
           <div className="no-print flex flex-wrap items-center gap-2">
             <div className="flex rounded-brand border border-line p-0.5" role="group" aria-label="Filter checks">
               {(['issues', 'all', 'passed'] as Filter[]).map((option) => (
@@ -266,11 +404,11 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
                   type="button"
                   onClick={() => setFilter(option)}
                   aria-pressed={filter === option}
-                  className={`rounded-[6px] px-3 py-1 text-sm font-semibold capitalize transition-colors ${
+                  className={`rounded-[6px] px-3 py-1 text-sm font-semibold transition-colors ${
                     filter === option ? 'bg-surface2 text-primary-dark' : 'text-ink2 hover:text-ink'
                   }`}
                 >
-                  {option}
+                  {FILTER_LABELS[option]}
                 </button>
               ))}
             </div>
@@ -294,9 +432,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
         </div>
 
         {grouped.length === 0 ? (
-          <p className="p-8 text-center text-ink2">
-            Nothing to show with these filters. Every check in this view passed.
-          </p>
+          <p className="p-8 text-center text-ink2">{EMPTY_COPY[effectiveFilter]}</p>
         ) : (
           grouped.map(([categoryId, checks]) => (
             <div key={categoryId}>
@@ -305,7 +441,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
               </h4>
               <ul>
                 {checks.map((check) => (
-                  <CheckRow key={check.id} check={check} />
+                  <CheckRow key={check.id} check={check} report={report} />
                 ))}
               </ul>
             </div>

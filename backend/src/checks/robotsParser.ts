@@ -53,49 +53,138 @@ export function parseRobots(text: string): ParsedRobots {
   return { groups, sitemaps };
 }
 
-/** The group that applies to a given user agent: an exact match wins over the wildcard. */
-function groupFor(parsed: ParsedRobots, agent: string): RobotsGroup | undefined {
-  const needle = agent.toLowerCase();
-  return (
-    parsed.groups.find((g) => g.agents.includes(needle)) ??
-    parsed.groups.find((g) => g.agents.includes('*'))
-  );
+function escapeRegex(literal: string): string {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** True when the agent is disallowed from the whole site. */
+/**
+ * Percent-decode a path so an encoded rule and a plain URL compare equal, while
+ * leaving %2F alone because an encoded slash is not a path separator.
+ */
+function normalizePath(path: string): string {
+  const guarded = path.replace(/%2f/gi, '%252F');
+  try {
+    return decodeURIComponent(guarded);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * RFC 9309 path matching: the rule is a prefix of the URL path, `*` stands for
+ * any run of characters and a trailing `$` anchors the end of the path.
+ */
+export function matchesPath(rulePath: string, target: string): boolean {
+  if (!rulePath) return false;
+
+  let pattern = rulePath;
+  let anchored = false;
+  if (pattern.endsWith('$')) {
+    anchored = true;
+    pattern = pattern.slice(0, -1);
+  }
+  // Rules are rooted at the site root. A leading wildcard is kept as written so
+  // `Disallow: *` still reads as "everything".
+  if (!pattern.startsWith('/') && !pattern.startsWith('*')) pattern = `/${pattern}`;
+
+  const source = normalizePath(pattern).split('*').map(escapeRegex).join('.*');
+  const path = target.startsWith('/') ? target : `/${target}`;
+  return new RegExp(`^${source}${anchored ? '$' : ''}`).test(normalizePath(path));
+}
+
+/**
+ * Every rule that applies to an agent. Groups naming the agent are merged, which
+ * is what the standard asks for when a file repeats a User-agent. The wildcard
+ * group is used only when no group names the agent.
+ */
+function rulesFor(parsed: ParsedRobots, agent: string): RobotsRule[] | undefined {
+  const needle = agent.toLowerCase();
+  const named = parsed.groups.filter((g) => g.agents.includes(needle));
+  const source = named.length > 0 ? named : parsed.groups.filter((g) => g.agents.includes('*'));
+  if (source.length === 0) return undefined;
+  return source.flatMap((g) => g.rules);
+}
+
+/**
+ * The rule that decides a path: the longest matching rule wins, and Allow wins a
+ * tie. Returns undefined when nothing matches, which means the path is open.
+ */
+export function matchedRule(parsed: ParsedRobots, agent: string, path: string): RobotsRule | undefined {
+  const rules = rulesFor(parsed, agent);
+  if (!rules) return undefined;
+
+  let best: RobotsRule | undefined;
+  let bestLength = -1;
+  for (const rule of rules) {
+    // An empty Disallow or Allow value imposes nothing.
+    if (!rule.path) continue;
+    if (!matchesPath(rule.path, path)) continue;
+    if (rule.path.length > bestLength || (rule.path.length === bestLength && rule.type === 'allow')) {
+      best = rule;
+      bestLength = rule.path.length;
+    }
+  }
+  return best;
+}
+
+/** True when the agent may not fetch this path. */
+export function isPathBlocked(parsed: ParsedRobots, agent: string, path: string): boolean {
+  return matchedRule(parsed, agent, path)?.type === 'disallow';
+}
+
+/** True when the agent is disallowed from the site root, so from the whole site. */
 export function isAgentBlocked(parsed: ParsedRobots, agent: string): boolean {
-  const group = groupFor(parsed, agent);
-  if (!group) return false;
-  const blocksRoot = group.rules.some((r) => r.type === 'disallow' && r.path === '/');
-  if (!blocksRoot) return false;
-  // An explicit Allow: / in the same group re-opens the site.
-  return !group.rules.some((r) => r.type === 'allow' && r.path === '/');
+  return isPathBlocked(parsed, agent, '/');
 }
 
 /** True only when every crawler is blocked from the whole site. */
 export function blocksAllCrawlers(text: string): boolean {
   const parsed = parseRobots(text);
-  const wildcard = parsed.groups.find((g) => g.agents.includes('*'));
-  if (!wildcard) return false;
-  const blocksRoot = wildcard.rules.some((r) => r.type === 'disallow' && r.path === '/');
-  return blocksRoot && !wildcard.rules.some((r) => r.type === 'allow' && r.path === '/');
+  if (!parsed.groups.some((g) => g.agents.includes('*'))) return false;
+  if (!isAgentBlocked(parsed, '*')) return false;
+
+  // A named group that re-opens the site means at least one crawler still gets in.
+  const named = new Set<string>();
+  for (const group of parsed.groups) {
+    for (const agent of group.agents) {
+      if (agent !== '*') named.add(agent);
+    }
+  }
+  for (const agent of named) {
+    if (!isAgentBlocked(parsed, agent)) return false;
+  }
+  return true;
 }
 
-/** Crawlers that feed AI answer engines and model training corpora. */
+/**
+ * Crawlers that feed AI answer engines and model training corpora.
+ * Reviewed August 2026. Vendors rename these tokens, so re-check the published
+ * lists before trusting a pass here.
+ */
 export const AI_CRAWLERS: { agent: string; label: string }[] = [
   { agent: 'GPTBot', label: 'GPTBot (ChatGPT)' },
   { agent: 'OAI-SearchBot', label: 'OAI-SearchBot (ChatGPT Search)' },
   { agent: 'ChatGPT-User', label: 'ChatGPT-User (browsing)' },
   { agent: 'ClaudeBot', label: 'ClaudeBot (Claude)' },
-  { agent: 'Claude-Web', label: 'Claude-Web' },
+  { agent: 'Claude-User', label: 'Claude-User (Claude browsing)' },
+  { agent: 'Claude-SearchBot', label: 'Claude-SearchBot (Claude search)' },
   { agent: 'PerplexityBot', label: 'PerplexityBot' },
+  { agent: 'Perplexity-User', label: 'Perplexity-User (browsing)' },
   { agent: 'Google-Extended', label: 'Google-Extended (Gemini)' },
   { agent: 'Applebot-Extended', label: 'Applebot-Extended' },
+  { agent: 'meta-externalagent', label: 'meta-externalagent (Meta AI)' },
+  { agent: 'Meta-ExternalFetcher', label: 'Meta-ExternalFetcher (Meta AI)' },
+  { agent: 'Amazonbot', label: 'Amazonbot (Alexa)' },
+  { agent: 'DuckAssistBot', label: 'DuckAssistBot (DuckAssist)' },
+  { agent: 'MistralAI-User', label: 'MistralAI-User (Le Chat)' },
+  { agent: 'cohere-ai', label: 'cohere-ai' },
+  { agent: 'YouBot', label: 'YouBot (You.com)' },
   { agent: 'CCBot', label: 'CCBot (Common Crawl)' },
   { agent: 'Bytespider', label: 'Bytespider' },
 ];
 
-export function blockedAiCrawlers(text: string): string[] {
+/** Labels of the AI crawlers that may not fetch the given path, the site root by default. */
+export function blockedAiCrawlers(text: string, path = '/'): string[] {
   const parsed = parseRobots(text);
-  return AI_CRAWLERS.filter(({ agent }) => isAgentBlocked(parsed, agent)).map(({ label }) => label);
+  return AI_CRAWLERS.filter(({ agent }) => isPathBlocked(parsed, agent, path)).map(({ label }) => label);
 }

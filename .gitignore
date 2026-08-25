@@ -5,16 +5,21 @@ node_modules/
 
 # Testing
 coverage/
-*.log
 
 # Production
 dist/
 build/
 
 # Environment variables
+#
+# No backend code imports dotenv, so a stray backend/.env would be read by
+# nothing. Backend settings come from the shell, from render.yaml envVars, from
+# the Dockerfile, or from the tracked root .env.production that
+# .claude/launch.json passes to node with --env-file.
 .env
 # The frontend .env holds public build-time config and is meant to be committed.
 !frontend/.env
+# .env.production is tracked on purpose: .claude/launch.json loads it by name.
 .env.local
 .env.development.local
 .env.test.local

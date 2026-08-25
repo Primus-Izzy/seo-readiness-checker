@@ -16,12 +16,26 @@ const FALLBACK_DEF = {
   fix: 'No guidance available for this check.',
 };
 
+/**
+ * Check values quote the scanned page, so their length is decided by whoever
+ * controls that page. A page carrying thousands of JSON-LD types produced a
+ * multi-megabyte report that was then cached, so every value is capped here,
+ * once, on the way into the report.
+ */
+const MAX_VALUE_CHARS = 500;
+
+export function truncateValue(value: string | number | undefined): string | number | undefined {
+  if (typeof value !== 'string' || value.length <= MAX_VALUE_CHARS) return value;
+  return `${value.slice(0, MAX_VALUE_CHARS)}... (truncated)`;
+}
+
 /** Merge raw check results with their catalog definitions. */
 export function assembleChecks(results: CheckResult[]): SeoCheck[] {
   return results.map((result) => {
     const def = CHECK_DEFS[result.id] ?? FALLBACK_DEF;
     return {
       ...result,
+      value: truncateValue(result.value),
       label: def.label,
       category: def.category,
       weight: def.weight,
@@ -71,10 +85,13 @@ export function scoreByCategory(checks: SeoCheck[]): CategoryScore[] {
   return present.map((id) => {
     const inCategory = checks.filter((c) => c.category === id);
     const scored = inCategory.filter((c) => c.status !== 'info');
+    // total === 0 means every check here was informational, so there was
+    // nothing to measure. That is not the same as scoring zero, and the UI
+    // renders it as "not applicable" rather than as a total failure.
     return {
       id,
       label: CATEGORY_LABELS[id],
-      score: weightedScore(inCategory),
+      score: scored.length === 0 ? 0 : weightedScore(inCategory),
       passed: scored.filter((c) => c.status === 'pass').length,
       warnings: scored.filter((c) => c.status === 'warning').length,
       failed: scored.filter((c) => c.status === 'fail').length,

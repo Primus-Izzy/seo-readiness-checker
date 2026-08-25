@@ -1,13 +1,12 @@
 interface LogoProps {
   size?: number;
-  withWordmark?: boolean;
 }
 
 /**
  * Brand mark: a health indicator dial with a check, referencing both an SEO
  * score and a readiness check.
  */
-export default function Logo({ size = 36, withWordmark = true }: LogoProps) {
+export default function Logo({ size = 36 }: LogoProps) {
   return (
     <span className="inline-flex items-center gap-3">
       <span
@@ -33,11 +32,10 @@ export default function Logo({ size = 36, withWordmark = true }: LogoProps) {
           <path d="M9 12l2.5 2.5L21 5" />
         </svg>
       </span>
-      {withWordmark && (
-        <span className="hidden text-lg font-bold tracking-[-0.3px] text-ink sm:inline">
-          SEO Readiness <span className="text-primary">Checker</span>
-        </span>
-      )}
+      {/* The wordmark drops out below the sm breakpoint so the mark stands alone. */}
+      <span className="hidden text-lg font-bold tracking-[-0.3px] text-ink sm:inline">
+        SEO Readiness <span className="text-primary">Checker</span>
+      </span>
     </span>
   );
 }

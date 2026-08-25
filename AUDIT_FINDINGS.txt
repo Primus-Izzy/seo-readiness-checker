@@ -1,0 +1,128 @@
+[crit] security/security ssrf-dns-rebinding-toctou | SSRF guard is a check-then-fetch race: fetch re-resolves DNS, so rebinding defeats it entirely | backend/src/services/urlGuard.ts:94
+[high] api-and-contract/security trust-proxy-rate-limit-bypass | trust proxy 1 lets any client reset its own rate-limit bucket with X-Forwarded-For | backend/src/server.ts:25
+[high] backend-robustness/bug probe-failure-reads-as-resource-absent | A failed robots.txt/sitemap/llms.txt/favicon probe is reported as "the resource does not exist", flipping the AI-crawler check from fail to pass | backend/src/services/seoScanner.ts:98
+[high] checks-meta-social-content/bug robots-meta-none-not-detected | meta robots content="none" is reported as "allows indexing" | backend/src/checks/meta.ts:161
+[high] checks-meta-social-content/bug meta-word-count-space-split-cjk | Word count splits on spaces only, so CJK/Thai pages report 1 word and hard-fail | backend/src/checks/content.ts:56
+[high] checks-meta-social-content/bug canonical-self-ignores-query-and-scheme | canonical-self strips the query string and scheme, so a canonical pointing at a different page passes | backend/src/checks/meta.ts:4
+[high] checks-technical-crawl-perf/bug x-robots-tag-none-passes | X-Robots-Tag: none is reported as "allows indexing" | backend/src/checks/crawl.ts:53
+[high] checks-technical-crawl-perf/bug image-dimensions-style-regex | Responsive images with style="max-width:100%;height:auto" count as reserving layout space | backend/src/checks/context.ts:204
+[high] dead-code/bug rescan-button-always-returns-cache | "Re-scan" button cannot bypass the 5-minute server cache: no caller ever passes noCache=true | frontend/src/lib/api.ts:30
+[high] frontend/bug print-dark-white-on-white | Print / PDF produces a blank-looking page when the dark theme is active | frontend/src/index.css:113
+[high] frontend/bug rescan-returns-cache | The Re-scan button returns the identical cached report; the noCache flag is never used | frontend/src/lib/api.ts:30
+[high] frontend/ux cta-contrast-dark | The primary call-to-action button is unreadable in the dark theme (1.74:1) | frontend/src/index.css:95
+[high] security/security dos-blocking-html-parse | A 5 MB page blocks the single event loop for ~14 s because buildContext parses the same HTML with Cheerio twice | backend/src/checks/context.ts:232
+[high] security/security dos-report-memory-amplification | Attacker-controlled JSON-LD @type list is joined into unbounded check values and cached, giving ~3x memory amplification held for 5 minutes | backend/src/checks/technical.ts:120
+[high] tests-and-deploy/bug render-nodeenv-omits-build-tools | render.yaml's NODE_ENV=production makes the build command install without typescript/vite, so the documented Render deploy always fails | render.yaml:6
+[medi] api-and-contract/bug error-handler-swallows-status | Malformed JSON and oversized bodies return 500 instead of the 400/413 the docs promise | backend/src/server.ts:194
+[medi] backend-robustness/bug soft404-heuristic-discards-valid-robots-txt | looksLikeSoft404 discards a valid robots.txt purely because it was served with Content-Type: text/html | backend/src/services/seoScanner.ts:85
+[medi] backend-robustness/bug no-overall-scan-deadline | Timeouts are per HTTP hop, not per scan: a single /api/scan can legally run for over two minutes | backend/src/services/urlGuard.ts:168
+[medi] backend-robustness/bug batch-monopolises-scan-slots | One /api/scan/batch request fills all four scan slots; the semaphore queue is unbounded and untimed, so unrelated users wait behind it | backend/src/server.ts:147
+[medi] backend-robustness/bug client-body-errors-return-500 | Malformed or oversized JSON bodies are answered with HTTP 500 instead of 400/413, and logged as server errors | backend/src/server.ts:194
+[medi] backend-robustness/bug all-info-category-scores-zero | A category whose checks are all 'info' is reported as 0/100 rather than not applicable | backend/src/services/scoring.ts:38
+[medi] backend-robustness/bug dns-lookup-has-no-timeout | assertPublicHost's DNS lookup has no timeout and holds both a scan slot and one of the four libuv worker threads | backend/src/services/urlGuard.ts:94
+[medi] checks-geo-a11y/bug ai-crawler-list-stale | AI crawler list misses every current Anthropic, Perplexity, Meta, Amazon and DuckDuckGo agent, so a site that blocks them reports "All major AI crawlers are allowed" | backend/src/checks/robotsParser.ts:85
+[medi] checks-geo-a11y/bug concise-answer-afterh1-noop | The "paragraph after the H1 wins" logic in concise-answer is a no-op, so cookie banners and breadcrumbs are reported as the page's direct answer | backend/src/checks/geo.ts:159
+[medi] checks-geo-a11y/bug author-class-false-positive | Any element with class "author" or "byline" anywhere on the page satisfies the E-E-A-T check, so testimonial and comment widgets fake a byline | backend/src/checks/geo.ts:85
+[medi] checks-geo-a11y/bug schema-person-subject-as-author | Any schema Person reachable through about/mainEntity is counted as an author, so profile pages and articles about a person report attribution that does not exist | backend/src/checks/geo.ts:83
+[medi] checks-geo-a11y/bug freshness-future-time-element | The first <time datetime> on the page wins via Math.max, so an events listing reports a future date as the page's freshness and passes | backend/src/checks/geo.ts:115
+[medi] checks-geo-a11y/bug question-heading-overmatch | QUESTION_STARTERS matches ordinary marketing headings, so pages with no questions at all are told they have question headings | backend/src/checks/geo.ts:189
+[medi] checks-geo-a11y/bug template-content-counted | Images, headings and form fields inside <template> are counted, so client-rendered pages are penalised for markup that is never displayed | backend/src/checks/context.ts:193
+[medi] checks-geo-a11y/bug disallow-star-not-detected | isAgentBlocked only matches the exact path "/", so `Disallow: /*` is not recognised as a full-site block | backend/src/checks/robotsParser.ts:69
+[medi] checks-meta-social-content/bug meta-name-value-case-sensitive | meta[name=...] selectors are case-sensitive, so name="Description"/"ROBOTS"/"Viewport" are treated as absent | backend/src/checks/meta.ts:46
+[medi] checks-meta-social-content/bug empty-first-description-hides-real-one | An empty first meta description makes the check report "No meta description found" | backend/src/checks/meta.ts:47
+[medi] checks-meta-social-content/bug title-single-passes-with-zero-titles | title-single reports "Exactly one title tag" on a page that has no title at all | backend/src/checks/meta.ts:34
+[medi] checks-meta-social-content/bug h1-passes-on-empty-heading | h1 check passes on an empty <h1>, reporting value "" | backend/src/checks/content.ts:19
+[medi] checks-meta-social-content/bug heading-counts-include-template | H1/heading counts include inert <template> content, producing a false "2 H1 headings" warning | backend/src/checks/content.ts:9
+[medi] checks-technical-crawl-perf/missing-feature robots-path-rules-ignored | robots.txt check never evaluates whether the scanned URL itself is disallowed | backend/src/checks/crawl.ts:16
+[medi] checks-technical-crawl-perf/bug robots-duplicate-groups-not-merged | Two groups for the same user agent are not merged, so a site-wide Disallow can be missed | backend/src/checks/robotsParser.ts:78
+[medi] checks-technical-crawl-perf/bug robots-wildcard-disallow-path | Disallow: /* and Disallow: * are not recognised as a site-wide block | backend/src/checks/robotsParser.ts:80
+[medi] checks-technical-crawl-perf/bug blocks-all-crawlers-overreports | blocksAllCrawlers claims every crawler is blocked when a named group re-opens the site | backend/src/checks/robotsParser.ts:75
+[medi] checks-technical-crawl-perf/bug render-blocking-print-stylesheets | media="print" stylesheets are counted as render blocking | backend/src/checks/performance.ts:53
+[medi] checks-technical-crawl-perf/bug mixed-content-selector-gaps | Mixed-content scan misses srcset, object, embed, and non-stylesheet link resources | backend/src/checks/technical.ts:22
+[medi] checks-technical-crawl-perf/bug hsts-max-age-zero | Strict-Transport-Security: max-age=0 is reported as a pass | backend/src/checks/technical.ts:46
+[medi] checks-technical-crawl-perf/bug hreflang-not-validated | Hreflang check accepts invalid language codes and alternates with no href | backend/src/checks/crawl.ts:73
+[medi] checks-technical-crawl-perf/bug sitemap-from-robots-never-fetched | A sitemap declared in robots.txt passes without being fetched | backend/src/checks/crawl.ts:27
+[medi] dead-code/bug geo-afterh1-always-true | geo.ts 'concise-answer' paragraph selection is inert: afterH1 evaluates true for every paragraph | backend/src/checks/geo.ts:159
+[medi] dead-code/bug vite-site-url-not-in-sitemap | VITE_SITE_URL does not reach robots.txt or sitemap.xml, contradicting the README and the .env comment | frontend/public/sitemap.xml:4
+[medi] dead-code/bug backend-env-never-loaded | backend/.env and backend/.env.example are never read: no dotenv anywhere and tsx does not load .env | backend/.env:1
+[medi] docs-truth/docs vite-site-url-does-not-fill-sitemap | README claims VITE_SITE_URL fills sitemap URLs, but sitemap.xml and robots.txt hardcode the author's Render domain | README.md:118
+[medi] docs-truth/docs test-results-lint-passes-false | TEST_RESULTS.md states "lint passes" but `npm run lint` exits 1 | TEST_RESULTS.md:46
+[medi] frontend/security csv-formula-injection | CSV export writes attacker-controlled page text unescaped, allowing spreadsheet formula injection | frontend/src/lib/export.ts:16
+[medi] frontend/bug batch-results-destroyed-on-tab-change | Batch results and in-flight batch scans are destroyed whenever the user leaves the Batch tab | frontend/src/App.tsx:160
+[medi] frontend/ux secondary-text-contrast-light | Light-theme secondary text, warning badges, and all Fix guidance fail AA contrast | frontend/src/index.css:18
+[medi] frontend/bug previous-score-host-only | previousScoreFor compares across different pages of the same host, producing a false score delta | frontend/src/lib/history.ts:65
+[medi] frontend/bug view-param-clobbered | A completed scan strips ?view= from the URL, so deep links to the Batch, Guide, and API tabs break | frontend/src/App.tsx:71
+[medi] frontend/ux aria-live-never-announces-result | The live region announces the spinner but never the report, so the result is silent for screen readers | frontend/src/App.tsx:124
+[medi] security/security ratelimit-xff-bypass | Unconditional `trust proxy: 1` lets any direct client forge X-Forwarded-For and reset every rate limiter | backend/src/server.ts:25
+[medi] security/security dos-unbounded-request-duration | One scan can hold a global 4-slot semaphore for over two minutes, and a batch request queues ten of them | backend/src/services/urlGuard.ts:163
+[medi] security/security csv-formula-injection-export | CSV export writes scanned-site text straight into cells, so a hostile page's <title> becomes a spreadsheet formula | frontend/src/lib/export.ts:16
+[medi] security/security ipv6-private-range-gaps | isPrivateIp misses NAT64, 6to4 and site-local IPv6, so an AAAA record can reach loopback or metadata without any rebinding | backend/src/services/urlGuard.ts:71
+[medi] tests-and-deploy/test-gap 29-of-59-checks-have-no-test | 29 of the 59 catalog checks have no behaviour test; social.ts and performance.ts have zero assertions on their output | backend/src/checks/analyze.test.ts:1
+[medi] tests-and-deploy/test-gap no-test-asserts-all-59-checks-emitted | No test asserts the report contains all 59 checks, so deleting a whole check module leaves the suite green | backend/src/checks/analyze.test.ts:87
+[medi] tests-and-deploy/bug image-dimensions-max-width-false-pass | image-dimensions counts `style="max-width:100%"` as reserved layout space, and nothing tests it | backend/src/checks/context.ts:204
+[medi] tests-and-deploy/test-gap robots-wildcard-disallow-untested | robotsParser has no test for wildcard Disallow values, and `Disallow: *` is read as 'crawler allowed' | backend/src/checks/robotsParser.ts:493
+[low] api-and-contract/bug cached-report-echoes-other-callers-url | data.url returns the raw URL string a previous, unrelated caller submitted | backend/src/services/seoScanner.ts:160
+[low] api-and-contract/bug spa-fallback-200-for-missing-files-and-api | SPA fallback answers 200 text/html for missing static files and for /api | backend/src/server.ts:185
+[low] api-and-contract/bug assets-immutable-header-never-applied-on-windows | Hashed-asset immutable cache header never fires because the path test assumes POSIX separators | backend/src/server.ts:177
+[low] api-and-contract/docs health-breaks-envelope-contract | README claims every endpoint returns a success envelope, but /health does not | README.md:122
+[low] api-and-contract/docs undocumented-global-api-rate-limit | A third rate limiter (200 per 15 min across /api) is enforced but documented nowhere | backend/src/server.ts:71
+[low] api-and-contract/dead-code unsupported-scheme-message-unreachable | The documented "unsupported scheme" rejection is unreachable; non-http URLs get a misleading hostname error | backend/src/services/urlGuard.ts:35
+[low] backend-robustness/bug cache-hit-returns-wrong-requested-url | On a cache hit, report.url is whatever string the FIRST requester typed, not the URL this caller asked for | backend/src/services/seoScanner.ts:160
+[low] backend-robustness/bug batch-does-not-deduplicate | Duplicate URLs in one batch each trigger a full upstream scan; the cache cannot absorb them because it is only written after completion | backend/src/server.ts:141
+[low] checks-geo-a11y/bug schema-traversal-misses-faq-nesting | collectSchemaNodes does not follow mainEntityOfPage, hasPart or acceptedAnswer, so valid FAQ/QA markup is reported as missing | backend/src/checks/context.ts:104
+[low] checks-geo-a11y/bug lenient-date-parsing | parseDate accepts any string new Date() will swallow, fabricating a specific day from year-only or prose values | backend/src/checks/geo.ts:13
+[low] checks-geo-a11y/bug freshness-timezone-off-by-one | Locally-parsed dates are rendered with toISOString(), shifting the reported day backwards on any host east of UTC | backend/src/checks/geo.ts:130
+[low] checks-geo-a11y/bug semantic-landmarks-ignore-aria | semantic-structure only looks at HTML tag names, so a page using ARIA landmark roles is failed for having no landmarks | backend/src/checks/geo.ts:208
+[low] checks-geo-a11y/bug extractable-blocks-counts-nav-menus | extractable-blocks counts navigation and footer <ul> menus, so almost any page passes regardless of content structure | backend/src/checks/geo.ts:232
+[low] checks-geo-a11y/bug citations-counts-social-and-affiliate | citations counts every distinct external host including footer social icons and rel=sponsored affiliate links | backend/src/checks/geo.ts:253
+[low] checks-geo-a11y/bug nested-table-th | table-headers uses find('th'), so an outer table with no header cells passes on the strength of a nested table's headers | backend/src/checks/accessibility.ts:90
+[low] checks-geo-a11y/bug whitespace-alt-counts-as-alt | An alt attribute containing only whitespace counts as present, so image-alt reports "All images have alt attributes" | backend/src/checks/context.ts:201
+[low] checks-geo-a11y/bug generic-anchor-arrow-suffix | The generic-anchor trailing-character strip misses arrow glyphs, so the ubiquitous "Read more →" label is not flagged | backend/src/checks/context.ts:185
+[low] checks-geo-a11y/bug meta-author-case-sensitive | meta[name="author"] is matched case-sensitively, so <meta name="Author"> is not detected | backend/src/checks/geo.ts:84
+[low] checks-meta-social-content/bug og-property-case-sensitive | Open Graph selectors are case-sensitive, so property="OG:TITLE" is reported missing | backend/src/checks/social.ts:8
+[low] checks-meta-social-content/bug charset-ignores-http-header-and-utf8-alias | Charset check warns when UTF-8 is declared via the HTTP header or written as "utf8" | backend/src/checks/meta.ts:188
+[low] checks-meta-social-content/bug twitter-card-value-not-validated | twitter:card passes with any string, including a typo that renders no card | backend/src/checks/social.ts:43
+[low] checks-meta-social-content/bug generic-anchor-decorated-variants-missed | Generic-anchor detection misses the common decorated forms such as "Read more →" | backend/src/checks/content.ts:110
+[low] checks-meta-social-content/bug twitter-image-fallback-contradicts-og-image-absolute | twitter-image says the og:image fallback will be used on the same page where og-image-absolute says it will not render | backend/src/checks/social.ts:66
+[low] checks-meta-social-content/bug og-image-protocol-relative-false-fail | A protocol-relative og:image is reported as a relative path that platforms will not render | backend/src/checks/social.ts:29
+[low] checks-meta-social-content/bug canonical-rel-token-match | link[rel="canonical"] uses exact match, so rel="alternate canonical" is reported as no canonical | backend/src/checks/meta.ts:101
+[low] checks-technical-crawl-perf/bug response-time-includes-dns-and-redirects | Server response time includes DNS resolution and every redirect hop | backend/src/checks/performance.ts:9
+[low] checks-technical-crawl-perf/bug schema-type-iri-not-recognised | JSON-LD @type written as a full schema.org IRI is not matched against the core types | backend/src/checks/technical.ts:132
+[low] dead-code/dead-code scanform-initialurl-never-passed | ScanForm's initialUrl prop is never passed, so shared ?url= links render an empty URL field | frontend/src/components/ScanForm.tsx:7
+[low] dead-code/dead-code clearcache-never-called | SeoScanner.clearCache() is exported but never called from anywhere | backend/src/services/seoScanner.ts:131
+[low] dead-code/dead-code frontend-jest-scaffolding | Frontend ships six jest/testing-library devDependencies with no test script, no config, and no test files | frontend/package.json:21
+[low] dead-code/dead-code probe-status-never-read | ProbeResult.status is populated on every probe path but never read by any consumer | backend/src/services/urlGuard.ts:213
+[low] dead-code/dead-code bandcolor-dead-export | ui.tsx exports bandColor(), which nothing imports | frontend/src/components/ui.tsx:38
+[low] dead-code/dead-code backend-dead-exports | Four backend symbols are exported but imported nowhere: CHECK_IDS, runChecks, EMPTY_SITE_RESOURCES, and the express app | backend/src/checks/catalog.ts:402
+[low] dead-code/dead-code logo-withwordmark-never-passed | Logo's withWordmark prop is never passed, so the false branch is unreachable | frontend/src/components/Logo.tsx:3
+[low] dead-code/dead-code scorering-size-branches-dead | ScoreRing's size prop is never passed, making its small-ring styling branches unreachable | frontend/src/components/ui.tsx:66
+[low] dead-code/dead-code favicon-fallback-null-unreachable | SiteResources.faviconFallback documents a null state the scanner never produces | backend/src/checks/context.ts:9
+[low] dead-code/dead-code primary-light-token-unused | The --primary-light design token is defined in both themes and used by nothing | frontend/src/index.css:17
+[low] docs-truth/docs readme-all-endpoints-envelope-wrong | README says all endpoints return a { success, ... } envelope, but /health does not | README.md:122
+[low] docs-truth/docs env-example-never-loaded | backend/.env and backend/.env.example document configuration the server never reads — there is no dotenv | backend/.env.example:1
+[low] docs-truth/docs package-version-stale | package.json declares version 1.0.0 while the app, docs, and User-Agent all say 2.0.0 | package.json:3
+[low] docs-truth/docs apidocs-summary-sums-to-58 | The API docs sample response shows status counts that sum to 58 against a stated total of 59 | frontend/src/components/ApiDocs.tsx:64
+[low] docs-truth/docs llms-txt-nothing-stored-server-side | llms.txt tells AI assistants "Nothing is stored on the server" while full reports sit in a shared 200-entry server-side cache | frontend/public/llms.txt:9
+[low] docs-truth/docs readme-400-before-any-request | README says 400 means "rejected before any request went out", but redirect-hop SSRF rejections also return 400 | README.md:135
+[low] docs-truth/docs test-results-full-geo-set-overstated | TEST_RESULTS claims the tests cover "the full GEO and AEO set", but two GEO checks have no assertions | TEST_RESULTS.md:22
+[low] docs-truth/docs undocumented-global-api-limiter | An undocumented 200-request/15-minute limiter covers all of /api and appears in no doc | backend/src/server.ts:49
+[low] docs-truth/docs stale-jest-deps-contradict-plan | IMPROVEMENT_PLAN says the Jest setup was replaced, but the frontend still declares six Jest/testing-library dependencies and has zero tests | frontend/package.json:32
+[low] docs-truth/docs readme-5mb-stop-reading | README and API docs say oversized pages "stop reading after 5 MB"; the scan actually aborts with a 502 | README.md:78
+[low] frontend/bug history-duplicate-entries | recordScan never deduplicates, so reloading a shared report link fills Recent scans with copies | frontend/src/lib/history.ts:47
+[low] frontend/ux empty-state-copy-inverted | The empty check list claims everything passed when the passed filter finds nothing | frontend/src/components/ReportView.tsx:296
+[low] frontend/ux focus-lost-on-scan | Disabling the submit button mid-scan throws keyboard focus to the body and it is never restored | frontend/src/components/ScanForm.tsx:51
+[low] frontend/ux copy-link-silent-failure | Copy link fails silently when the Clipboard API is unavailable or denied | frontend/src/components/ReportView.tsx:87
+[low] frontend/bug batch-duplicate-react-keys | Duplicate URLs in a batch produce duplicate React keys in the results table | frontend/src/components/BatchPanel.tsx:159
+[low] frontend/ux rescan-collapses-to-hero | Re-scan clears the report first, throwing the user back to the full-height landing hero | frontend/src/App.tsx:61
+[low] frontend/ux print-omits-filtered-checks | The printed report is silently truncated to whatever filter is active under an "All checks" heading | frontend/src/components/ReportView.tsx:261
+[low] security/security cors-wildcard | CORS is wide open on an API whose only rate limit is per-IP, turning any visitor's browser into a scanning proxy | backend/src/server.ts:46
+[low] security/security upstream-error-and-port-oracle | No port restriction plus verbatim upstream error text makes /api/scan a host and port scanner | backend/src/server.ts:101
+[low] security/security cache-key-collision-raw-url | Shared report cache is keyed on the normalised URL but stores the first caller's raw input string, which other users then receive | backend/src/services/seoScanner.ts:160
+[low] security/security ipv6-literal-branch-unreachable | assertPublicHost's IP-literal branch never fires for IPv6 because url.hostname keeps the brackets, and the tests assert it for the wrong reason | backend/src/services/urlGuard.ts:85
+[low] tests-and-deploy/test-gap summary-counts-test-is-tautological | The 'summary counts match the check list' test cannot fail, whatever the code does | backend/src/checks/analyze.test.ts:111
+[low] tests-and-deploy/test-gap no-tests-for-server-routes | server.ts has no tests at all, and calling app.listen at import time makes it structurally untestable | backend/src/server.ts:203
+[low] tests-and-deploy/test-gap scanner-cache-untested-stale-url | SeoScanner.scan's cache path is untested, and it caches a report whose `url` field belongs to the first caller | backend/src/services/seoScanner.ts:159
+[low] tests-and-deploy/test-gap frontend-has-zero-tests | Frontend ships jest, jest-environment-jsdom and @testing-library in devDependencies but has no test script and no test files | frontend/package.json:6
+[low] tests-and-deploy/docs test-results-md-overstates-coverage | TEST_RESULTS.md claims coverage the suite does not have | TEST_RESULTS.md:22
+[low] tests-and-deploy/test-gap tests-never-typechecked | Test files are excluded from tsconfig and run through tsx, so they are never type-checked by any command | backend/tsconfig.json:20
+[low] tests-and-deploy/bug static-asset-cache-regex-posix-only | The immutable-cache branch for hashed assets never fires on Windows because it matches forward slashes only | backend/src/server.ts:177

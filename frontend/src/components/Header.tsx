@@ -1,9 +1,10 @@
 import Logo from './Logo';
 
-export type ViewId = 'scan' | 'batch' | 'guide' | 'api';
+export type ViewId = 'scan' | 'paste' | 'batch' | 'guide' | 'api';
 
 const TABS: { id: ViewId; label: string }[] = [
   { id: 'scan', label: 'Scan' },
+  { id: 'paste', label: 'Paste' },
   { id: 'batch', label: 'Batch' },
   { id: 'guide', label: 'Fix Guide' },
   { id: 'api', label: 'API' },

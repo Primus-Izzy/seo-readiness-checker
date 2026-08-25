@@ -42,8 +42,10 @@ export default function ApiDocs() {
       <section>
         <h1 className="text-2xl font-bold text-ink">API</h1>
         <p className="mt-1 max-w-2xl text-ink2">
-          The scanner is a JSON API. No key is needed. Requests are rate limited per IP: 60 single scans and 10
-          batch scans every 15 minutes. Results are cached for five minutes per URL.
+          The scanner is a JSON API. No key is needed. Requests are rate limited per IP: 60 calls to{' '}
+          <code className="font-mono text-xs">/api/scan</code> and{' '}
+          <code className="font-mono text-xs">/api/analyze</code> combined, and 10 batch scans, every 15 minutes.
+          Scan results are cached for five minutes per URL.
         </p>
       </section>
 
@@ -68,6 +70,30 @@ export default function ApiDocs() {
     "details": { "statusCode": 200, "loadTimeMs": 412, ... }
   }
 }`}
+      />
+
+      <Endpoint
+        method="POST"
+        path="/api/analyze"
+        description="Run the same checks against HTML you already have, with no network request. Reaches localhost, staging behind a VPN, pages that need a login, and sites that turn scanners away. The URL is only used for the canonical, link, and HTTPS checks, so private hosts and non-standard ports are accepted here. HTML is capped at 2 MB, and a larger document returns 413."
+        request={`curl -X POST https://your-host/api/analyze \\
+  -H "Content-Type: application/json" \\
+  -d "{\\"url\\": \\"http://localhost:3000/pricing\\", \\"html\\": \\"<!doctype html>...\\"}"`}
+        response={`{
+  "success": true,
+  "data": {
+    "url": "http://localhost:3000/pricing",
+    "finalUrl": "http://localhost:3000/pricing",
+    "score": 71,
+    "checks": [ { "id": "robots-txt", "status": "info",
+                  "message": "robots.txt could not be read, so crawl rules were not evaluated" } ],
+    "details": { "loadTimeMs": 0, "htmlBytes": 24680, ... }
+  }
+}
+
+Same report shape as /api/scan. Because nothing is fetched, robots.txt, the
+sitemap, llms.txt, AI crawler access, response time and compression report as
+"info" rather than as absent, and header checks such as HSTS see no headers.`}
       />
 
       <Endpoint
@@ -116,8 +142,9 @@ export default function ApiDocs() {
         <p className="mt-2 text-sm text-ink2">
           Failures return <code className="font-mono text-xs">{'{ "success": false, "error": "..." }'}</code> with a
           status that says whose problem it is. 400 means the URL was rejected before any request went out, for
-          example a private address or an unsupported scheme. 502 means the target site failed to respond
-          properly, 504 means it timed out, and 429 means you hit the rate limit.
+          example a private address or an unsupported scheme. 413 means the request body was too large, which for{' '}
+          <code className="font-mono text-xs">/api/analyze</code> means HTML over 2 MB. 502 means the target site
+          failed to respond properly, 504 means it timed out, and 429 means you hit the rate limit.
         </p>
       </section>
 
@@ -125,8 +152,10 @@ export default function ApiDocs() {
         <h2 className="text-lg font-semibold text-ink">Safety</h2>
         <p className="mt-2 text-sm text-ink2">
           Every hostname is resolved before a request is made, and private, loopback, link-local, and cloud
-          metadata addresses are refused, on the original URL and on every redirect hop. Outbound fetches time out
-          after 15 seconds and stop reading after 5 MB of HTML.
+          metadata addresses are refused, on the original URL and on every redirect hop. Each fetch times out after
+          15 seconds, a whole scan after 30, and a page over 2 MB is rejected rather than truncated.{' '}
+          <code className="font-mono text-xs">/api/analyze</code> makes no outbound request at all, which is why it
+          accepts addresses the scanner refuses.
         </p>
       </section>
     </div>

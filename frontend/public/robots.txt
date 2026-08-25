@@ -1,5 +1,6 @@
 # SEO Readiness Checker
 # Everything here is public. Search and AI crawlers are welcome.
+# The Sitemap host below is filled in at build time from VITE_SITE_URL.
 
 User-agent: *
 Allow: /
@@ -15,10 +16,13 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
+User-agent: Claude-User
+Allow: /
+
 User-agent: PerplexityBot
 Allow: /
 
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://seo-readiness-checker.onrender.com/sitemap.xml
+Sitemap: %VITE_SITE_URL%/sitemap.xml

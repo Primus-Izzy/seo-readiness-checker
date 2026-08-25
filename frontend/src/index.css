@@ -7,20 +7,25 @@
 /*
  * Brand tokens from the product design system.
  * Light is the default; .dark on <html> swaps the surface and ink ramps.
+ *
+ * Every foreground/background pair below clears WCAG AA (4.5:1). The measured
+ * ratios are recorded in TEST_RESULTS.md and asserted by a contrast test.
  */
 :root {
   --bg: #f0fdf4;
   --surface: #ffffff;
   --surface2: #dcfce7;
-  --primary: #16a34a;
-  --primary-dark: #15803d;
+  --primary: #15803d;
+  --primary-dark: #166534;
   --primary-light: #bbf7d0;
-  --accent: #0891b2;
-  --warning: #ca8a04;
-  --danger: #dc2626;
+  /* Text colour that sits on a --primary fill. */
+  --primary-on: #ffffff;
+  --accent: #0e7490;
+  --warning: #a16207;
+  --danger: #b91c1c;
   --ink: #0f172a;
   --ink2: #334155;
-  --ink3: #94a3b8;
+  --ink3: #64748b;
   --border: #d1fae5;
 
   --status-pass-bg: #f0fdf4;
@@ -40,12 +45,13 @@
   --primary: #4ade80;
   --primary-dark: #22c55e;
   --primary-light: #14532d;
-  --accent: #22d3ee;
-  --warning: #fbbf24;
-  --danger: #f87171;
+  --primary-on: #052e16;
+  --accent: #67e8f9;
+  --warning: #fcd34d;
+  --danger: #fca5a5;
   --ink: #f0fdf4;
-  --ink2: #bbf7d0;
-  --ink3: #6ee7b7;
+  --ink2: #d1fae5;
+  --ink3: #9decc0;
   --border: #14532d;
 
   --status-pass-bg: #052e16;
@@ -58,12 +64,11 @@
   --status-info-border: #14532d;
 }
 
-html {
+:root {
   color-scheme: light;
 }
 
-.dark html,
-html.dark {
+:root.dark {
   color-scheme: dark;
 }
 
@@ -83,17 +88,29 @@ body {
   border-radius: 4px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 @layer components {
   .card {
     @apply bg-surface border border-line rounded-brand-lg;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-brand px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-brand px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-primary {
-    @apply btn bg-primary text-white hover:bg-primary-dark;
+    @apply btn bg-primary text-[color:var(--primary-on)] hover:bg-primary-dark;
   }
 
   .btn-outline {
@@ -109,11 +126,38 @@ body {
   }
 }
 
-/* Print: strip the interface down to the report itself. */
+/*
+ * Print: strip the interface down to the report itself.
+ * The whole ink ramp is reset for BOTH themes here. Overriding only the
+ * surfaces left dark-theme users printing pale mint text onto white paper.
+ */
 @media print {
-  :root {
+  :root,
+  :root.dark {
     --bg: #ffffff;
     --surface: #ffffff;
+    --surface2: #f4f4f5;
+    --primary: #15803d;
+    --primary-dark: #166534;
+    --primary-on: #ffffff;
+    --accent: #0e7490;
+    --warning: #a16207;
+    --danger: #b91c1c;
+    --ink: #0f172a;
+    --ink2: #334155;
+    --ink3: #52525b;
+    --border: #d4d4d8;
+
+    --status-pass-bg: #ffffff;
+    --status-pass-border: #a3a3a3;
+    --status-warn-bg: #ffffff;
+    --status-warn-border: #a3a3a3;
+    --status-fail-bg: #ffffff;
+    --status-fail-border: #a3a3a3;
+    --status-info-bg: #ffffff;
+    --status-info-border: #a3a3a3;
+
+    color-scheme: light;
   }
 
   .no-print {
@@ -122,11 +166,12 @@ body {
 
   body {
     background: #fff;
+    color: #0f172a;
   }
 
   .card {
     break-inside: avoid;
-    border-color: #d1d5db;
+    border-color: #d4d4d8;
   }
 
   a[href]::after {

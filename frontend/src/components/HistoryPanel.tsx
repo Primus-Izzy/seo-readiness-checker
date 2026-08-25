@@ -1,6 +1,6 @@
 import type { HistoryEntry } from '../lib/history';
-import { safeHost } from '../lib/history';
-import { scoreColor } from './ui';
+import { shortLabel } from '../lib/history';
+import { scoreColor } from '../lib/score';
 
 interface HistoryPanelProps {
   entries: HistoryEntry[];
@@ -38,7 +38,7 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
                 {entry.score}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-ink">{safeHost(entry.finalUrl)}</span>
+                <span className="block truncate font-medium text-ink">{shortLabel(entry.finalUrl)}</span>
                 <span className="block text-xs text-ink3">
                   {new Date(entry.scannedAt).toLocaleString()} · {entry.failed} issues, {entry.warnings} warnings
                 </span>

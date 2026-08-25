@@ -12,7 +12,6 @@ export default {
         surface2: 'var(--surface2)',
         primary: 'var(--primary)',
         'primary-dark': 'var(--primary-dark)',
-        'primary-light': 'var(--primary-light)',
         accent: 'var(--accent)',
         warning: 'var(--warning)',
         danger: 'var(--danger)',

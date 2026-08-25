@@ -1,6 +1,7 @@
-import type { CheckStatus, RatingBand } from '../types/seo';
+import type { CheckStatus } from '../types/seo';
+import { scoreColor } from '../lib/score';
 
-export const STATUS_STYLES: Record<CheckStatus, { label: string; icon: string; className: string }> = {
+const STATUS_STYLES: Record<CheckStatus, { label: string; icon: string; className: string }> = {
   pass: {
     label: 'Pass',
     icon: '✓',
@@ -35,35 +36,17 @@ export function StatusBadge({ status }: { status: CheckStatus }) {
   );
 }
 
-export function bandColor(band: RatingBand): string {
-  switch (band) {
-    case 'good':
-      return 'var(--primary)';
-    case 'fair':
-      return 'var(--accent)';
-    case 'needs-work':
-      return 'var(--warning)';
-    default:
-      return 'var(--danger)';
-  }
-}
-
-/** Score band colour applied to an arbitrary numeric score. */
-export function scoreColor(score: number): string {
-  if (score >= 85) return 'var(--primary)';
-  if (score >= 70) return 'var(--accent)';
-  if (score >= 50) return 'var(--warning)';
-  return 'var(--danger)';
-}
-
 interface ScoreRingProps {
   score: number;
-  size?: number;
   label?: string;
 }
 
-export function ScoreRing({ score, size = 148, label }: ScoreRingProps) {
-  const stroke = size >= 120 ? 12 : 8;
+/** Diameter in pixels. The ring is only ever rendered at the report headline size. */
+const RING_SIZE = 148;
+
+export function ScoreRing({ score, label }: ScoreRingProps) {
+  const size = RING_SIZE;
+  const stroke = 12;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, score));
@@ -98,7 +81,7 @@ export function ScoreRing({ score, size = 148, label }: ScoreRingProps) {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className="font-bold leading-none tracking-tight"
-          style={{ color, fontSize: size >= 120 ? 48 : 24 }}
+          style={{ color, fontSize: 48 }}
         >
           {score}
         </span>

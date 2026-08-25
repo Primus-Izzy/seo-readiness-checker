@@ -11,11 +11,14 @@ describe('normalizeUrl', () => {
     assert.equal(normalizeUrl('http://example.com/page?q=1').href, 'http://example.com/page?q=1');
   });
 
-  test('accepts URLs with ports, paths, and query strings', () => {
-    assert.equal(
-      normalizeUrl('https://example.com:8443/a_b/c?x=1&y=2').href,
-      'https://example.com:8443/a_b/c?x=1&y=2'
-    );
+  test('accepts explicit standard ports, paths, and query strings', () => {
+    assert.equal(normalizeUrl('https://example.com:443/a_b/c?x=1&y=2').href, 'https://example.com/a_b/c?x=1&y=2');
+    assert.equal(normalizeUrl('http://example.com:80/a?x=1').href, 'http://example.com/a?x=1');
+  });
+
+  test('refuses non-standard ports, which would make the scanner a port prober', () => {
+    assert.throws(() => normalizeUrl('https://example.com:8443/'), UnsafeUrlError);
+    assert.throws(() => normalizeUrl('http://example.com:6379/'), UnsafeUrlError);
   });
 
   test('rejects non-http protocols', () => {

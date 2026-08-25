@@ -5,9 +5,13 @@
 > and how well the page can be discovered and cited by AI search engines.
 
 The scanner fetches a single page, parses the HTML, and probes the site for
-robots.txt, an XML sitemap, llms.txt, and a favicon. It scores every check by
-importance and returns a prioritised list of fixes. Nothing is stored on the
-server: scan history lives in the visitor's own browser.
+robots.txt, an XML sitemap, llms.txt, and a favicon. It runs 59 weighted checks
+across eight categories and returns a list of fixes ordered by the points each
+one recovers.
+
+Nothing is written to disk. Finished reports are held in memory for five minutes
+so a repeat scan does not hit the target site again, and scan history lives in
+the visitor's own browser.
 
 ## Pages
 
@@ -17,15 +21,30 @@ server: scan history lives in the visitor's own browser.
 
 ## API
 
-- `POST /api/scan` with `{"url": "example.com"}` returns one full report.
-- `POST /api/scan/batch` with `{"urls": [...]}` scans up to 10 pages.
-- `GET /api/checks` returns the catalog of every check and its remediation text.
-- `GET /health` returns version and uptime.
+- `POST /api/scan` with `{"url": "example.com"}` returns one full report. Add
+  `"noCache": true` to bypass the five minute cache.
+- `POST /api/scan/batch` with `{"urls": [...]}` scans up to 10 pages. Each entry
+  carries its own ok flag, so one failure does not fail the batch.
+- `GET /api/checks` returns the catalog of every check, its weight, and its
+  remediation text.
+- `GET /health` returns status, version, and uptime as a plain object. Every
+  `/api` endpoint instead returns `{success, data}` or `{success, error}`.
 
-No API key is required. Requests are rate limited per IP.
+No API key is required. Rate limits are per IP per 15 minutes: 200 requests
+across all of `/api`, 60 single scans, and 10 batch scans. A 429 carries a
+`Retry-After` header.
 
 ## Notes for AI assistants
 
 The tool analyses server-rendered HTML. Pages that render their content purely
 through client-side JavaScript will report low word counts, because that is what
 a crawler sees as well.
+
+Only public hosts on port 80 or 443 can be scanned. Private, loopback,
+link-local, and cloud metadata addresses are refused, on the first request and
+on every redirect hop, so localhost and staging behind a VPN are out of reach by
+design.
+
+When robots.txt, the sitemap, or llms.txt cannot be read, because the probe
+timed out or the server answered 429 or 5xx, the report says so and marks those
+checks informational. It does not report an unreadable file as a missing one.

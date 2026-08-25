@@ -192,9 +192,17 @@ describe('crawlability and headers', () => {
     assert.equal(statusOf(report, 'x-robots-tag'), 'fail');
   });
 
-  test('missing robots.txt is a warning, not a failure', () => {
+  test('a robots.txt that is genuinely absent is a warning, not a failure', () => {
+    const absent = { ...RICH_SITE, robotsTxt: { found: false, text: '', outcome: 'absent' as const } };
+    assert.equal(statusOf(build(GOOD_HTML, { site: absent }), 'robots-txt'), 'warning');
+  });
+
+  test('a robots.txt that could not be read is reported as unevaluated, never as absent', () => {
+    // site omitted means nothing was probed. Saying 'no robots.txt' there would
+    // also hand the AI crawler check a false pass.
     const report = build(GOOD_HTML, { site: undefined });
-    assert.equal(statusOf(report, 'robots-txt'), 'warning');
+    assert.equal(statusOf(report, 'robots-txt'), 'info');
+    assert.equal(statusOf(report, 'ai-crawler-access'), 'info');
   });
 
   test('sitemap declared in robots.txt passes', () => {
@@ -310,7 +318,12 @@ describe('accessibility checks', () => {
 describe('GEO and AEO checks', () => {
   test('llms.txt presence is reported', () => {
     assert.equal(statusOf(build(GOOD_HTML), 'llms-txt'), 'pass');
-    assert.equal(statusOf(build(GOOD_HTML, { site: undefined }), 'llms-txt'), 'warning');
+    const absent = { ...RICH_SITE, llmsTxt: { found: false, outcome: 'absent' as const } };
+    assert.equal(statusOf(build(GOOD_HTML, { site: absent }), 'llms-txt'), 'warning');
+  });
+
+  test('an llms.txt that could not be read is not reported as missing', () => {
+    assert.equal(statusOf(build(GOOD_HTML, { site: undefined }), 'llms-txt'), 'info');
   });
 
   test('blocked AI crawlers are named and fail when widespread', () => {

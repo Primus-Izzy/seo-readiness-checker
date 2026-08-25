@@ -17,7 +17,7 @@ import {
   scoreByCategory,
   summarize,
 } from './scoring.js';
-import { safeFetchPage, safeProbe, normalizeUrl } from './urlGuard.js';
+import { safeFetchPage, safeProbe, normalizeUrl, ROBOTS_MAX_BYTES } from './urlGuard.js';
 import { TtlCache, Semaphore } from './cache.js';
 
 const CHECK_MODULES = [
@@ -32,7 +32,7 @@ const CHECK_MODULES = [
 ];
 
 /** Run every check module against an already-parsed page. Pure and testable. */
-export function runChecks(ctx: ScanContext): CheckResult[] {
+function runChecks(ctx: ScanContext): CheckResult[] {
   return CHECK_MODULES.flatMap((run) => run(ctx));
 }
 
@@ -76,7 +76,10 @@ export function analyzePage(input: ContextInput): SeoReport {
         empty: ctx.links.empty,
       },
       schemaTypes: ctx.schema.types,
-      blockedAiCrawlers: ctx.site.robotsTxt.found ? blockedAiCrawlers(ctx.site.robotsTxt.text) : [],
+      blockedAiCrawlers:
+        ctx.site.robotsTxt.found && ctx.site.robotsTxt.text
+          ? blockedAiCrawlers(ctx.site.robotsTxt.text, ctx.pageUrl.pathname + ctx.pageUrl.search)
+          : [],
     },
   };
 }
@@ -86,35 +89,53 @@ function looksLikeSoft404(contentType: string | undefined, text: string | undefi
   return /text\/html/i.test(contentType || '') || /^\s*</.test(text || '');
 }
 
-async function fetchSiteResources(finalUrl: string): Promise<SiteResources> {
+async function fetchSiteResources(finalUrl: string, signal: AbortSignal): Promise<SiteResources> {
   const origin = new URL(finalUrl).origin;
 
   const [robotsProbe, llmsProbe, faviconProbe] = await Promise.all([
-    safeProbe(`${origin}/robots.txt`),
-    safeProbe(`${origin}/llms.txt`),
-    safeProbe(`${origin}/favicon.ico`),
+    safeProbe(`${origin}/robots.txt`, { signal, maxBytes: ROBOTS_MAX_BYTES }),
+    safeProbe(`${origin}/llms.txt`, { signal }),
+    safeProbe(`${origin}/favicon.ico`, { signal }),
   ]);
 
-  const robotsValid = robotsProbe.ok && !looksLikeSoft404(robotsProbe.contentType, robotsProbe.text);
-  const robotsText = robotsValid ? (robotsProbe.text ?? '') : '';
+  // A catch-all route serving HTML where a text file belongs is not the file,
+  // but it does prove the server answered, so it counts as absent rather than
+  // unreadable.
+  const robotsIsHtml = robotsProbe.ok && looksLikeSoft404(robotsProbe.contentType, robotsProbe.text);
+  const robotsValid = robotsProbe.ok && !robotsIsHtml;
+  const llmsIsHtml = llmsProbe.ok && looksLikeSoft404(llmsProbe.contentType, llmsProbe.text);
+  const faviconIsHtml = faviconProbe.ok && /text\/html/i.test(faviconProbe.contentType || '');
 
   const site: SiteResources = {
-    robotsTxt: { found: robotsValid, text: robotsText },
-    sitemap: { found: false, source: 'none' },
-    faviconFallback: faviconProbe.ok && !/text\/html/i.test(faviconProbe.contentType || ''),
+    robotsTxt: {
+      found: robotsValid,
+      text: robotsValid ? (robotsProbe.text ?? '') : '',
+      outcome: robotsIsHtml ? 'absent' : robotsProbe.outcome,
+      truncated: robotsProbe.truncated,
+    },
+    sitemap: { found: false, source: 'none', outcome: 'absent' },
+    faviconFallback: faviconProbe.ok && !faviconIsHtml,
     llmsTxt: {
-      found: llmsProbe.ok && !looksLikeSoft404(llmsProbe.contentType, llmsProbe.text),
+      found: llmsProbe.ok && !llmsIsHtml,
+      outcome: llmsIsHtml ? 'absent' : llmsProbe.outcome,
     },
   };
 
-  const fromRobots = robotsValid ? parseRobots(robotsText).sitemaps[0] : undefined;
+  const fromRobots = robotsValid ? parseRobots(site.robotsTxt.text).sitemaps[0] : undefined;
   if (fromRobots) {
-    site.sitemap = { found: true, url: fromRobots, source: 'robots' };
+    site.sitemap = { found: true, url: fromRobots, source: 'robots', outcome: 'found' };
   } else {
-    const sitemapProbe = await safeProbe(`${origin}/sitemap.xml`);
-    if (sitemapProbe.ok && /<(urlset|sitemapindex)/i.test(sitemapProbe.text || '')) {
-      site.sitemap = { found: true, url: `${origin}/sitemap.xml`, source: 'default' };
-    }
+    const sitemapProbe = await safeProbe(`${origin}/sitemap.xml`, { signal });
+    const isSitemap = sitemapProbe.ok && /<(urlset|sitemapindex)/i.test(sitemapProbe.text || '');
+    site.sitemap = isSitemap
+      ? { found: true, url: `${origin}/sitemap.xml`, source: 'default', outcome: 'found' }
+      : {
+          found: false,
+          source: 'none',
+          // robots.txt was readable and named no sitemap, so absence is a real
+          // answer only when the /sitemap.xml probe also got a real answer.
+          outcome: sitemapProbe.ok ? 'absent' : sitemapProbe.outcome,
+        };
   }
 
   return site;
@@ -122,27 +143,55 @@ async function fetchSiteResources(finalUrl: string): Promise<SiteResources> {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 200;
+/** Roughly 40 MB of reports, well inside a 512 MB instance. */
+const CACHE_MAX_BYTES = 40 * 1024 * 1024;
 const MAX_CONCURRENT_SCANS = 4;
+/** Whole scan budget: the page fetch plus every site level probe. */
+const SCAN_BUDGET_MS = 30_000;
+
+export interface ScanOptions {
+  noCache?: boolean;
+}
 
 export class SeoScanner {
-  private static cache = new TtlCache<SeoReport>(CACHE_TTL_MS, CACHE_MAX_ENTRIES);
+  private static cache = new TtlCache<SeoReport>(CACHE_TTL_MS, CACHE_MAX_ENTRIES, CACHE_MAX_BYTES);
   private static gate = new Semaphore(MAX_CONCURRENT_SCANS);
+  /**
+   * Scans already running, keyed by canonical URL. Ten batch entries for one
+   * URL share a single upstream fetch instead of hammering the target, which
+   * the cache cannot do on its own because it is only written on completion.
+   */
+  private static inFlight = new Map<string, Promise<SeoReport>>();
 
   static clearCache(): void {
     SeoScanner.cache.clear();
+    SeoScanner.inFlight.clear();
   }
 
-  async scan(url: string, options: { noCache?: boolean } = {}): Promise<SeoReport> {
+  /**
+   * Reports are handed out as independent copies. The cached object is shared
+   * by every later caller, so returning it directly would let one consumer's
+   * mutation, or the requested-URL stamp below, leak into everyone else's report.
+   */
+  private static personalize(report: SeoReport, requestedUrl: string, cached: boolean): SeoReport {
+    return { ...structuredClone(report), url: requestedUrl, cached };
+  }
+
+  async scan(url: string, options: ScanOptions = {}): Promise<SeoReport> {
     const key = normalizeUrl(url).href;
 
     if (!options.noCache) {
       const hit = SeoScanner.cache.get(key);
-      if (hit) return { ...hit, cached: true };
+      if (hit) return SeoScanner.personalize(hit, url, true);
+
+      const running = SeoScanner.inFlight.get(key);
+      if (running) return SeoScanner.personalize(await running, url, false);
     }
 
-    const report = await SeoScanner.gate.run(async () => {
-      const page = await safeFetchPage(url);
-      const site = await fetchSiteResources(page.finalUrl);
+    const work = SeoScanner.gate.run(async () => {
+      const budget = AbortSignal.timeout(SCAN_BUDGET_MS);
+      const page = await safeFetchPage(url, { signal: budget });
+      const site = await fetchSiteResources(page.finalUrl, budget);
 
       return analyzePage({
         html: page.html,
@@ -156,9 +205,14 @@ export class SeoScanner {
       });
     });
 
-    // Report the URL the user asked for, alongside the one actually analyzed.
-    report.url = url;
-    SeoScanner.cache.set(key, report);
-    return report;
+    SeoScanner.inFlight.set(key, work);
+    try {
+      const report = await work;
+      // The cached copy carries the canonical URL, never the caller's raw input.
+      SeoScanner.cache.set(key, report);
+      return SeoScanner.personalize(report, url, false);
+    } finally {
+      SeoScanner.inFlight.delete(key);
+    }
   }
 }

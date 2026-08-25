@@ -3,9 +3,17 @@ services:
     name: seo-readiness-checker
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    # NODE_ENV=production below also applies to the build, which makes npm ci
+    # skip devDependencies. typescript and vite live there, so --include=dev is
+    # what keeps `npm run build` from dying on a missing tsc.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      # Render terminates TLS one hop in front of the app, so the client IP is
+      # the first X-Forwarded-For entry. Without this the rate limiters would
+      # count every request against the proxy.
+      - key: TRUST_PROXY
+        value: "1"

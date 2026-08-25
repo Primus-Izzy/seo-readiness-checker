@@ -1,30 +1,30 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { Spinner } from './ui';
 
 interface ScanFormProps {
   onScan: (url: string) => void;
   loading: boolean;
-  initialUrl?: string;
+  /** Controlled by App so a shared ?url= link shows the URL that was scanned. */
+  value: string;
+  onValueChange: (value: string) => void;
   compact?: boolean;
 }
 
 const EXAMPLES = ['wikipedia.org', 'github.com', 'stripe.com'];
 
-export default function ScanForm({ onScan, loading, initialUrl = '', compact = false }: ScanFormProps) {
-  const [url, setUrl] = useState(initialUrl);
-
+export default function ScanForm({ onScan, loading, value, onValueChange, compact = false }: ScanFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = url.trim();
-    if (trimmed) onScan(trimmed);
+    const trimmed = value.trim();
+    if (trimmed && !loading) onScan(trimmed);
   };
 
   return (
-    <section className={compact ? '' : 'py-10 text-center sm:py-14'}>
+    <section className={compact ? 'no-print pt-6' : 'py-10 text-center sm:py-14'}>
       {!compact && (
         <>
           <h1 className="mx-auto max-w-2xl text-3xl font-bold leading-tight tracking-[-0.5px] text-ink sm:text-[44px]">
-            Check your website's SEO health in seconds.
+            Check your website SEO health in seconds.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-ink2">
             Enter any URL for a full technical, content, and AI search readiness report with prioritised fixes.
@@ -44,15 +44,25 @@ export default function ScanForm({ onScan, loading, initialUrl = '', compact = f
               type="text"
               inputMode="url"
               autoComplete="url"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
+              value={value}
+              onChange={(event) => onValueChange(event.target.value)}
               placeholder="yoursite.com"
               className="field"
-              disabled={loading}
+              readOnly={loading}
               required
             />
           </div>
-          <button type="submit" className="btn-primary sm:w-40" disabled={loading || !url.trim()}>
+          {/*
+            The button stays enabled while a scan runs so the browser does not
+            blur it to <body> and strand keyboard focus. aria-busy carries the
+            state, and submit() ignores the event while loading.
+          */}
+          <button
+            type="submit"
+            className="btn-primary sm:w-40"
+            aria-busy={loading}
+            disabled={!value.trim()}
+          >
             {loading ? (
               <>
                 <Spinner /> Scanning
@@ -72,11 +82,11 @@ export default function ScanForm({ onScan, loading, initialUrl = '', compact = f
               key={example}
               type="button"
               onClick={() => {
-                setUrl(example);
+                onValueChange(example);
                 onScan(example);
               }}
               disabled={loading}
-              className="rounded-full border border-line bg-surface px-3 py-1 text-ink2 transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+              className="rounded-full border border-line bg-surface px-3 py-1 text-ink2 transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
             >
               {example}
             </button>

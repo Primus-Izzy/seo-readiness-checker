@@ -1,21 +1,42 @@
 import { load, type CheerioAPI } from 'cheerio';
 
+/**
+ * How a site level file probe ended.
+ *
+ * 'found' means the body was read, 'absent' means the server answered 404 or
+ * 410, and 'unavailable' means a timeout, a 429, a 5xx, or a network error.
+ * A check must never read 'unavailable' as "the file is not there": a robots.txt
+ * that timed out is not a robots.txt that allows every AI crawler.
+ */
+export type ProbeOutcome = 'found' | 'absent' | 'unavailable';
+
 /** Auxiliary site-level resources fetched alongside the page. */
 export interface SiteResources {
-  robotsTxt: { found: boolean; text: string };
+  robotsTxt: {
+    found: boolean;
+    text: string;
+    outcome?: ProbeOutcome;
+    /** true when the file hit the byte cap, so a later rule may be missing. */
+    truncated?: boolean;
+  };
   /** Sitemap URL if one was found, plus where it came from. */
-  sitemap: { found: boolean; url?: string; source: 'robots' | 'default' | 'none' };
+  sitemap: { found: boolean; url?: string; source: 'robots' | 'default' | 'none'; outcome?: ProbeOutcome };
   /** true/false when /favicon.ico was probed, null when the HTML already declared one. */
   faviconFallback: boolean | null;
-  llmsTxt: { found: boolean };
+  llmsTxt: { found: boolean; outcome?: ProbeOutcome };
 }
 
 export const EMPTY_SITE_RESOURCES: SiteResources = {
-  robotsTxt: { found: false, text: '' },
-  sitemap: { found: false, source: 'none' },
+  robotsTxt: { found: false, text: '', outcome: 'unavailable' },
+  sitemap: { found: false, source: 'none', outcome: 'unavailable' },
   faviconFallback: null,
-  llmsTxt: { found: false },
+  llmsTxt: { found: false, outcome: 'unavailable' },
 };
+
+/** True when the file was genuinely not published, as opposed to unreadable. */
+export function confirmedAbsent(outcome: ProbeOutcome | undefined): boolean {
+  return outcome === undefined || outcome === 'absent';
+}
 
 export interface LinkStats {
   internal: number;
@@ -75,6 +96,41 @@ export interface ScanContext {
   elementCount: number;
 }
 
+/**
+ * Attribute lookups that behave the way a browser does.
+ *
+ * The HTML parser lower-cases attribute *names*, but cheerio compares attribute
+ * *values* case sensitively, so `meta[name="description"]` misses
+ * `<meta name="Description">` and `meta[property="og:title"]` misses
+ * `property="OG:TITLE"`. Search engines treat both of those as the real tag,
+ * so the checks have to as well.
+ */
+export function metaByName($: CheerioAPI, name: string) {
+  const wanted = name.trim().toLowerCase();
+  return $('meta').filter((_, el) => ($(el).attr('name') || '').trim().toLowerCase() === wanted);
+}
+
+/** Open Graph and other `property`-keyed meta tags, matched case insensitively. */
+export function metaByProperty($: CheerioAPI, property: string) {
+  const wanted = property.trim().toLowerCase();
+  return $('meta').filter((_, el) => ($(el).attr('property') || '').trim().toLowerCase() === wanted);
+}
+
+/**
+ * `rel` is a space separated token list, so `rel="alternate canonical"` and
+ * `rel="preload stylesheet"` carry the token even though they are not equal to it.
+ */
+export function hasRelToken(rel: string | undefined, token: string): boolean {
+  if (!rel) return false;
+  const wanted = token.toLowerCase();
+  return rel.trim().toLowerCase().split(/\s+/).includes(wanted);
+}
+
+/** `<link>` elements carrying the given rel token, case insensitively. */
+export function linkByRel($: CheerioAPI, token: string) {
+  return $('link').filter((_, el) => hasRelToken($(el).attr('rel'), token));
+}
+
 const GENERIC_ANCHORS = new Set([
   'click here',
   'here',
@@ -107,7 +163,11 @@ function collectSchemaNodes(value: unknown, out: Record<string, unknown>[]): voi
 }
 
 function parseSchema($: CheerioAPI): SchemaData {
-  const blocks = $('script[type="application/ld+json"]');
+  // The type value is matched case insensitively, since `application/LD+JSON`
+  // is the same MIME type to a browser but not to a cheerio selector.
+  const blocks = $('script').filter(
+    (_, el) => ($(el).attr('type') || '').trim().toLowerCase() === 'application/ld+json',
+  );
   const nodes: Record<string, unknown>[] = [];
   let invalidCount = 0;
 
@@ -141,7 +201,15 @@ function parseSchema($: CheerioAPI): SchemaData {
 
 function isInternalHost(hostname: string, baseHost: string): boolean {
   const h = hostname.replace(/^www\./i, '').toLowerCase();
-  return h === baseHost || h.endsWith(`.${baseHost}`) || baseHost.endsWith(`.${h}`);
+  // Only the page's own host and its subdomains count as internal. The reverse
+  // direction (baseHost ends with "." + h) used to be accepted so that
+  // blog.example.com could link "up" to example.com, but the same test makes
+  // example.co.uk linking to co.uk internal, and telling the two apart needs a
+  // public suffix list. Without one, the safe answer is to call an up-level
+  // link external: that can undercount internal links on a subdomain, which
+  // shows up as a milder verdict, rather than inventing an internal link
+  // between two unrelated registrable domains.
+  return h === baseHost || h.endsWith(`.${baseHost}`);
 }
 
 function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
@@ -190,6 +258,46 @@ function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
   return stats;
 }
 
+/** Split an inline style attribute into lower-cased property/value pairs. */
+function parseStyleDeclarations(style: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of style.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) continue;
+    const prop = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim().toLowerCase();
+    if (prop && value) out.set(prop, value);
+  }
+  return out;
+}
+
+const CSS_LENGTH = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|ex|ch|cm|mm|q|in|pt|pc|vw|vh|vmin|vmax)$/;
+
+/** A value the browser can turn into a fixed box before the image loads. */
+function isConcreteLength(value: string): boolean {
+  if (value === '0') return true;
+  return CSS_LENGTH.test(value);
+}
+
+/**
+ * Does this inline style reserve layout space before the image arrives?
+ *
+ * Only a concrete width and height pair, or an aspect-ratio, does. `height:auto`
+ * and `max-width:100%` are the standard responsive rule and reserve nothing,
+ * which is exactly the markup the layout-shift check exists to flag.
+ */
+export function styleReservesSpace(style: string | undefined): boolean {
+  if (!style) return false;
+  const decls = parseStyleDeclarations(style);
+
+  const ratio = decls.get('aspect-ratio');
+  if (ratio && ratio !== 'auto') return true;
+
+  const width = decls.get('width');
+  const height = decls.get('height');
+  return !!width && !!height && isConcreteLength(width) && isConcreteLength(height);
+}
+
 function analyzeImages($: CheerioAPI): ImageStats {
   const images = $('img');
   let withAlt = 0;
@@ -199,10 +307,9 @@ function analyzeImages($: CheerioAPI): ImageStats {
   images.each((_, el) => {
     const $el = $(el);
     if ($el.attr('alt') !== undefined && $el.attr('alt') !== null) withAlt++;
-    const hasWidth = !!$el.attr('width');
-    const hasHeight = !!$el.attr('height');
-    const styled = /(?:aspect-ratio|height|width)\s*:/i.test($el.attr('style') || '');
-    if ((hasWidth && hasHeight) || styled) withDimensions++;
+    const hasWidth = !!($el.attr('width') || '').trim();
+    const hasHeight = !!($el.attr('height') || '').trim();
+    if ((hasWidth && hasHeight) || styleReservesSpace($el.attr('style'))) withDimensions++;
     if (($el.attr('loading') || '').toLowerCase() === 'lazy') lazy++;
   });
 
@@ -213,6 +320,71 @@ function analyzeImages($: CheerioAPI): ImageStats {
     withDimensions,
     lazy,
   };
+}
+
+/**
+ * Scripts that do not put spaces between words: Han, kana, Thai, Lao, Khmer
+ * and Myanmar. A run of these characters is one whitespace token but many words.
+ */
+const CJK_RANGE = '\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}';
+const SEA_RANGE = '\u0e00-\u0e7f\u0e80-\u0eff\u1000-\u109f\u1780-\u17ff';
+
+const UNSPACED_SCRIPT = new RegExp(`[${CJK_RANGE}${SEA_RANGE}]`, 'u');
+const CJK_CHARS = new RegExp(`[${CJK_RANGE}]`, 'gu');
+const SEA_CHARS = new RegExp(`[${SEA_RANGE}]`, 'gu');
+
+let cachedSegmenter: Intl.Segmenter | null | undefined;
+
+function wordSegmenter(): Intl.Segmenter | null {
+  if (cachedSegmenter === undefined) {
+    try {
+      cachedSegmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+    } catch {
+      cachedSegmenter = null;
+    }
+  }
+  return cachedSegmenter;
+}
+
+/**
+ * Character-count estimate for one unspaced run, used only when the runtime has
+ * no Intl.Segmenter. Han and kana average close to two characters per word,
+ * Thai and its neighbours closer to three.
+ */
+export function estimateUnspacedWords(token: string): number {
+  const cjk = (token.match(CJK_CHARS) || []).length;
+  const sea = (token.match(SEA_CHARS) || []).length;
+  const rest = token.length - cjk - sea;
+  const estimate = Math.round(cjk / 2) + Math.round(sea / 3) + (rest > 0 ? 1 : 0);
+  return Math.max(1, estimate);
+}
+
+function countUnspacedWords(token: string): number {
+  const segmenter = wordSegmenter();
+  if (!segmenter) return estimateUnspacedWords(token);
+
+  let words = 0;
+  for (const segment of segmenter.segment(token)) {
+    if (segment.isWordLike) words++;
+  }
+  return words > 0 ? words : 1;
+}
+
+/**
+ * Count words in a way that does not assume spaces separate them.
+ *
+ * Whitespace tokens are still one word each, so an English page counts exactly
+ * as it always has. A token containing Han, kana, Thai, Lao, Khmer or Myanmar
+ * characters is handed to Intl.Segmenter instead, because splitting a Chinese
+ * paragraph on spaces reports one word for a thousand characters of content.
+ */
+export function countWords(text: string): number {
+  let count = 0;
+  for (const token of text.split(/\s+/)) {
+    if (!token) continue;
+    count += UNSPACED_SCRIPT.test(token) ? countUnspacedWords(token) : 1;
+  }
+  return count;
 }
 
 export interface ContextInput {
@@ -235,7 +407,7 @@ export function buildContext(input: ContextInput): ScanContext {
 
   const pageUrl = new URL(finalUrl);
   const bodyText = $text('body').text().replace(/\s+/g, ' ').trim();
-  const words = bodyText ? bodyText.split(' ').filter(Boolean) : [];
+  const wordCount = countWords(bodyText);
 
   const headingCounts = {
     h1: $('h1').length,
@@ -271,7 +443,7 @@ export function buildContext(input: ContextInput): ScanContext {
     htmlBytes: input.htmlBytes ?? Buffer.byteLength(html, 'utf8'),
     site: input.site ?? EMPTY_SITE_RESOURCES,
     bodyText,
-    wordCount: words.length,
+    wordCount,
     headingCounts,
     headingSequence,
     headingTexts,
