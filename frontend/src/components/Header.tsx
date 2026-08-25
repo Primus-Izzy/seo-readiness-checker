@@ -1,25 +1,59 @@
-const Header = () => {
+import Logo from './Logo';
+
+export type ViewId = 'scan' | 'batch' | 'guide' | 'api';
+
+const TABS: { id: ViewId; label: string }[] = [
+  { id: 'scan', label: 'Scan' },
+  { id: 'batch', label: 'Batch' },
+  { id: 'guide', label: 'Fix Guide' },
+  { id: 'api', label: 'API' },
+];
+
+interface HeaderProps {
+  view: ViewId;
+  onChangeView: (view: ViewId) => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+}
+
+export default function Header({ view, onChangeView, theme, onToggleTheme }: HeaderProps) {
   return (
-    <header className="bg-gradient-to-r from-primary-600 to-purple-600 text-white shadow-lg">
-      <div className="container mx-auto px-4 py-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">SEO Readiness Checker</h1>
-            <p className="text-primary-100 mt-1">
-              Analyze your website's SEO performance in seconds
-            </p>
-          </div>
-          <div className="hidden md:block">
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="bg-white/10 px-4 py-2 rounded-lg backdrop-blur">
-                <span className="font-semibold">Free Tool</span>
-              </div>
-            </div>
-          </div>
-        </div>
+    <header className="no-print sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-content items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
+        <button
+          type="button"
+          onClick={() => onChangeView('scan')}
+          className="shrink-0"
+          aria-label="SEO Readiness Checker home"
+        >
+          <Logo />
+        </button>
+
+        <nav aria-label="Main" className="flex min-w-0 items-center gap-0.5 sm:gap-1">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onChangeView(tab.id)}
+              aria-current={view === tab.id ? 'page' : undefined}
+              className={`rounded-brand px-2 py-1.5 text-sm font-semibold transition-colors sm:px-3 ${
+                view === tab.id ? 'bg-surface2 text-primary-dark' : 'text-ink2 hover:bg-surface2'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="ml-0.5 shrink-0 rounded-brand border border-line px-2 py-1.5 text-sm text-ink2 hover:bg-surface2 sm:ml-1 sm:px-2.5"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+          </button>
+        </nav>
       </div>
     </header>
   );
-};
-
-export default Header;
+}

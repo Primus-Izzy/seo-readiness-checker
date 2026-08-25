@@ -1,69 +1,88 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { Spinner } from './ui';
 
 interface ScanFormProps {
   onScan: (url: string) => void;
   loading: boolean;
-  onReset: () => void;
-  hasReport: boolean;
+  initialUrl?: string;
+  compact?: boolean;
 }
 
-const ScanForm = ({ onScan, loading, onReset, hasReport }: ScanFormProps) => {
-  const [url, setUrl] = useState('');
+const EXAMPLES = ['wikipedia.org', 'github.com', 'stripe.com'];
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (url.trim()) {
-      onScan(url.trim());
-    }
-  };
+export default function ScanForm({ onScan, loading, initialUrl = '', compact = false }: ScanFormProps) {
+  const [url, setUrl] = useState(initialUrl);
 
-  const handleNewScan = () => {
-    setUrl('');
-    onReset();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = url.trim();
+    if (trimmed) onScan(trimmed);
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="url" className="block text-sm font-medium text-gray-700 mb-2">
-            Website URL
-          </label>
-          <div className="flex gap-3">
+    <section className={compact ? '' : 'py-10 text-center sm:py-14'}>
+      {!compact && (
+        <>
+          <h1 className="mx-auto max-w-2xl text-3xl font-bold leading-tight tracking-[-0.5px] text-ink sm:text-[44px]">
+            Check your website's SEO health in seconds.
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-ink2">
+            Enter any URL for a full technical, content, and AI search readiness report with prioritised fixes.
+          </p>
+        </>
+      )}
+
+      <form onSubmit={submit} className={compact ? '' : 'mx-auto mt-8 max-w-2xl'}>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <label htmlFor="url" className="sr-only">
+              Website URL
+            </label>
             <input
-              type="text"
               id="url"
+              name="url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com"
-              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition"
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="yoursite.com"
+              className="field"
               disabled={loading}
               required
             />
-            <button
-              type="submit"
-              disabled={loading || !url.trim()}
-              className="px-8 py-3 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 focus:ring-4 focus:ring-primary-200 disabled:bg-gray-300 disabled:cursor-not-allowed transition"
-            >
-              {loading ? 'Scanning...' : 'Scan'}
-            </button>
-            {hasReport && (
-              <button
-                type="button"
-                onClick={handleNewScan}
-                className="px-6 py-3 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 focus:ring-4 focus:ring-gray-200 transition"
-              >
-                New Scan
-              </button>
-            )}
           </div>
+          <button type="submit" className="btn-primary sm:w-40" disabled={loading || !url.trim()}>
+            {loading ? (
+              <>
+                <Spinner /> Scanning
+              </>
+            ) : (
+              'Check My Site'
+            )}
+          </button>
         </div>
-        <p className="text-sm text-gray-500">
-          Enter a website URL to analyze its SEO readiness, meta tags, Open Graph data, and more.
-        </p>
       </form>
-    </div>
-  );
-};
 
-export default ScanForm;
+      {!compact && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="text-ink3">Try:</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => {
+                setUrl(example);
+                onScan(example);
+              }}
+              disabled={loading}
+              className="rounded-full border border-line bg-surface px-3 py-1 text-ink2 transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

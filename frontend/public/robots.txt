@@ -1,0 +1,24 @@
+# SEO Readiness Checker
+# Everything here is public. Search and AI crawlers are welcome.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# Named AI crawlers, allowed explicitly so the intent is unambiguous.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://seo-readiness-checker.onrender.com/sitemap.xml

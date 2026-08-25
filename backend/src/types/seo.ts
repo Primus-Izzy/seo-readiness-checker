@@ -1,80 +1,112 @@
-export interface MetaTag {
-  name?: string;
-  property?: string;
-  content: string;
-}
-
 export type CheckStatus = 'pass' | 'warning' | 'fail' | 'info';
 
-export interface SeoCheck {
+export type CategoryId =
+  | 'meta'
+  | 'social'
+  | 'content'
+  | 'crawlability'
+  | 'technical'
+  | 'performance'
+  | 'geo'
+  | 'accessibility';
+
+/** Static definition of a check: what it is called, where it belongs, how much it counts. */
+export interface CheckDefinition {
+  label: string;
+  category: CategoryId;
+  /** Relative importance from 1 (minor) to 5 (critical). Drives the weighted score. */
+  weight: number;
+  /** What to do when the check does not pass. */
+  fix: string;
+}
+
+/** What an individual check function returns. */
+export interface CheckResult {
+  id: string;
   status: CheckStatus;
   message: string;
   value?: string | number;
 }
 
-export interface SeoReport {
-  url: string;
-  scannedAt: string;
+/** A check result merged with its definition, as sent to clients. */
+export interface SeoCheck extends CheckResult {
+  label: string;
+  category: CategoryId;
+  weight: number;
+  fix: string;
+}
+
+export interface CategoryScore {
+  id: CategoryId;
+  label: string;
   score: number;
+  passed: number;
+  warnings: number;
+  failed: number;
+  /** Checks that counted toward the score (excludes 'info'). */
+  total: number;
+}
 
-  // Basic Meta Tags
-  title: SeoCheck;
-  description: SeoCheck;
-  viewport: SeoCheck;
-  canonical: SeoCheck;
-  robots: SeoCheck;
+export interface Recommendation {
+  id: string;
+  label: string;
+  category: CategoryId;
+  status: 'fail' | 'warning';
+  impact: 'high' | 'medium' | 'low';
+  message: string;
+  fix: string;
+}
 
-  // Open Graph
-  openGraph: {
-    title: SeoCheck;
-    description: SeoCheck;
-    image: SeoCheck;
-    url: SeoCheck;
-    type: SeoCheck;
-  };
+export type RatingBand = 'good' | 'fair' | 'needs-work' | 'start-here';
 
-  // Twitter Card
-  twitterCard: {
-    card: SeoCheck;
-    title: SeoCheck;
-    description: SeoCheck;
-    image: SeoCheck;
-  };
+export interface Rating {
+  band: RatingBand;
+  label: string;
+  summary: string;
+}
 
-  // Content Analysis
-  headings: {
-    h1: SeoCheck;
-    structure: SeoCheck;
-  };
-  content: {
-    wordCount: SeoCheck;
-    links: SeoCheck;
-    internalLinks: number;
-    externalLinks: number;
-  };
+export interface ReportSummary {
+  passed: number;
+  warnings: number;
+  failed: number;
+  info: number;
+  total: number;
+}
 
-  // Technical
-  https: SeoCheck;
-  mixedContent: SeoCheck;
-  favicon: SeoCheck;
-  robotsTxt: SeoCheck;
-  sitemap: SeoCheck;
-  performance: {
-    loadTime: SeoCheck;
-    pageSize: SeoCheck;
-  };
+export interface ReportDetails {
+  statusCode: number;
+  redirectChain: string[];
+  loadTimeMs: number;
+  htmlBytes: number;
+  contentType: string;
+  server?: string;
+  wordCount: number;
+  headings: { h1: number; h2: number; h3: number; h4: number; h5: number; h6: number };
+  images: { total: number; withAlt: number; withoutAlt: number; withDimensions: number; lazy: number };
+  links: { internal: number; external: number; nofollow: number; empty: number };
+  schemaTypes: string[];
+  blockedAiCrawlers: string[];
+}
 
-  // Accessibility
-  images: {
-    withAlt: number;
-    withoutAlt: number;
-    status: 'pass' | 'warning' | 'fail';
-  };
+export interface SeoReport {
+  /** URL as requested by the user. */
+  url: string;
+  /** URL actually analyzed, after normalization and redirects. */
+  finalUrl: string;
+  scannedAt: string;
+  cached: boolean;
+  score: number;
+  rating: Rating;
+  summary: ReportSummary;
+  categories: CategoryScore[];
+  checks: SeoCheck[];
+  recommendations: Recommendation[];
+  details: ReportDetails;
+}
 
-  // Schema/Structured Data
-  structuredData: SeoCheck;
-
-  // Additional Info
-  lang: SeoCheck;
-  charset: SeoCheck;
+export interface BatchScanItem {
+  url: string;
+  ok: boolean;
+  report?: SeoReport;
+  error?: string;
 }

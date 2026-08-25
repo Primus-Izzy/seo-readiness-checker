@@ -1,14 +1,169 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="SEO Readiness Checker - Scan websites and get complete SEO reports" />
-    <title>SEO Readiness Checker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SEO Readiness Checker: Free Website SEO and AI Search Audit</title>
+    <meta
+      name="description"
+      content="Scan any URL for a free SEO report covering meta tags, crawlability, schema, performance, accessibility, and AI search readiness, with prioritised fixes."
+    />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="theme-color" content="#16A34A" />
+    <meta name="author" content="SEO Readiness Checker" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SEO Readiness Checker" />
+    <meta property="og:title" content="SEO Readiness Checker: Free Website SEO and AI Search Audit" />
+    <meta
+      property="og:description"
+      content="Check your website SEO health in seconds. Meta tags, crawlability, schema, performance, accessibility, and AI search readiness in one report."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.svg" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SEO Readiness Checker: Free Website SEO and AI Search Audit" />
+    <meta
+      name="twitter:description"
+      content="Check your website SEO health in seconds, including how ready your pages are to be cited by AI search engines."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.svg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "%VITE_SITE_URL%/#organization",
+            "name": "SEO Readiness Checker",
+            "url": "%VITE_SITE_URL%/",
+            "logo": "%VITE_SITE_URL%/favicon.svg"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "%VITE_SITE_URL%/#website",
+            "url": "%VITE_SITE_URL%/",
+            "name": "SEO Readiness Checker",
+            "description": "Free website SEO and AI search readiness audit.",
+            "publisher": { "@id": "%VITE_SITE_URL%/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "SEO Readiness Checker",
+            "url": "%VITE_SITE_URL%/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "author": { "@id": "%VITE_SITE_URL%/#organization" },
+            "publisher": { "@id": "%VITE_SITE_URL%/#organization" },
+            "datePublished": "2026-08-25",
+            "dateModified": "2026-08-25",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What does the SEO Readiness Checker check?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "It runs 59 weighted checks across eight categories: meta and indexing, content, crawlability, technical setup, AI search readiness, social sharing, performance, and accessibility. Each check carries a weight, so the score reflects what actually matters."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How is the SEO score calculated?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A pass scores 1, a warning scores 0.5, and a failure scores 0, each multiplied by the weight of the check. Checks that do not apply to a page are marked informational and excluded from the calculation rather than counted against you."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is GEO or AEO, and why does it matter?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Generative Engine Optimization and Answer Engine Optimization describe how well a page can be found, parsed, trusted, and quoted by AI search engines. The scanner checks for llms.txt, which AI crawlers your robots.txt blocks by name, answer schema, author attribution, dates, and whether the page opens with a directly quotable answer."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the scanner run JavaScript?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. It analyses the server-rendered HTML, which is what a crawler sees first. A single page application that renders its text with JavaScript will report a low word count, and that is useful information rather than a bug."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      The markup inside #root is the pre-hydration shell. React replaces it once
+      the bundle loads, but crawlers and AI assistants that do not execute
+      JavaScript still receive real content and the FAQ declared above.
+    -->
+    <div id="root">
+      <main>
+        <header>
+          <p><strong>SEO Readiness Checker</strong></p>
+        </header>
+        <article>
+          <h1>Check your website SEO health in seconds.</h1>
+          <p>
+            Enter any public URL and get a weighted report across meta tags, content, crawlability,
+            technical setup, performance, accessibility, and AI search readiness, with every fix
+            ordered by how much it moves your score.
+          </p>
+
+          <h2>What does the scanner check?</h2>
+          <p>It runs 59 weighted checks grouped into eight categories:</p>
+          <ul>
+            <li>Meta and indexing: title, description, canonical, robots directives, language, encoding</li>
+            <li>Content: headings, word count, internal linking, anchor text quality</li>
+            <li>Crawlability: robots.txt, XML sitemap, X-Robots-Tag header, hreflang</li>
+            <li>Technical: HTTPS, mixed content, compression, redirects, structured data</li>
+            <li>AI search: llms.txt, AI crawler access, answer schema, attribution, freshness</li>
+            <li>Social sharing: Open Graph and Twitter Card tags</li>
+            <li>Performance: response time, HTML size, render blocking resources, layout stability</li>
+            <li>Accessibility: image alt text, heading order, form labels, table headers</li>
+          </ul>
+
+          <h2>How is the score calculated?</h2>
+          <p>
+            A pass scores 1, a warning scores 0.5, and a failure scores 0, each multiplied by the
+            weight of the check. Checks that do not apply are excluded rather than counted against
+            you, so the number stays honest.
+          </p>
+
+          <h2>Why does AI search readiness matter?</h2>
+          <p>
+            A growing share of discovery happens inside AI answer engines. The scanner reports
+            whether your robots.txt blocks crawlers such as GPTBot, ClaudeBot, and PerplexityBot by
+            name, whether you publish an llms.txt, and whether your page carries the answer schema,
+            attribution, and structure those engines need in order to quote you.
+          </p>
+
+          <h2>Where can I read more?</h2>
+          <ul>
+            <li><a href="/?view=guide">The fix guide lists every check and how to resolve it</a></li>
+            <li><a href="/?view=api">API documentation for scanning programmatically</a></li>
+            <li><a href="https://developers.google.com/search/docs">Google Search Central documentation</a></li>
+            <li><a href="https://schema.org/">Schema.org structured data vocabulary</a></li>
+          </ul>
+        </article>
+        <footer>
+          <p>Technical, content, and AI search readiness in one report.</p>
+        </footer>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

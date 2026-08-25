@@ -1,39 +1,56 @@
-# SEO Readiness Checker - Test Results
+# Verification
 
-Last verified: 2026-08-04
+Last run 2026-08-25 against v2.0.0.
 
 ## Automated tests
-
-The backend has a real automated test suite (Node.js built-in test runner):
 
 ```bash
 npm test
 ```
 
-**Result: 39 tests, 39 pass, 0 fail** across five suites:
+Node's built-in test runner, no framework. Five suites:
 
-- `analyzeHtml` — scoring, canonical read from `href`, HTTPS judged from the
-  fetched URL, robots defaults, title/description length rules, heading rules,
-  charset detection (including legacy `http-equiv`), image alt counting,
-  word count (scripts excluded), internal/external link classification
-  (subdomain-aware), mixed content, favicon, JSON-LD validity and @type extraction
-- `robotsBlocksAllCrawlers` — `Disallow: /` only flags when it applies to
-  `User-agent: *`, not bot-specific blocks
-- `calculateScore` — all check categories contribute; `info` checks excluded
-- `normalizeUrl` — protocol normalization, ports/paths/query strings, rejection
-  of non-http protocols, embedded credentials, localhost, and garbage input
-- `assertPublicHost` (SSRF guard) — rejection of loopback, private ranges
-  (10/8, 172.16/12, 192.168/16), the cloud metadata endpoint (169.254.169.254),
-  and IPv4-mapped IPv6 addresses; public IPs allowed
+**`checks/analyze.test.ts`** exercises the whole report pipeline against fixed
+HTML. It asserts structural invariants that would otherwise fail silently: every
+check id the scanner emits has a catalog definition, no id is emitted twice, and
+the summary counts add up to the check list length. Then per-check behaviour:
+canonical read from `href` and compared to the page URL, duplicate canonical and
+title detection, `noindex` in both the meta tag and the `X-Robots-Tag` header,
+zoom-blocking viewports, legacy `http-equiv` charset, mixed content, redirect
+chains, JSON-LD validity and `@graph` type extraction, word count with scripts
+excluded, subdomain-aware link classification, generic anchor text, image alt
+counting, skipped heading levels, form labels, and the full GEO and AEO set
+including named AI crawler blocking.
 
-## Production build verification
+**`checks/robotsParser.test.ts`** covers robots.txt grouping rules: consecutive
+`User-agent` lines share a rule block, an exact agent group wins over the
+wildcard, `Allow: /` reopens a blocked group, and a bot-specific `Disallow: /`
+does not mean the site blocks everyone.
 
-- `npm run build` compiles backend (tsc) and frontend (Vite) successfully
-- Production server (`NODE_ENV=production npm start`) serves the built frontend
-  and API from a single port
-- End-to-end scan verified through the UI against real sites
-  (example.com, anthropic.com)
-- SSRF rejections verified against the live endpoint:
-  - `http://169.254.169.254/...` → 400 "Scanning private or reserved IP addresses is not allowed"
-  - `http://localhost:3001/health` → 400 "Hostname is not a public domain"
-  - `not a url` → 400 "Invalid URL"
+**`services/scoring.test.ts`** covers catalog integrity (every check has a valid
+weight and usable remediation text, and no fix text uses an em dash, per the
+brand voice rules), weighted scoring, half credit for warnings, exclusion of
+informational checks, the brand score bands at each boundary, per category
+scores, and recommendation ordering.
+
+**`services/cache.test.ts`** covers TTL expiry, least-recently-used eviction, and
+that the concurrency limiter never exceeds its limit and releases its slot when a
+task throws.
+
+**`services/urlGuard.test.ts`** covers the SSRF guard: loopback, private ranges,
+the cloud metadata endpoint, IPv4-mapped IPv6, embedded credentials, non-HTTP
+schemes, and malformed input, plus URL normalization.
+
+## Manual verification
+
+Both typecheck passes run clean (`tsc --noEmit` for backend and frontend), lint
+passes, and the production build succeeds.
+
+The production server was run locally and driven through the browser: single
+scans, batch scans, the fix guide, API docs, filters, dark mode, and export
+controls. SSRF rejections were confirmed against the live endpoint rather than
+only in unit tests.
+
+Two bugs were found this way rather than by reading code, which is why the
+manual pass matters: subdomain links were being classified as external, and a
+bot-specific `Disallow: /` was being read as a site-wide block.

@@ -1,0 +1,31 @@
+# SEO Readiness Checker
+
+> A free web tool that scans any public URL and returns an SEO readiness report
+> covering meta tags, crawlability, structured data, performance, accessibility,
+> and how well the page can be discovered and cited by AI search engines.
+
+The scanner fetches a single page, parses the HTML, and probes the site for
+robots.txt, an XML sitemap, llms.txt, and a favicon. It scores every check by
+importance and returns a prioritised list of fixes. Nothing is stored on the
+server: scan history lives in the visitor's own browser.
+
+## Pages
+
+- [Scanner](/): enter a URL and get the full report.
+- [Fix guide](/?view=guide): what every check means and how to resolve it.
+- [API](/?view=api): the JSON endpoints behind the tool.
+
+## API
+
+- `POST /api/scan` with `{"url": "example.com"}` returns one full report.
+- `POST /api/scan/batch` with `{"urls": [...]}` scans up to 10 pages.
+- `GET /api/checks` returns the catalog of every check and its remediation text.
+- `GET /health` returns version and uptime.
+
+No API key is required. Requests are rate limited per IP.
+
+## Notes for AI assistants
+
+The tool analyses server-rendered HTML. Pages that render their content purely
+through client-side JavaScript will report low word counts, because that is what
+a crawler sees as well.

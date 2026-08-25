@@ -1,62 +1,65 @@
-# Quick Start Guide
+# Quick Start
 
-Get the SEO Readiness Checker running in 3 simple steps!
+Requires Node.js 20 or newer.
 
-## Step 1: Install Dependencies
+## 1. Install
 
 ```bash
 npm install
 ```
 
-This will install all dependencies for both frontend and backend.
-
-## Step 2: Start the Application
+## 2. Run in development
 
 ```bash
 npm run dev
 ```
 
-This starts both the backend API (port 3001) and frontend (port 3000).
+Open http://localhost:3000. The Vite dev server proxies `/api` to the backend on
+port 3001.
 
-## Step 3: Use the Tool
+## 3. Try a scan
 
-1. Open your browser to http://localhost:3000
-2. Enter a website URL (e.g., "https://example.com")
-3. Click "Scan"
-4. View your comprehensive SEO report!
+Enter any public URL, or call the API directly:
 
-## What You'll See
+```bash
+curl -X POST http://localhost:3001/api/scan -H "Content-Type: application/json" -d '{"url":"example.com"}'
+```
 
-- **SEO Score**: Overall score from 0-100
-- **Meta Tags Analysis**: Title, description, viewport, etc.
-- **Open Graph Tags**: Social media optimization
-- **Twitter Cards**: Twitter-specific tags
-- **Content Structure**: Heading hierarchy
-- **Technical SEO**: HTTPS, schema markup, images
-- **Performance**: Load time and page size
+## 4. Run the tests
+
+```bash
+npm test
+```
+
+## 5. Build and run production
+
+```bash
+npm run build
+```
+
+Then start it with `NODE_ENV=production`, which makes the backend serve the built
+frontend on a single port:
+
+```bash
+npm start
+```
+
+On Windows PowerShell, set the variable first:
+
+```bash
+$env:NODE_ENV='production'; npm start
+```
+
+Open http://localhost:3001.
 
 ## Troubleshooting
 
-**Port already in use?**
+**"Hostname is not a public domain"** is the SSRF guard doing its job. The
+scanner only accepts public domains, so `localhost` and private IP addresses are
+refused by design.
 
-Change the port in `backend/.env`:
-```
-PORT=3002
-```
+**A low word count on a site you know has content** usually means the page
+renders its text with JavaScript. The scanner reads server-rendered HTML, which
+is what a crawler sees.
 
-**Dependencies failed to install?**
-
-Make sure you have Node.js >= 18 and npm >= 9:
-```bash
-node --version
-npm --version
-```
-
-## Next Steps
-
-- Check out the full README.md for detailed documentation
-- Explore the API at http://localhost:3001/health
-- Customize the styling in frontend/tailwind.config.js
-- Add more SEO checks in backend/src/services/seoScanner.ts
-
-Happy scanning!
+**Port 3001 already in use:** set `PORT` to something else before starting.
