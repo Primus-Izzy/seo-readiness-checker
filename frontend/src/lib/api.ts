@@ -17,6 +17,7 @@ export type ApiErrorKind =
   | 'refused'
   | 'timeout'
   | 'rate-limit'
+  | 'busy'
   | 'offline'
   | 'upstream'
   | 'invalid-url'
@@ -71,6 +72,9 @@ function classify(status: number, raw: string, retryAfterSeconds: number | null)
 
   if (status === 429) {
     return new ApiError('rate-limit', 'The scan limit for this connection has been reached.', { retryAfterSeconds });
+  }
+  if (status === 503) {
+    return new ApiError('busy', 'Every scan slot is taken right now.', { retryAfterSeconds });
   }
   if (/resolving hostname|could not resolve hostname|not a public domain/i.test(message)) {
     return new ApiError('unresolvable', 'That hostname did not resolve.', { host });

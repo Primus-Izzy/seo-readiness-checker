@@ -149,10 +149,13 @@ export function setDoneFix(finalUrl: string, checkId: string, done: boolean): st
 /**
  * Score of the previous scan of the SAME page, so the UI can show real movement.
  * Returns null when this page has not been scanned before.
+ *
+ * Pass the history as it was before the new scan is recorded: recordScan keeps
+ * one row per page, so afterwards the earlier score is gone.
  */
 export function previousScoreFor(finalUrl: string, entries: HistoryEntry[]): number | null {
   const key = pageKey(finalUrl);
-  const match = entries.slice(1).find((e) => pageKey(e.finalUrl) === key);
+  const match = entries.find((e) => pageKey(e.finalUrl) === key);
   return match ? match.score : null;
 }
 

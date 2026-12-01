@@ -307,6 +307,22 @@ function failureCopy(failure: Failure): FailureCopy {
             action: 'retry',
             actionLabel: 'Try again',
           };
+    case 'busy':
+      // The server says when a slot is likely to be free, so the wait is
+      // counted out the same way a rate limit is.
+      return failure.retryAfterSeconds
+        ? {
+            title: 'The scanner is busy',
+            cause: `Every scan slot is taken right now. Try again in ${formatWait(failure.retryAfterSeconds)}.`,
+            action: 'wait',
+            actionLabel: 'Try again',
+          }
+        : {
+            title: 'The scanner is busy',
+            cause: 'Every scan slot is taken right now. Try again in a few seconds.',
+            action: 'retry',
+            actionLabel: 'Try again',
+          };
     case 'offline':
       return {
         title: 'Could not reach the scanner',
@@ -497,8 +513,11 @@ export default function App() {
       if (id !== scanRequest.current) return;
       setScanReport(result);
       setScannedUrl(result.finalUrl);
+      // Read the earlier score first: recording keeps one row per page and
+      // replaces it.
+      const previous = previousScoreFor(result.finalUrl, loadHistory());
       const updated = recordScan(result);
-      setPreviousScore(previousScoreFor(result.finalUrl, updated));
+      setPreviousScore(previous);
       setHistory(updated);
       setStatus(
         `Scan complete. ${safeHost(result.finalUrl)} scored ${result.score} out of 100, ` +
