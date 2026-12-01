@@ -331,3 +331,26 @@ describe('value discipline', () => {
     assert.ok(value.length <= 60, `value was ${value.length} characters`);
   });
 });
+
+describe('header checks when no response headers were captured', () => {
+  test('pasted HTML is not told it lacks HSTS and nosniff headers it never had a chance to send', () => {
+    const results = run({ headers: {} });
+    assert.equal(statusOf(results, 'hsts'), 'info');
+    assert.equal(statusOf(results, 'content-type-options'), 'info');
+    assert.equal(statusOf(results, 'compression'), 'info');
+  });
+
+  test('a real response without those headers still warns', () => {
+    const results = run({ headers: { 'content-type': 'text/html' }, html: LARGE_HTML });
+    assert.equal(statusOf(results, 'hsts'), 'warning');
+    assert.equal(statusOf(results, 'content-type-options'), 'warning');
+    assert.equal(statusOf(results, 'compression'), 'warning');
+  });
+});
+
+describe('core schema types nested inside other nodes', () => {
+  test('a WebPage reached through subjectOf counts as a core type', () => {
+    const results = run({ html: jsonLd('{"@type":"Product","subjectOf":{"@type":"WebPage"}}') });
+    assert.equal(statusOf(results, 'schema-core-types'), 'pass');
+  });
+});

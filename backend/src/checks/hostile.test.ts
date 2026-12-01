@@ -45,6 +45,9 @@ const SHAPES: Record<string, string> = {
   'one table with tens of thousands of row groups': page(
     `<table>${repeatTo('<tbody><tr><td>x</td></tr></tbody>')}</table>`
   ),
+  'one link with tens of thousands of children': page(
+    `<a href="/x">${repeatTo('<img alt="">')}</a>`
+  ),
 };
 
 describe('hostile pages stay linear', () => {

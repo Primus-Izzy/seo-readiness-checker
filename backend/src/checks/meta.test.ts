@@ -168,3 +168,99 @@ describe('attribute matching follows HTML rules', () => {
     assert.equal(checkOf(build(html), 'canonical-self').status, 'pass');
   });
 });
+
+describe('title tag count', () => {
+  test('a page with no title gets no free pass for having exactly one', () => {
+    const report = build('<!doctype html><html lang="en"><head></head><body><p>Body copy.</p></body></html>');
+    assert.equal(checkOf(report, 'title').status, 'fail');
+    assert.equal(checkOf(report, 'title-single').status, 'info');
+  });
+
+  test('two title tags fail', () => {
+    const report = build(head('<title>One title for this page</title><title>And a second one</title>'));
+    assert.equal(checkOf(report, 'title-single').status, 'fail');
+  });
+
+  test('an SVG icon title is not a document title', () => {
+    const html = `<!doctype html><html lang="en"><head><title>Pricing that scales with your team</title></head>
+      <body><svg><title>Close menu</title><path d=""/></svg><p>Body copy.</p></body></html>`;
+    assert.equal(checkOf(build(html), 'title-single').status, 'pass');
+  });
+
+  test('a page whose only title is an SVG tooltip has no title', () => {
+    const html = '<!doctype html><html><head></head><body><svg><title>Logo</title></svg></body></html>';
+    const report = build(html);
+    assert.equal(checkOf(report, 'title').status, 'fail');
+    assert.equal(checkOf(report, 'title-single').status, 'info');
+  });
+
+  test('a title outside the head is named as misplaced', () => {
+    const html = '<!doctype html><html><head></head><body><title>A title placed in the body</title></body></html>';
+    const check = checkOf(build(html), 'title-single');
+    assert.equal(check.status, 'warning');
+    assert.match(check.message, /outside the head/);
+  });
+});
+
+describe('description with empty duplicates', () => {
+  const good =
+    'This meta description is long enough to satisfy the recommended one hundred and twenty to one hundred sixty character range for snippets.';
+
+  test('an empty first tag does not hide the real description behind it', () => {
+    const check = checkOf(
+      build(head(`<meta name="description" content=""><meta name="description" content="${good}">`)),
+      'description'
+    );
+    assert.equal(check.status, 'pass');
+    assert.equal(check.value, good);
+    assert.match(check.message, /empty duplicate/);
+  });
+
+  test('a description tag that is present but empty says so', () => {
+    const check = checkOf(build(head('<meta name="description" content="   ">')), 'description');
+    assert.equal(check.status, 'fail');
+    assert.match(check.message, /empty/);
+  });
+
+  test('two real descriptions still warn', () => {
+    const check = checkOf(
+      build(head(`<meta name="description" content="${good}"><meta name="description" content="Another one">`)),
+      'description'
+    );
+    assert.equal(check.status, 'warning');
+    assert.match(check.message, /2 meta descriptions/);
+  });
+});
+
+describe('charset declaration', () => {
+  function charsetCheck(html: string, contentType?: string): CheckResult {
+    const headers: Record<string, string> = contentType === undefined ? {} : { 'content-type': contentType };
+    return checkOf(analyzePage({ html, finalUrl: 'https://example.com/page', headers }), 'charset');
+  }
+  const bare = head('<title>No charset in the markup at all</title>');
+
+  test('UTF-8 declared only in the Content-Type header passes', () => {
+    const check = charsetCheck(bare, 'text/html; charset=UTF-8');
+    assert.equal(check.status, 'pass');
+    assert.match(check.message, /header/);
+  });
+
+  test('the utf8 alias in a meta tag passes', () => {
+    assert.equal(charsetCheck(head('<meta charset="utf8">')).status, 'pass');
+  });
+
+  test('the utf8 alias in an http-equiv tag passes', () => {
+    const html = head('<meta http-equiv="Content-Type" content="text/html; charset=utf8">');
+    assert.equal(charsetCheck(html).status, 'pass');
+  });
+
+  test('a header naming another encoding outranks a UTF-8 meta tag and is named', () => {
+    const check = charsetCheck(head('<meta charset="utf-8">'), 'text/html; charset=windows-1251');
+    assert.equal(check.status, 'warning');
+    assert.match(check.message, /windows-1251/);
+  });
+
+  test('no declaration anywhere is still a warning', () => {
+    assert.equal(charsetCheck(bare, 'text/html').status, 'warning');
+  });
+});

@@ -29,12 +29,21 @@ export function truncateValue(value: string | number | undefined): string | numb
   return `${value.slice(0, MAX_VALUE_CHARS)}... (truncated)`;
 }
 
+/**
+ * Messages quote the page too, for example an unknown og:type or an expired
+ * unavailable_after date, so they get the same ceiling as values.
+ */
+function truncateMessage(message: string): string {
+  return message.length <= MAX_VALUE_CHARS ? message : `${message.slice(0, MAX_VALUE_CHARS)}... (truncated)`;
+}
+
 /** Merge raw check results with their catalog definitions. */
 export function assembleChecks(results: CheckResult[]): SeoCheck[] {
   return results.map((result) => {
     const def = CHECK_DEFS[result.id] ?? FALLBACK_DEF;
     return {
       ...result,
+      message: truncateMessage(result.message),
       value: truncateValue(result.value),
       label: def.label,
       category: def.category,
@@ -85,13 +94,13 @@ export function scoreByCategory(checks: SeoCheck[]): CategoryScore[] {
   return present.map((id) => {
     const inCategory = checks.filter((c) => c.category === id);
     const scored = inCategory.filter((c) => c.status !== 'info');
-    // total === 0 means every check here was informational, so there was
-    // nothing to measure. That is not the same as scoring zero, and the UI
-    // renders it as "not applicable" rather than as a total failure.
+    // No scored checks means every check here was informational, so there was
+    // nothing to measure. That is not the same as scoring zero, so the API says
+    // null and the UI renders "n/a" rather than a total failure.
     return {
       id,
       label: CATEGORY_LABELS[id],
-      score: scored.length === 0 ? 0 : weightedScore(inCategory),
+      score: scored.length === 0 ? null : weightedScore(inCategory),
       passed: scored.filter((c) => c.status === 'pass').length,
       warnings: scored.filter((c) => c.status === 'warning').length,
       failed: scored.filter((c) => c.status === 'fail').length,

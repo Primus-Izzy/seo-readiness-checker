@@ -1,4 +1,5 @@
 import { load, type CheerioAPI } from 'cheerio';
+import { cloneNode, isTag, type AnyNode, type Document, type Element } from 'domhandler';
 
 /**
  * How a site level file probe ended.
@@ -20,8 +21,20 @@ export interface SiteResources {
     truncated?: boolean;
   };
   /** Sitemap URL if one was found, plus where it came from. */
-  sitemap: { found: boolean; url?: string; source: 'robots' | 'default' | 'none'; outcome?: ProbeOutcome };
-  /** true/false when /favicon.ico was probed, null when the HTML already declared one. */
+  sitemap: {
+    found: boolean;
+    url?: string;
+    source: 'robots' | 'default' | 'none';
+    outcome?: ProbeOutcome;
+    /** The first Sitemap: URL robots.txt names, whether or not it could be read. */
+    declared?: string;
+    /** What fetching that declared URL returned. A declaration alone proves nothing. */
+    declaredOutcome?: ProbeOutcome;
+  };
+  /**
+   * true or false once /favicon.ico has been probed. null when no probe ran,
+   * which is the case for pasted HTML, so a missing icon is not claimed.
+   */
   faviconFallback: boolean | null;
   llmsTxt: { found: boolean; outcome?: ProbeOutcome };
 }
@@ -36,6 +49,30 @@ export const EMPTY_SITE_RESOURCES: SiteResources = {
 /** True when the file was genuinely not published, as opposed to unreadable. */
 export function confirmedAbsent(outcome: ProbeOutcome | undefined): boolean {
   return outcome === undefined || outcome === 'absent';
+}
+
+/**
+ * A response header, looked up without assuming the case of its name. The
+ * scanner lower-cases names, but analyzePage accepts headers from any caller.
+ * A blank value reads as absent.
+ */
+export function headerValue(headers: Record<string, string>, name: string): string | undefined {
+  const wanted = name.toLowerCase();
+  const direct = headers[wanted];
+  if (typeof direct === 'string' && direct.trim()) return direct.trim();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === wanted && typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+/**
+ * True when the response carried no headers at all, which is what pasted HTML
+ * looks like. A header check then has nothing to read, and saying "no HSTS
+ * header" would describe a response that was never received.
+ */
+export function noHeadersCaptured(headers: Record<string, string>): boolean {
+  return Object.keys(headers).length === 0;
 }
 
 export interface LinkStats {
@@ -70,7 +107,10 @@ export interface ScanContext {
   html: string;
   /** Full document. */
   $: CheerioAPI;
-  /** Document with script, style, noscript, and template removed, for text extraction. */
+  /**
+   * The rendered content: a copy of the document with script, style, noscript,
+   * template and svg removed. Text, headings, links and images are read here.
+   */
   $text: CheerioAPI;
   finalUrl: string;
   pageUrl: URL;
@@ -107,13 +147,40 @@ export interface ScanContext {
  */
 export function metaByName($: CheerioAPI, name: string) {
   const wanted = name.trim().toLowerCase();
-  return $('meta').filter((_, el) => ($(el).attr('name') || '').trim().toLowerCase() === wanted);
+  return $(metaElements($)).filter((_, el) => (el.attribs.name || '').trim().toLowerCase() === wanted);
 }
 
 /** Open Graph and other `property`-keyed meta tags, matched case insensitively. */
 export function metaByProperty($: CheerioAPI, property: string) {
   const wanted = property.trim().toLowerCase();
-  return $('meta').filter((_, el) => ($(el).attr('property') || '').trim().toLowerCase() === wanted);
+  return $(metaElements($)).filter((_, el) => (el.attribs.property || '').trim().toLowerCase() === wanted);
+}
+
+const metaCache = new WeakMap<CheerioAPI, Element[]>();
+const linkCache = new WeakMap<CheerioAPI, Element[]>();
+
+/**
+ * Every `<meta>` in the document, collected once per parse. The meta, social
+ * and GEO checks ask for a dozen different tags, and selecting each one from
+ * the root walked the whole document a dozen times.
+ */
+export function metaElements($: CheerioAPI): Element[] {
+  let found = metaCache.get($);
+  if (!found) {
+    found = $('meta').toArray();
+    metaCache.set($, found);
+  }
+  return found;
+}
+
+/** Every `<link>` in the document, collected once per parse. */
+export function linkElements($: CheerioAPI): Element[] {
+  let found = linkCache.get($);
+  if (!found) {
+    found = $('link').toArray();
+    linkCache.set($, found);
+  }
+  return found;
 }
 
 /**
@@ -128,7 +195,7 @@ export function hasRelToken(rel: string | undefined, token: string): boolean {
 
 /** `<link>` elements carrying the given rel token, case insensitively. */
 export function linkByRel($: CheerioAPI, token: string) {
-  return $('link').filter((_, el) => hasRelToken($(el).attr('rel'), token));
+  return $(linkElements($)).filter((_, el) => hasRelToken(el.attribs.rel, token));
 }
 
 const GENERIC_ANCHORS = new Set([
@@ -144,9 +211,43 @@ const GENERIC_ANCHORS = new Set([
   'download',
 ]);
 
-function collectSchemaNodes(value: unknown, out: Record<string, unknown>[]): void {
+/**
+ * Strip everything that is not a letter or a digit from both ends, so "Read
+ * more →", "» Learn more" and "Details ›" all reduce to the phrase itself.
+ */
+function anchorPhrase(text: string): string {
+  return text.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/**
+ * Properties that nest one schema node inside another. Google documents an
+ * Article carrying its FAQ through mainEntityOfPage or hasPart, and a Question
+ * carries its answer in acceptedAnswer, so stopping at mainEntity reported real
+ * FAQ markup as missing. Properties such as review are left out on purpose: a
+ * review's author did not write the page it sits on.
+ */
+export const SCHEMA_CONTAINER_KEYS = [
+  'author',
+  'publisher',
+  'mainEntity',
+  'mainEntityOfPage',
+  'hasPart',
+  'itemListElement',
+  'about',
+  'subjectOf',
+  'acceptedAnswer',
+  'suggestedAnswer',
+  'step',
+] as const;
+
+/** JSON-LD is page controlled, so the walk is bounded in depth and in node count. */
+const MAX_SCHEMA_DEPTH = 10;
+const MAX_SCHEMA_NODES = 2000;
+
+function collectSchemaNodes(value: unknown, out: Record<string, unknown>[], depth = 0): void {
+  if (depth > MAX_SCHEMA_DEPTH || out.length >= MAX_SCHEMA_NODES) return;
   if (Array.isArray(value)) {
-    for (const item of value) collectSchemaNodes(item, out);
+    for (const item of value) collectSchemaNodes(item, out, depth + 1);
     return;
   }
   if (!value || typeof value !== 'object') return;
@@ -154,11 +255,11 @@ function collectSchemaNodes(value: unknown, out: Record<string, unknown>[]): voi
   const node = value as Record<string, unknown>;
   out.push(node);
 
-  // Follow @graph and common nested containers so author/date signals nested
-  // inside an Article node are still visible to checks.
-  if (node['@graph']) collectSchemaNodes(node['@graph'], out);
-  for (const key of ['author', 'publisher', 'mainEntity', 'itemListElement', 'about']) {
-    if (node[key]) collectSchemaNodes(node[key], out);
+  // Follow @graph and the nesting properties so author, date and answer
+  // signals nested inside another node are still visible to checks.
+  if (node['@graph']) collectSchemaNodes(node['@graph'], out, depth + 1);
+  for (const key of SCHEMA_CONTAINER_KEYS) {
+    if (node[key]) collectSchemaNodes(node[key], out, depth + 1);
   }
 }
 
@@ -212,6 +313,14 @@ function isInternalHost(hostname: string, baseHost: string): boolean {
   return h === baseHost || h.endsWith(`.${baseHost}`);
 }
 
+/** The nearest ancestor (or the node itself) that is an element with this tag name. */
+function closestTag(node: AnyNode, tag: string): Element | null {
+  for (let current: AnyNode | null = node; current; current = current.parent) {
+    if (isTag(current) && current.tagName === tag) return current;
+  }
+  return null;
+}
+
 function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
   const baseHost = pageUrl.hostname.replace(/^www\./i, '').toLowerCase();
   const stats: LinkStats = {
@@ -222,6 +331,16 @@ function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
     generic: 0,
     externalHosts: new Set<string>(),
   };
+
+  // Anchors named by an image's alt text, found in one pass from the root.
+  // Calling .find() on each anchor instead is quadratic in the anchor's child
+  // count, which a hostile page controls.
+  const namedByImage = new Set<Element>();
+  $('a img[alt]').each((_, img) => {
+    if (!($(img).attr('alt') || '').trim()) return;
+    const anchor = closestTag(img, 'a');
+    if (anchor) namedByImage.add(anchor);
+  });
 
   $('a[href]').each((_, el) => {
     const $el = $(el);
@@ -247,10 +366,9 @@ function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
 
     const text = $el.text().replace(/\s+/g, ' ').trim();
     if (!text) {
-      const hasLabel = !!$el.attr('aria-label') || !!$el.attr('title');
-      const hasImageAlt = $el.find('img[alt]').filter((_i, img) => !!$(img).attr('alt')).length > 0;
-      if (!hasLabel && !hasImageAlt) stats.empty++;
-    } else if (GENERIC_ANCHORS.has(text.toLowerCase().replace(/[.!…»>\s]+$/g, ''))) {
+      const hasLabel = !!($el.attr('aria-label') || '').trim() || !!($el.attr('title') || '').trim();
+      if (!hasLabel && !namedByImage.has(el)) stats.empty++;
+    } else if (GENERIC_ANCHORS.has(anchorPhrase(text))) {
       stats.generic++;
     }
   });
@@ -298,6 +416,12 @@ export function styleReservesSpace(style: string | undefined): boolean {
   return !!width && !!height && isConcreteLength(width) && isConcreteLength(height);
 }
 
+/**
+ * Reads the text document, so an image inside a <template> is not counted: it
+ * is never displayed, and counting it failed client-rendered pages for markup
+ * nobody sees. alt="" is a deliberate "decorative" and counts as alt text;
+ * alt="   " does not, which keeps these totals in step with the image-alt check.
+ */
 function analyzeImages($: CheerioAPI): ImageStats {
   const images = $('img');
   let withAlt = 0;
@@ -306,7 +430,8 @@ function analyzeImages($: CheerioAPI): ImageStats {
 
   images.each((_, el) => {
     const $el = $(el);
-    if ($el.attr('alt') !== undefined && $el.attr('alt') !== null) withAlt++;
+    const alt = $el.attr('alt');
+    if (alt !== undefined && (alt === '' || alt.trim() !== '')) withAlt++;
     const hasWidth = !!($el.attr('width') || '').trim();
     const hasHeight = !!($el.attr('height') || '').trim();
     if ((hasWidth && hasHeight) || styleReservesSpace($el.attr('style'))) withDimensions++;
@@ -398,34 +523,36 @@ export interface ContextInput {
   site?: SiteResources;
 }
 
-/** Parse a fetched page once and derive everything the checks need. */
+/**
+ * Parse a fetched page once and derive everything the checks need.
+ *
+ * The text document is a clone of the parsed tree with script, style, noscript,
+ * template and svg removed. Cloning costs a fraction of a second parse, which
+ * on a 2 MB page is the difference the event loop notices.
+ */
 export function buildContext(input: ContextInput): ScanContext {
   const { html, finalUrl } = input;
   const $ = load(html);
-  const $text = load(html);
+  const $text = load(cloneNode($.root()[0] as Document, true));
   $text('script, style, noscript, template, svg').remove();
 
   const pageUrl = new URL(finalUrl);
   const bodyText = $text('body').text().replace(/\s+/g, ' ').trim();
   const wordCount = countWords(bodyText);
 
-  const headingCounts = {
-    h1: $('h1').length,
-    h2: $('h2').length,
-    h3: $('h3').length,
-    h4: $('h4').length,
-    h5: $('h5').length,
-    h6: $('h6').length,
-  };
-
+  // Headings come from the text document for the same reason images do: a
+  // heading inside a <template> is never rendered, so it must not be counted,
+  // skipped over, or offered as a question heading.
+  const headingCounts = { h1: 0, h2: 0, h3: 0, h4: 0, h5: 0, h6: 0 };
   const headingSequence: number[] = [];
   const headingTexts: string[] = [];
-  $('h1, h2, h3, h4, h5, h6').each((_, el) => {
+  $text('h1, h2, h3, h4, h5, h6').each((_, el) => {
     const tag = (el as { tagName?: string }).tagName || '';
     const level = Number(tag.replace(/\D/g, ''));
     if (level >= 1 && level <= 6) {
+      headingCounts[`h${level}` as keyof typeof headingCounts]++;
       headingSequence.push(level);
-      headingTexts.push($(el).text().replace(/\s+/g, ' ').trim());
+      headingTexts.push($text(el).text().replace(/\s+/g, ' ').trim());
     }
   });
 
@@ -447,8 +574,8 @@ export function buildContext(input: ContextInput): ScanContext {
     headingCounts,
     headingSequence,
     headingTexts,
-    links: analyzeLinks($, pageUrl),
-    images: analyzeImages($),
+    links: analyzeLinks($text, pageUrl),
+    images: analyzeImages($text),
     schema: parseSchema($),
     elementCount: $('*').length,
   };

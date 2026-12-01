@@ -162,3 +162,94 @@ describe('X-Robots-Tag header', () => {
     assert.equal(statusOf(run({ xRobots: 'googlebot: max-snippet:-1' }), 'x-robots-tag'), 'pass');
   });
 });
+
+describe('X-Robots-Tag without any response headers', () => {
+  test('pasted HTML has no headers to read, so the check is not evaluated rather than passed', () => {
+    const results = crawlChecks(buildContext({ html: HTML, finalUrl: 'https://example.com/page', headers: {} }));
+    assert.equal(statusOf(results, 'x-robots-tag'), 'info');
+  });
+});
+
+describe('hreflang values are validated', () => {
+  function hreflang(links: string): CheckResult {
+    const html = `<!doctype html><html lang="en"><head><title>T</title>${links}</head><body><p>Body</p></body></html>`;
+    return checkFor(crawlChecks(buildContext({ html, finalUrl: 'https://example.com/page' })), 'hreflang');
+  }
+
+  test('a name and an underscore form are not language codes', () => {
+    const result = hreflang(
+      '<link rel="alternate" hreflang="english" href="/en"><link rel="alternate" hreflang="en_US" href="/us">' +
+        '<link rel="alternate" hreflang="x-default" href="/">'
+    );
+    assert.equal(result.status, 'warning');
+    assert.match(result.message, /"english", "en_US" are not valid language codes/);
+  });
+
+  test('an alternate with no href is reported', () => {
+    const result = hreflang(
+      '<link rel="alternate" hreflang="de"><link rel="alternate" hreflang="x-default" href="https://example.com/">'
+    );
+    assert.equal(result.status, 'warning');
+    assert.match(result.message, /1 alternate\(s\) have no usable href/);
+  });
+
+  test('language, script and region forms with x-default pass', () => {
+    const result = hreflang(
+      '<link rel="alternate" hreflang="en-GB" href="/gb"><link rel="alternate" hreflang="zh-Hant-TW" href="/tw">' +
+        '<link rel="alternate" hreflang="es-419" href="/latam"><link rel="alternate" hreflang="x-default" href="/">'
+    );
+    assert.equal(result.status, 'pass');
+  });
+
+  test('rel is matched as a token, in any case', () => {
+    const result = hreflang('<link rel="Alternate" hreflang="fr" href="/fr">');
+    assert.equal(result.status, 'warning');
+    assert.match(result.message, /no x-default/);
+  });
+});
+
+describe('a sitemap only counts once it has been read', () => {
+  function sitemapCheck(sitemap: SiteResources['sitemap']): CheckResult {
+    const site: SiteResources = { ...siteWith('User-agent: *\nAllow: /'), sitemap };
+    return checkFor(crawlChecks(buildContext({ html: HTML, finalUrl: 'https://example.com/page', site })), 'sitemap');
+  }
+  const declared = 'https://example.com/sitemap-index.xml';
+
+  test('a declared sitemap that was fetched and parsed passes', () => {
+    const result = sitemapCheck({ found: true, url: declared, source: 'robots', outcome: 'found', declared, declaredOutcome: 'found' });
+    assert.equal(result.status, 'pass');
+    assert.match(result.message, /could be read/);
+  });
+
+  test('a declared sitemap that is a 404 does not pass, even though robots.txt names it', () => {
+    const result = sitemapCheck({ found: false, source: 'none', outcome: 'absent', declared, declaredOutcome: 'absent' });
+    assert.equal(result.status, 'fail');
+    assert.equal(result.value, declared);
+  });
+
+  test('a dead declaration with a real /sitemap.xml is a warning that points at the fix', () => {
+    const result = sitemapCheck({
+      found: true,
+      url: 'https://example.com/sitemap.xml',
+      source: 'default',
+      outcome: 'found',
+      declared,
+      declaredOutcome: 'absent',
+    });
+    assert.equal(result.status, 'warning');
+    assert.match(result.message, /Point the Sitemap: line/);
+  });
+
+  test('a declared sitemap that could not be read is not evaluated', () => {
+    const result = sitemapCheck({ found: false, source: 'none', outcome: 'unavailable', declared, declaredOutcome: 'unavailable' });
+    assert.equal(result.status, 'info');
+  });
+
+  test('an undeclared /sitemap.xml is still a warning, and no sitemap at all still fails', () => {
+    assert.equal(
+      sitemapCheck({ found: true, url: 'https://example.com/sitemap.xml', source: 'default', outcome: 'found' }).status,
+      'warning'
+    );
+    assert.equal(sitemapCheck({ found: false, source: 'none', outcome: 'absent' }).status, 'fail');
+  });
+});

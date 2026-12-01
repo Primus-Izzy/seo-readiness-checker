@@ -1,6 +1,22 @@
 import type { CheckResult } from '../types/seo.js';
-import type { ScanContext } from './context.js';
+import { headerValue, linkByRel, noHeadersCaptured, type ScanContext } from './context.js';
 import { blockedAiCrawlers, blocksAllCrawlers, matchedRule, parseRobots } from './robotsParser.js';
+
+/**
+ * An hreflang value: x-default, or an ISO 639 language with an optional ISO
+ * 15924 script and an optional ISO 3166 or UN M.49 region, separated by hyphens.
+ * "en_US" (underscore) and "english" (a name) are the two mistakes seen most.
+ */
+const HREFLANG_CODE = /^(?:x-default|[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?)$/i;
+
+/** Longest list of offending values quoted in a message. */
+const MAX_LISTED = 4;
+
+function listed(values: string[]): string {
+  const head = values.slice(0, MAX_LISTED).map((value) => `"${value.slice(0, 40)}"`);
+  const rest = values.length - head.length;
+  return rest > 0 ? `${head.join(', ')} and ${rest} more` : head.join(', ');
+}
 
 /** Directives that carry their own value, so their colon is not a bot prefix. */
 const VALUE_DIRECTIVES = new Set(['max-snippet', 'max-image-preview', 'max-video-preview']);
@@ -123,13 +139,40 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
     }
   }
 
-  // Sitemap
+  // Sitemap. A Sitemap: line only counts once the file it names has been read,
+  // so a declaration pointing at a 404 cannot outscore a working sitemap that
+  // simply is not referenced.
+  const { declared, declaredOutcome } = site.sitemap;
+  const declaredBroken = !!declared && declaredOutcome !== undefined && declaredOutcome !== 'found';
+
   if (site.sitemap.found && site.sitemap.source === 'robots') {
     out.push({
       id: 'sitemap',
       status: 'pass',
-      message: 'Sitemap is declared in robots.txt',
+      message: 'Sitemap is declared in robots.txt and could be read',
       value: site.sitemap.url,
+    });
+  } else if (declaredBroken && declaredOutcome === 'unavailable' && !site.sitemap.found) {
+    out.push({
+      id: 'sitemap',
+      status: 'info',
+      message: 'robots.txt names a sitemap, but it could not be read, so it was not evaluated',
+      value: declared,
+    });
+  } else if (declaredBroken && site.sitemap.found) {
+    out.push({
+      id: 'sitemap',
+      status: 'warning',
+      message:
+        'robots.txt names a sitemap that is not there, but /sitemap.xml exists. Point the Sitemap: line at the real file.',
+      value: declared,
+    });
+  } else if (declaredBroken) {
+    out.push({
+      id: 'sitemap',
+      status: 'fail',
+      message: 'robots.txt names a sitemap, but nothing readable is at that address and /sitemap.xml is missing too',
+      value: declared,
     });
   } else if (site.sitemap.found) {
     out.push({
@@ -153,8 +196,14 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
   }
 
   // X-Robots-Tag response header
-  const xRobots = headers['x-robots-tag']?.toLowerCase();
-  if (!xRobots) {
+  const xRobots = headerValue(headers, 'x-robots-tag')?.toLowerCase();
+  if (!xRobots && noHeadersCaptured(headers)) {
+    out.push({
+      id: 'x-robots-tag',
+      status: 'info',
+      message: 'No response headers were captured, so the X-Robots-Tag header was not checked',
+    });
+  } else if (!xRobots) {
     out.push({ id: 'x-robots-tag', status: 'pass', message: 'No X-Robots-Tag header restricting indexing' });
   } else {
     const directives = readXRobotsTag(xRobots);
@@ -184,35 +233,58 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
     }
   }
 
-  // Hreflang
-  const hreflangs = $('link[rel="alternate"][hreflang]');
-  if (hreflangs.length === 0) {
+  // Hreflang. rel is a token list, so rel="alternate" is matched as a token.
+  const alternates = linkByRel($, 'alternate')
+    .toArray()
+    .filter((el) => el.attribs.hreflang !== undefined)
+    .map((el) => ({ code: (el.attribs.hreflang || '').trim(), href: (el.attribs.href || '').trim() }));
+
+  if (alternates.length === 0) {
     out.push({
       id: 'hreflang',
       status: 'info',
       message: 'No hreflang tags, which is expected for a single language site',
     });
   } else {
-    const values = hreflangs
-      .map((_, el) => ($(el).attr('hreflang') || '').toLowerCase())
-      .get()
-      .filter(Boolean);
+    const values = alternates.map((alt) => alt.code.toLowerCase()).filter(Boolean);
+    const invalid = alternates.map((alt) => alt.code).filter((code) => !HREFLANG_CODE.test(code));
+    const withoutHref = alternates.filter((alt) => {
+      if (!alt.href) return true;
+      try {
+        new URL(alt.href, pageUrl);
+        return false;
+      } catch {
+        return true;
+      }
+    }).length;
     const hasDefault = values.includes('x-default');
-    out.push(
-      hasDefault
-        ? {
-            id: 'hreflang',
-            status: 'pass',
-            message: `${values.length} hreflang alternates including x-default`,
-            value: values.join(', '),
-          }
-        : {
-            id: 'hreflang',
-            status: 'warning',
-            message: `${values.length} hreflang alternates but no x-default fallback`,
-            value: values.join(', '),
-          }
-    );
+
+    if (invalid.length > 0 || withoutHref > 0) {
+      const problems = [
+        invalid.length > 0 ? `${listed(invalid)} ${invalid.length === 1 ? 'is not a valid language code' : 'are not valid language codes'}` : '',
+        withoutHref > 0 ? `${withoutHref} alternate(s) have no usable href` : '',
+      ].filter(Boolean);
+      out.push({
+        id: 'hreflang',
+        status: 'warning',
+        message: `Search engines ignore broken hreflang entries: ${problems.join(', and ')}`,
+        value: values.join(', '),
+      });
+    } else if (hasDefault) {
+      out.push({
+        id: 'hreflang',
+        status: 'pass',
+        message: `${values.length} hreflang alternates including x-default`,
+        value: values.join(', '),
+      });
+    } else {
+      out.push({
+        id: 'hreflang',
+        status: 'warning',
+        message: `${values.length} hreflang alternates but no x-default fallback`,
+        value: values.join(', '),
+      });
+    }
   }
 
   return out;

@@ -191,3 +191,13 @@ describe('iframe titles', () => {
     assert.equal(check('<iframe src="/a" title="   "></iframe>', 'iframe-title').status, 'warning');
   });
 });
+
+describe('inert template markup', () => {
+  test('a skipped level inside a template is not a skipped level on the page', () => {
+    assert.equal(check('<h1>Title</h1><h2>Section</h2><template><h5>Card</h5></template>', 'heading-order').status, 'pass');
+  });
+
+  test('an unlabelled image inside a template does not fail image alt', () => {
+    assert.equal(check('<img src="a.png" alt="Chart"><template><img src="t.png"></template>', 'image-alt').status, 'pass');
+  });
+});

@@ -99,6 +99,25 @@ describe('scoreByCategory', () => {
     const checks = assembleChecks([result('title', 'pass'), result('canonical-self', 'info')]);
     assert.equal(scoreByCategory(checks)[0].total, 1);
   });
+
+  test('a category with nothing to measure scores null, not zero (T21)', () => {
+    const checks = assembleChecks([
+      result('title', 'pass'),
+      result('image-alt', 'info'),
+      result('form-labels', 'info'),
+      result('table-headers', 'info'),
+    ]);
+    const accessibility = scoreByCategory(checks).find((c) => c.id === 'accessibility');
+    assert.equal(accessibility?.score, null);
+    assert.equal(accessibility?.total, 0);
+    // The empty category is excluded from the overall score, not counted as a zero.
+    assert.equal(overallScore(checks), 100);
+  });
+
+  test('a category where everything failed still scores zero', () => {
+    const checks = assembleChecks([result('image-alt', 'fail'), result('form-labels', 'fail')]);
+    assert.equal(scoreByCategory(checks)[0].score, 0);
+  });
 });
 
 describe('buildRecommendations', () => {

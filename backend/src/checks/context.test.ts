@@ -205,3 +205,84 @@ describe('internal host matching (audit item 4)', () => {
     assert.equal(context.links.external, 1);
   });
 });
+
+describe('decorated generic anchors (T20)', () => {
+  for (const label of ['Read more →', 'Learn more ›', '» Details', 'Click here!', 'Read more…', '❯ Continue']) {
+    test(`"${label}" counts as a generic anchor`, () => {
+      assert.equal(ctx(`<a href="/a">${label}</a>`).links.generic, 1);
+    });
+  }
+
+  test('a descriptive label with an arrow is not generic', () => {
+    assert.equal(ctx('<a href="/a">Read the pricing guide →</a>').links.generic, 0);
+  });
+
+  test('an anchor named only by a whitespace alt is empty', () => {
+    assert.equal(ctx('<a href="/a"><img src="x.png" alt="   "></a>').links.empty, 1);
+    assert.equal(ctx('<a href="/a"><img src="x.png" alt="Home"></a>').links.empty, 0);
+  });
+});
+
+describe('inert template markup is not page content (T14)', () => {
+  const body =
+    '<h1>Real heading</h1><img src="a.png" alt="A real image" width="10" height="10">' +
+    '<template><h1>Templated</h1><h4>Skipped level</h4><img src="t.png"><a href="https://x.test/">t</a></template>';
+
+  test('template headings are not counted, sequenced or offered as text', () => {
+    const context = ctx(body);
+    assert.equal(context.headingCounts.h1, 1);
+    assert.equal(context.headingCounts.h4, 0);
+    assert.deepEqual(context.headingSequence, [1]);
+    assert.deepEqual(context.headingTexts, ['Real heading']);
+  });
+
+  test('template images and links are not counted', () => {
+    const context = ctx(body);
+    assert.equal(context.images.total, 1);
+    assert.equal(context.images.withDimensions, 1);
+    assert.equal(context.links.external, 0);
+  });
+
+  test('the full document still holds the template, for checks that need raw markup', () => {
+    assert.equal(ctx(body).$('h1').length, 2);
+    assert.equal(ctx(body).$text('h1').length, 1);
+  });
+});
+
+describe('image alt totals agree with the image-alt check (T20)', () => {
+  test('a whitespace alt is counted as missing, an empty alt as present', () => {
+    const context = ctx('<img src="a.png" alt="   "><img src="b.png" alt=""><img src="c.png" alt="Chart">');
+    assert.equal(context.images.withAlt, 2);
+    assert.equal(context.images.withoutAlt, 1);
+  });
+});
+
+describe('schema nesting (T17)', () => {
+  function types(json: string): string[] {
+    return buildContext({
+      html: `<!doctype html><html><head><script type="application/ld+json">${json}</script></head><body></body></html>`,
+      finalUrl: FINAL_URL,
+    }).schema.types;
+  }
+
+  test('an FAQPage nested through hasPart is found', () => {
+    const found = types('{"@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Q?"}]}}');
+    assert.ok(found.includes('FAQPage'), found.join(', '));
+    assert.ok(found.includes('Question'), found.join(', '));
+  });
+
+  test('an FAQPage nested through mainEntityOfPage is found', () => {
+    assert.ok(types('{"@type":"Article","mainEntityOfPage":{"@type":"FAQPage"}}').includes('FAQPage'));
+  });
+
+  test('a Question carries its Answer through acceptedAnswer', () => {
+    const found = types('{"@type":"QAPage","mainEntity":{"@type":"Question","acceptedAnswer":{"@type":"Answer","text":"A"}}}');
+    assert.ok(found.includes('Answer'), found.join(', '));
+  });
+
+  test('a deeply nested document stops at the depth guard instead of walking forever', () => {
+    let json = '{"@type":"Leaf"}';
+    for (let i = 0; i < 200; i++) json = `{"@type":"Level${i}","hasPart":${json}}`;
+    assert.ok(types(json).length <= 12);
+  });
+});

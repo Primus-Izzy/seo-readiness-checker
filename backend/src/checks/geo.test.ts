@@ -415,3 +415,29 @@ describe('GEO: extractable blocks and citations are scoped to the content', () =
     assert.equal(statusOf(build(html), 'citations'), 'pass');
   });
 });
+
+describe('GEO: answer schema nested the way Google documents it', () => {
+  test('an FAQPage carried by a WebPage through hasPart satisfies answer schema', () => {
+    const html = page(
+      '<h1>Pricing</h1>',
+      schemaBlock('{"@context":"https://schema.org","@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[]}}')
+    );
+    assert.equal(statusOf(build(html), 'answer-schema'), 'pass');
+  });
+
+  test('an Answer reached through subjectOf satisfies answer schema', () => {
+    const html = page(
+      '<h1>Question</h1>',
+      schemaBlock('{"@type":"WebPage","mainEntity":{"@type":"Thing","subjectOf":{"@type":"Answer","text":"Yes"}}}')
+    );
+    assert.equal(statusOf(build(html), 'answer-schema'), 'pass');
+  });
+
+  test('a review author on a product page is not the page author', () => {
+    const html = page(
+      '<h1>Kettle</h1>',
+      schemaBlock('{"@type":"Product","name":"Kettle","review":{"@type":"Review","author":{"@type":"Person","name":"A buyer"}}}')
+    );
+    assert.equal(statusOf(build(html), 'author-eeat'), 'warning');
+  });
+});

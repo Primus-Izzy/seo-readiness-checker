@@ -1,5 +1,5 @@
 import type { CheckResult } from '../types/seo.js';
-import type { ScanContext } from './context.js';
+import { metaElements, type ScanContext } from './context.js';
 
 type Dom = ScanContext['$'];
 
@@ -28,16 +28,12 @@ const OG_TYPES = new Set([
  * the lowercased attribute. The first matching tag in document order wins.
  */
 function metaContent($: Dom, key: string): string | undefined {
-  const content = $('meta[property], meta[name]')
-    .filter((_, el) => {
-      const property = ($(el).attr('property') ?? '').trim().toLowerCase();
-      const name = ($(el).attr('name') ?? '').trim().toLowerCase();
-      return property === key || name === key;
-    })
-    .first()
-    .attr('content')
-    ?.trim();
-  return content || undefined;
+  const match = metaElements($).find((el) => {
+    const property = (el.attribs.property ?? '').trim().toLowerCase();
+    const name = (el.attribs.name ?? '').trim().toLowerCase();
+    return property === key || name === key;
+  });
+  return match?.attribs.content?.trim() || undefined;
 }
 
 /** How usable an og:image is as a preview, which both image checks read. */

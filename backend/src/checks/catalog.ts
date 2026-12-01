@@ -399,4 +399,3 @@ export const CHECK_DEFS: Record<string, CheckDefinition> = {
   },
 };
 
-export const CHECK_IDS = Object.keys(CHECK_DEFS);

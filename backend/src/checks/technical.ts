@@ -1,5 +1,12 @@
 import type { CheckResult } from '../types/seo.js';
-import { hasRelToken, linkByRel, type ScanContext } from './context.js';
+import {
+  SCHEMA_CONTAINER_KEYS,
+  hasRelToken,
+  headerValue,
+  linkElements,
+  noHeadersCaptured,
+  type ScanContext,
+} from './context.js';
 
 const CORE_SCHEMA_TYPES = ['Organization', 'WebSite', 'WebPage', 'BreadcrumbList', 'LocalBusiness', 'Article'];
 const CORE_SCHEMA_BY_KEY = new Map(CORE_SCHEMA_TYPES.map((t) => [t.toLowerCase(), t]));
@@ -19,21 +26,8 @@ const SMALL_RESPONSE_BYTES = 1024;
  */
 const HSTS_SHORT_MAX_AGE = 86400;
 
-/**
- * Response header names are case insensitive, and a header can arrive as several
- * comma separated values. `ctx.headers` is lower cased when the scanner fetched
- * the page, but analyzePage accepts headers from any caller, so look the name up
- * without assuming the case.
- */
-function header(headers: Record<string, string>, name: string): string | undefined {
-  const direct = headers[name];
-  if (typeof direct === 'string' && direct.trim()) return direct.trim();
-
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === name && typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return undefined;
-}
+/** Response header names are case insensitive; see headerValue. */
+const header = headerValue;
 
 /** Split a comma separated header value into lower cased tokens. */
 function headerTokens(value: string | undefined): string[] {
@@ -70,8 +64,10 @@ const INSECURE_IN_SRCSET = /(?:^|[\s,])(http:\/\/[^\s,]+)/gi;
  * `source`, an `embed`, an `object` and a video `poster` are all as blockable as
  * an `img`, and an http:// form action is submitted in the clear.
  */
-const SRC_SELECTOR =
-  'img[src], script[src], iframe[src], frame[src], video[src], audio[src], source[src], embed[src], track[src], input[type="image"][src]';
+const SRC_TAGS = new Set(['img', 'script', 'iframe', 'frame', 'video', 'audio', 'source', 'embed', 'track']);
+
+/** One selector for every candidate, so the document is walked once rather than seven times. */
+const SUBRESOURCE_SELECTOR = '[src], object[data], video[poster], form[action], [srcset], link[href], link[imagesrcset]';
 
 /** rel tokens on a `<link>` that make the browser fetch the target. */
 const FETCHING_LINK_RELS = ['stylesheet', 'preload', 'prefetch', 'modulepreload', 'prerender'];
@@ -94,17 +90,22 @@ function collectInsecureUrls(ctx: ScanContext): string[] {
     for (const match of raw.matchAll(INSECURE_IN_SRCSET)) add(match[1]);
   };
 
-  $(SRC_SELECTOR).each((_, el) => add($(el).attr('src')));
-  $('object[data]').each((_, el) => add($(el).attr('data')));
-  $('video[poster]').each((_, el) => add($(el).attr('poster')));
-  $('form[action]').each((_, el) => add($(el).attr('action')));
+  $(SUBRESOURCE_SELECTOR).each((_, el) => {
+    if (found.size >= MAX_INSECURE_TRACKED) return false;
+    const tag = el.tagName.toLowerCase();
+    const attrs = el.attribs;
+    const isImageInput = tag === 'input' && (attrs.type || '').trim().toLowerCase() === 'image';
 
-  $('img[srcset], source[srcset]').each((_, el) => addFromSrcset($(el).attr('srcset')));
-  $('link[imagesrcset]').each((_, el) => addFromSrcset($(el).attr('imagesrcset')));
-
-  $('link[href]').each((_, el) => {
-    const rel = $(el).attr('rel');
-    if (FETCHING_LINK_RELS.some((token) => hasRelToken(rel, token))) add($(el).attr('href'));
+    if (attrs.src !== undefined && (SRC_TAGS.has(tag) || isImageInput)) add(attrs.src);
+    if (tag === 'object') add(attrs.data);
+    if (tag === 'video') add(attrs.poster);
+    if (tag === 'form') add(attrs.action);
+    if (tag === 'img' || tag === 'source') addFromSrcset(attrs.srcset);
+    if (tag === 'link') {
+      addFromSrcset(attrs.imagesrcset);
+      if (FETCHING_LINK_RELS.some((token) => hasRelToken(attrs.rel, token))) add(attrs.href);
+    }
+    return undefined;
   });
 
   return [...found];
@@ -159,7 +160,7 @@ function collectTypesFrom(value: unknown, out: string[], depth = 0): void {
 
   // The same containers context.ts follows, so the two views agree.
   if (node['@graph']) collectTypesFrom(node['@graph'], out, depth + 1);
-  for (const key of ['author', 'publisher', 'mainEntity', 'itemListElement', 'about']) {
+  for (const key of SCHEMA_CONTAINER_KEYS) {
     if (node[key]) collectTypesFrom(node[key], out, depth + 1);
   }
 }
@@ -199,10 +200,11 @@ function recoverMarkedBlocks(ctx: ScanContext): { recovered: number; types: stri
 const ICON_RELS = ['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed', 'mask-icon', 'fluid-icon'];
 
 function declaredIcon(ctx: ScanContext): string | undefined {
+  const links = linkElements(ctx.$);
   for (const token of ICON_RELS) {
-    const href = linkByRel(ctx.$, token)
-      .map((_, el) => (ctx.$(el).attr('href') || '').trim())
-      .get()
+    const href = links
+      .filter((el) => hasRelToken(el.attribs.rel, token))
+      .map((el) => (el.attribs.href || '').trim())
       .find(Boolean);
     if (href) return href;
   }
@@ -249,8 +251,15 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
 
   // HSTS
   const hsts = header(headers, 'strict-transport-security');
+  const unheard = noHeadersCaptured(headers);
   if (!isHttps) {
     out.push({ id: 'hsts', status: 'info', message: 'Not applicable on an HTTP page' });
+  } else if (unheard) {
+    out.push({
+      id: 'hsts',
+      status: 'info',
+      message: 'No response headers were captured, so Strict-Transport-Security was not checked',
+    });
   } else if (!hsts) {
     out.push({ id: 'hsts', status: 'warning', message: 'No Strict-Transport-Security header' });
   } else {
@@ -288,11 +297,17 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
 
   // MIME sniffing
   const nosniff = headerTokens(header(headers, 'x-content-type-options')).includes('nosniff');
-  out.push(
-    nosniff
-      ? { id: 'content-type-options', status: 'pass', message: 'X-Content-Type-Options is set to nosniff' }
-      : { id: 'content-type-options', status: 'warning', message: 'No X-Content-Type-Options: nosniff header' }
-  );
+  if (nosniff) {
+    out.push({ id: 'content-type-options', status: 'pass', message: 'X-Content-Type-Options is set to nosniff' });
+  } else if (unheard) {
+    out.push({
+      id: 'content-type-options',
+      status: 'info',
+      message: 'No response headers were captured, so X-Content-Type-Options was not checked',
+    });
+  } else {
+    out.push({ id: 'content-type-options', status: 'warning', message: 'No X-Content-Type-Options: nosniff header' });
+  }
 
   // Compression. `identity` is the explicit "no encoding applied" value, and any
   // other token means the server did compress, even one this check has not heard of.
@@ -305,7 +320,7 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
       message: `HTML is compressed with ${short(encoding, 40)}`,
       value: short(encoding, 40),
     });
-  } else if (Object.keys(headers).length === 0) {
+  } else if (unheard) {
     out.push({
       id: 'compression',
       status: 'info',

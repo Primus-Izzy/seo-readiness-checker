@@ -1,24 +1,16 @@
 import type { CheckResult } from '../types/seo.js';
-import type { ScanContext } from './context.js';
+import { headerValue, linkByRel, metaByName, metaElements, type ScanContext } from './context.js';
 
-type Dom = ScanContext['$'];
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/**
- * HTML matches these attribute values case insensitively but the selector engine
- * compares them literally, so filter on the lowercased value instead.
- */
-function metaByName($: Dom, name: string) {
-  return $('meta[name]').filter((_, el) => ($(el).attr('name') ?? '').trim().toLowerCase() === name);
+/** A charset label, from a Content-Type value or a meta tag. */
+function charsetIn(value: string | undefined): string | undefined {
+  return value ? /charset\s*=\s*["']?\s*([^\s;"']+)/i.exec(value)?.[1] : undefined;
 }
 
-/** rel holds a token list, so rel="alternate canonical" has to match "canonical" too. */
-function linkByRel($: Dom, token: string) {
-  return $('link[rel]').filter((_, el) =>
-    ($(el).attr('rel') ?? '')
-      .toLowerCase()
-      .split(/\s+/)
-      .includes(token)
-  );
+/** "utf-8" and its registered alias "utf8" name the same encoding. */
+function isUtf8(label: string): boolean {
+  return /^utf-?8$/i.test(label.trim());
 }
 
 /** One robots directive, split into its name and its optional value. */
@@ -90,11 +82,13 @@ function urlDifferences(a: URL, b: URL): string[] {
 }
 
 export function metaChecks(ctx: ScanContext): CheckResult[] {
-  const { $, pageUrl } = ctx;
+  const { $, pageUrl, headers } = ctx;
   const out: CheckResult[] = [];
 
-  // Title
-  const titleEls = $('head title');
+  // Title. A <title> outside the head still names the document in a browser,
+  // so it is counted wherever it sits. An SVG icon's <title> is a tooltip in
+  // another namespace and is not a document title at all.
+  const titleEls = $('title').filter((_, el) => el.namespace !== SVG_NAMESPACE);
   const title = titleEls.first().text().trim();
   if (!title) {
     out.push({ id: 'title', status: 'fail', message: 'No page title found' });
@@ -114,41 +108,66 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
     });
   }
 
-  out.push(
-    titleEls.length > 1
-      ? {
-          id: 'title-single',
-          status: 'fail',
-          message: `${titleEls.length} title tags found. Search engines will pick one unpredictably.`,
-          value: titleEls.length,
-        }
-      : { id: 'title-single', status: 'pass', message: 'Exactly one title tag' }
-  );
+  if (titleEls.length === 0) {
+    // Nothing to deduplicate. The title check already fails for the missing
+    // tag, and a pass here would hand out free points for it.
+    out.push({ id: 'title-single', status: 'info', message: 'No title tag, so there is nothing to deduplicate' });
+  } else if (titleEls.length > 1) {
+    out.push({
+      id: 'title-single',
+      status: 'fail',
+      message: `${titleEls.length} title tags found. Search engines will pick one unpredictably.`,
+      value: titleEls.length,
+    });
+  } else if ($(titleEls[0]).closest('head').length === 0) {
+    out.push({
+      id: 'title-single',
+      status: 'warning',
+      message: 'The only title tag sits outside the head, where it does not belong',
+    });
+  } else {
+    out.push({ id: 'title-single', status: 'pass', message: 'Exactly one title tag' });
+  }
 
-  // Description
+  // Description. An empty default tag followed by a real one is common in CMS
+  // themes, so the first tag that says something is the one that is read.
   const descEls = metaByName($, 'description');
-  const description = descEls.first().attr('content')?.trim();
-  if (!description) {
+  const descriptions = descEls.toArray().map((el) => (el.attribs.content ?? '').trim());
+  const filled = descriptions.filter((text) => text.length > 0);
+  const description = filled[0];
+  const emptyCount = descriptions.length - filled.length;
+  const emptyNote = emptyCount > 0 ? '. An empty duplicate description tag can also be removed.' : '';
+
+  if (descEls.length === 0) {
     out.push({ id: 'description', status: 'fail', message: 'No meta description found' });
-  } else if (descEls.length > 1) {
+  } else if (!description) {
+    out.push({
+      id: 'description',
+      status: 'fail',
+      message:
+        descEls.length === 1
+          ? 'The meta description tag is empty'
+          : `${descEls.length} meta description tags, all of them empty`,
+    });
+  } else if (filled.length > 1) {
     out.push({
       id: 'description',
       status: 'warning',
-      message: `${descEls.length} meta descriptions found. Keep only one.`,
+      message: `${filled.length} meta descriptions found. Keep only one.`,
       value: description,
     });
   } else if (description.length < 120 || description.length > 160) {
     out.push({
       id: 'description',
       status: 'warning',
-      message: `Description is ${description.length} characters. Aim for 120 to 160.`,
+      message: `Description is ${description.length} characters. Aim for 120 to 160${emptyNote || '.'}`,
       value: description,
     });
   } else {
     out.push({
       id: 'description',
       status: 'pass',
-      message: `Description is ${description.length} characters, within the ideal range`,
+      message: `Description is ${description.length} characters, within the ideal range${emptyNote}`,
       value: description,
     });
   }
@@ -239,13 +258,12 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   }
 
   // Robots meta. The googlebot variant carries the same directives, so read both.
-  const robotsEls = $('meta[name]').filter((_, el) => {
-    const name = ($(el).attr('name') ?? '').trim().toLowerCase();
-    return name === 'robots' || name === 'googlebot';
-  });
-  const robotsContents = robotsEls
-    .map((_, el) => ($(el).attr('content') ?? '').trim())
-    .get()
+  const robotsContents = metaElements($)
+    .filter((el) => {
+      const name = (el.attribs.name ?? '').trim().toLowerCase();
+      return name === 'robots' || name === 'googlebot';
+    })
+    .map((el) => (el.attribs.content ?? '').trim())
     .filter((content) => content.length > 0);
   const robotsValue = robotsContents.join(', ');
   const directives = robotsContents.flatMap(robotsDirectives);
@@ -294,17 +312,42 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
       : { id: 'lang', status: 'warning', message: 'No lang attribute on the html element' }
   );
 
-  // Charset
-  const charset =
-    $('meta[charset]').attr('charset') ||
-    $('meta[http-equiv]')
-      .filter((_, el) => ($(el).attr('http-equiv') || '').toLowerCase() === 'content-type')
-      .attr('content');
-  out.push(
-    charset && charset.toLowerCase().includes('utf-8')
-      ? { id: 'charset', status: 'pass', message: 'UTF-8 encoding declared', value: charset }
-      : { id: 'charset', status: 'warning', message: 'No UTF-8 charset declaration found' }
-  );
+  // Charset. The Content-Type header outranks anything in the markup, so it is
+  // read first; then <meta charset>, then the older http-equiv form.
+  const metas = metaElements($);
+  const fromHeader = charsetIn(headerValue(headers, 'content-type'));
+  const fromMeta =
+    metas.map((el) => (el.attribs.charset ?? '').trim()).find(Boolean) ||
+    charsetIn(
+      metas.find((el) => (el.attribs['http-equiv'] ?? '').trim().toLowerCase() === 'content-type')?.attribs
+        .content
+    );
+
+  if (fromHeader) {
+    out.push(
+      isUtf8(fromHeader)
+        ? { id: 'charset', status: 'pass', message: 'UTF-8 declared in the Content-Type header', value: fromHeader }
+        : {
+            id: 'charset',
+            status: 'warning',
+            message: `The Content-Type header declares ${fromHeader}, not UTF-8, and it outranks the markup`,
+            value: fromHeader,
+          }
+    );
+  } else if (fromMeta) {
+    out.push(
+      isUtf8(fromMeta)
+        ? { id: 'charset', status: 'pass', message: 'UTF-8 encoding declared', value: fromMeta }
+        : {
+            id: 'charset',
+            status: 'warning',
+            message: `The page declares ${fromMeta}, not UTF-8`,
+            value: fromMeta,
+          }
+    );
+  } else {
+    out.push({ id: 'charset', status: 'warning', message: 'No UTF-8 charset declaration found' });
+  }
 
   // Meta keywords
   const keywords = metaByName($, 'keywords').first().attr('content')?.trim();

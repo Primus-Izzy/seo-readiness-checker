@@ -39,7 +39,11 @@ export interface SeoCheck extends CheckResult {
 export interface CategoryScore {
   id: CategoryId;
   label: string;
-  score: number;
+  /**
+   * Weighted score out of 100, or null when every check in the category was
+   * informational, so there was nothing to measure. Null is not zero.
+   */
+  score: number | null;
   passed: number;
   warnings: number;
   failed: number;
