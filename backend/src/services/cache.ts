@@ -82,35 +82,82 @@ export class TtlCache<T> {
   }
 }
 
+/** Thrown when no slot frees up in time, or too many callers are already waiting. */
+export class ServerBusyError extends Error {
+  constructor(message = 'The scanner is busy. Try again in a few seconds.') {
+    super(message);
+    this.name = 'ServerBusyError';
+  }
+}
+
+export interface SemaphoreOptions {
+  /** Callers allowed to wait at once. The next one is turned away immediately. */
+  maxQueue?: number;
+  /** How long a caller may wait for a slot before it is turned away. */
+  maxWaitMs?: number;
+}
+
+interface Waiter {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  timer?: NodeJS.Timeout;
+}
+
 /**
  * Limits how many tasks run at once so one busy moment cannot exhaust the host.
  *
  * The slot is taken before the caller yields. An earlier version decremented a
  * counter and then resolved a waiter on the microtask queue, which let a fresh
  * caller slip in during that window and pushed concurrency past the limit.
+ *
+ * The queue is bounded in length and in waiting time. Unbounded, one batch
+ * filled every slot and everybody else sat on an open socket behind it with no
+ * answer at all; now they get a prompt ServerBusyError instead.
  */
 export class Semaphore {
   private active = 0;
-  private queue: (() => void)[] = [];
+  private queue: Waiter[] = [];
 
-  constructor(private readonly limit: number) {}
+  constructor(
+    private readonly limit: number,
+    private readonly options: SemaphoreOptions = {}
+  ) {}
 
-  private async acquire(): Promise<void> {
+  private acquire(): Promise<void> {
     if (this.active < this.limit) {
       this.active++;
-      return;
+      return Promise.resolve();
     }
-    await new Promise<void>((resolve) => this.queue.push(resolve));
-    // The releasing task handed this slot over without ever freeing it, so the
-    // count is already correct and must not be incremented again here.
+    const { maxQueue = Number.POSITIVE_INFINITY, maxWaitMs } = this.options;
+    if (this.queue.length >= maxQueue) return Promise.reject(new ServerBusyError());
+
+    return new Promise<void>((resolve, reject) => {
+      const waiter: Waiter = { resolve, reject };
+      if (maxWaitMs !== undefined) {
+        // Not unref'd: the timer is always cleared or fired, and an unref'd one
+        // would let the process exit while a caller is still owed an answer.
+        waiter.timer = setTimeout(() => {
+          const index = this.queue.indexOf(waiter);
+          if (index !== -1) this.queue.splice(index, 1);
+          reject(new ServerBusyError());
+        }, maxWaitMs);
+      }
+      // The releasing task hands its slot straight to this waiter without ever
+      // freeing it, so the count is already correct when resolve() runs.
+      this.queue.push(waiter);
+    });
   }
 
   private release(): void {
     const next = this.queue.shift();
     // Hand the slot straight to the next waiter rather than freeing and
     // re-taking it, which is what allowed the limit to be exceeded.
-    if (next) next();
-    else this.active--;
+    if (next) {
+      clearTimeout(next.timer);
+      next.resolve();
+    } else {
+      this.active--;
+    }
   }
 
   async run<T>(task: () => Promise<T>): Promise<T> {
@@ -125,5 +172,10 @@ export class Semaphore {
   /** Tasks currently holding a slot, for tests. */
   get inFlight(): number {
     return this.active;
+  }
+
+  /** Callers waiting for a slot, for tests. */
+  get waiting(): number {
+    return this.queue.length;
   }
 }
