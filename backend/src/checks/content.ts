@@ -58,8 +58,10 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
     const only = h1s.first();
     const text = only.text().replace(/\s+/g, ' ').trim();
     const label = (only.attr('aria-label') || '').replace(/\s+/g, ' ').trim();
-    const alt = only
-      .find('img[alt]')
+    // This branch has exactly one H1, so selecting from the root finds the same
+    // images as only.find() without cheerio's quadratic walk over the H1's
+    // children, whose number the scanned page controls.
+    const alt = $text('h1 img[alt]')
       .toArray()
       .map((img) => ($text(img).attr('alt') || '').replace(/\s+/g, ' ').trim())
       .find((value) => value.length > 0);

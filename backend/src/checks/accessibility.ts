@@ -1,3 +1,4 @@
+import { isTag, isText, type AnyNode, type Element } from 'domhandler';
 import type { CheckResult } from '../types/seo.js';
 import type { ScanContext } from './context.js';
 
@@ -8,10 +9,38 @@ const MAX_QUOTED = 40;
 const MAX_LISTED_SKIPS = 3;
 
 /** Controls that contribute no text of their own to a label that wraps them. */
-const WRAPPED_CONTROLS = 'input, select, textarea, button';
+const WRAPPED_CONTROLS = new Set(['input', 'select', 'textarea', 'button']);
 
 function clean(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The text a label contributes of its own, leaving out the controls it wraps,
+ * so <label><select><option>Pick</option></select></label> names nothing. One
+ * walk over the label's subtree; cloning it and calling .find() was quadratic in
+ * the label's child count, which the scanned page controls.
+ */
+function ownLabelText(label: Element): string {
+  let out = '';
+  const stack: AnyNode[] = [...label.children].reverse();
+  while (stack.length > 0) {
+    const node = stack.pop() as AnyNode;
+    if (isText(node)) {
+      out += node.data;
+    } else if (isTag(node) && !WRAPPED_CONTROLS.has(node.tagName)) {
+      for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]);
+    }
+  }
+  return clean(out);
+}
+
+/** The nearest enclosing element with this tag name, not counting the node itself. */
+function enclosing(node: AnyNode, tag: string): Element | null {
+  for (let current = node.parent; current; current = current.parent) {
+    if (isTag(current) && current.tagName === tag) return current;
+  }
+  return null;
 }
 
 /** Keep a value taken from the scanned page short enough to read. */
@@ -143,10 +172,7 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
   const labelledIds = new Set<string>();
   $('label').each((_, el) => {
     const target = ($(el).attr('for') || '').trim();
-    if (!target) return;
-    const copy = $(el).clone();
-    copy.find(WRAPPED_CONTROLS).remove();
-    if (clean(copy.text())) labelledIds.add(target);
+    if (target && ownLabelText(el)) labelledIds.add(target);
   });
 
   const fields = $('input, select, textarea').filter((_, el) => {
@@ -183,12 +209,8 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
 
       // A label may wrap the control instead of pointing at it. It still has
       // to say something: <label><input></label> names nothing.
-      const wrapper = $el.closest('label');
-      if (wrapper.length > 0) {
-        const copy = wrapper.first().clone();
-        copy.find(WRAPPED_CONTROLS).remove();
-        if (clean(copy.text())) return;
-      }
+      const wrapper = enclosing(el, 'label');
+      if (wrapper && ownLabelText(wrapper)) return;
 
       unlabelled++;
     });
@@ -217,11 +239,15 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
   if (tables.length === 0) {
     out.push({ id: 'table-headers', status: 'info', message: 'No data tables on the page' });
   } else {
-    // find() is a descendant search, so a th belonging to a nested table would
-    // otherwise stand in for headers the outer table does not have.
-    const without = tables.filter(
-      (_, el) => $(el).find('th').filter((_i, th) => $(th).closest('table').is(el)).length === 0
-    ).length;
+    // Each th belongs to its nearest table only, so a th in a nested table does
+    // not stand in for headers the outer table lacks. One pass over the th
+    // cells replaces a descendant search per table.
+    const withOwnHeaders = new Set<Element>();
+    $('th').each((_, th) => {
+      const table = enclosing(th, 'table');
+      if (table) withOwnHeaders.add(table);
+    });
+    const without = tables.filter((_, el) => !withOwnHeaders.has(el)).length;
 
     out.push(
       without === 0

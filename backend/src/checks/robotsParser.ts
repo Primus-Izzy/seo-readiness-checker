@@ -92,17 +92,40 @@ export function matchesPath(rulePath: string, target: string): boolean {
   return new RegExp(`^${source}${anchored ? '$' : ''}`).test(normalizePath(path));
 }
 
+/** Rules keyed by agent token, built once per parsed file. */
+const agentIndexes = new WeakMap<ParsedRobots, Map<string, RobotsRule[]>>();
+
 /**
- * Every rule that applies to an agent. Groups naming the agent are merged, which
- * is what the standard asks for when a file repeats a User-agent. The wildcard
- * group is used only when no group names the agent.
+ * Index every group by the agents it names, merging groups that repeat an
+ * agent, which is what the standard asks for. Scanning the group list per agent
+ * instead was quadratic: a 500 KB robots.txt naming seventeen thousand agents
+ * held the event loop for four seconds.
+ */
+function agentIndex(parsed: ParsedRobots): Map<string, RobotsRule[]> {
+  let index = agentIndexes.get(parsed);
+  if (index) return index;
+  index = new Map();
+  for (const group of parsed.groups) {
+    for (const agent of new Set(group.agents)) {
+      let rules = index.get(agent);
+      if (!rules) {
+        rules = [];
+        index.set(agent, rules);
+      }
+      for (const rule of group.rules) rules.push(rule);
+    }
+  }
+  agentIndexes.set(parsed, index);
+  return index;
+}
+
+/**
+ * Every rule that applies to an agent. The wildcard group is used only when no
+ * group names the agent.
  */
 function rulesFor(parsed: ParsedRobots, agent: string): RobotsRule[] | undefined {
-  const needle = agent.toLowerCase();
-  const named = parsed.groups.filter((g) => g.agents.includes(needle));
-  const source = named.length > 0 ? named : parsed.groups.filter((g) => g.agents.includes('*'));
-  if (source.length === 0) return undefined;
-  return source.flatMap((g) => g.rules);
+  const index = agentIndex(parsed);
+  return index.get(agent.toLowerCase()) ?? index.get('*');
 }
 
 /**
@@ -140,18 +163,13 @@ export function isAgentBlocked(parsed: ParsedRobots, agent: string): boolean {
 /** True only when every crawler is blocked from the whole site. */
 export function blocksAllCrawlers(text: string): boolean {
   const parsed = parseRobots(text);
-  if (!parsed.groups.some((g) => g.agents.includes('*'))) return false;
+  const index = agentIndex(parsed);
+  if (!index.has('*')) return false;
   if (!isAgentBlocked(parsed, '*')) return false;
 
   // A named group that re-opens the site means at least one crawler still gets in.
-  const named = new Set<string>();
-  for (const group of parsed.groups) {
-    for (const agent of group.agents) {
-      if (agent !== '*') named.add(agent);
-    }
-  }
-  for (const agent of named) {
-    if (!isAgentBlocked(parsed, agent)) return false;
+  for (const agent of index.keys()) {
+    if (agent !== '*' && !isAgentBlocked(parsed, agent)) return false;
   }
   return true;
 }

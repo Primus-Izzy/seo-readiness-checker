@@ -1,5 +1,5 @@
 import type { Cheerio, CheerioAPI } from 'cheerio';
-import type { Element } from 'domhandler';
+import { isTag, type AnyNode, type Element } from 'domhandler';
 import type { CheckResult } from '../types/seo.js';
 import type { ScanContext } from './context.js';
 import { confirmedAbsent, hasRelToken, metaByName, metaByProperty } from './context.js';
@@ -37,39 +37,53 @@ function tagOf(el: Element): string {
   return (el.tagName || '').toLowerCase();
 }
 
-function rolesOf($: CheerioAPI, el: Element): string[] {
-  return ($(el).attr('role') || '')
+function rolesOf(el: Element): string[] {
+  return (el.attribs?.role || '')
     .trim()
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean);
 }
 
-function isChrome($: CheerioAPI, el: Element): boolean {
+/** A header, nav, footer, or aside, by tag or by ARIA role. */
+function isChrome(el: Element): boolean {
   if (CHROME_TAGS.has(tagOf(el))) return true;
-  return rolesOf($, el).some((role) => CHROME_ROLES.has(role));
+  return rolesOf(el).some((role) => CHROME_ROLES.has(role));
 }
 
-/** True when the element sits in a header, nav, footer, or aside. */
-function inChrome($: CheerioAPI, el: Element): boolean {
-  if (isChrome($, el)) return true;
-  return $(el)
-    .parents()
-    .toArray()
-    .some((parent) => isChrome($, parent));
+/** A comment thread, testimonial, or review block. */
+function isUserContent(el: Element): boolean {
+  return USER_CONTENT.test(`${el.attribs?.class || ''} ${el.attribs?.id || ''}`);
 }
 
-function isUserContent($: CheerioAPI, el: Element): boolean {
-  return USER_CONTENT.test(`${$(el).attr('class') || ''} ${$(el).attr('id') || ''}`);
-}
-
-/** True when the element sits in a comment thread, testimonial, or review block. */
-function inUserContent($: CheerioAPI, el: Element): boolean {
-  if (isUserContent($, el)) return true;
-  return $(el)
-    .parents()
-    .toArray()
-    .some((parent) => isUserContent($, parent));
+/**
+ * Builds a test for "this node, or one of its ancestors, matches". Every node is
+ * classified once and the answer is shared with everything beneath it, so asking
+ * about every element on a page stays linear however wide or deep the page is.
+ * Walking `$(el).parents()` per element instead, plus cheerio's `.find()` on the
+ * content region, held the event loop for over a minute on a 2 MB page with a
+ * hundred thousand siblings.
+ */
+function ancestryTest(matches: (el: Element) => boolean): (node: AnyNode | null) => boolean {
+  const memo = new Map<AnyNode, boolean>();
+  return (start) => {
+    const path: AnyNode[] = [];
+    let result = false;
+    for (let node = start; node && isTag(node); node = node.parent) {
+      const known = memo.get(node);
+      if (known !== undefined) {
+        result = known;
+        break;
+      }
+      path.push(node);
+      if (matches(node)) {
+        result = true;
+        break;
+      }
+    }
+    for (const node of path) memo.set(node, result);
+    return result;
+  };
 }
 
 /**
@@ -79,19 +93,27 @@ function inUserContent($: CheerioAPI, el: Element): boolean {
  * strength of its navigation menu and its footer.
  */
 function contentScope($: CheerioAPI): Cheerio<Element> {
-  const article = $('article').add($('[role]').filter((_, el) => rolesOf($, el).includes('article')));
+  const article = $('article').add($('[role]').filter((_, el) => rolesOf(el).includes('article')));
   if (article.length > 0) return article;
-  const main = $('main').add($('[role]').filter((_, el) => rolesOf($, el).includes('main')));
+  const main = $('main').add($('[role]').filter((_, el) => rolesOf(el).includes('main')));
   if (main.length > 0) return main;
   return $('body');
 }
 
-/** Elements inside the content region, with chrome and reader content dropped. */
-function contentElements($: CheerioAPI, scope: Cheerio<Element>, selector: string): Element[] {
-  return scope
-    .find(selector)
-    .toArray()
-    .filter((el) => !inChrome($, el) && !inUserContent($, el));
+/**
+ * Selects elements inside the content region, with chrome and reader content
+ * dropped. Selection starts at the document root and each candidate is tested
+ * against its ancestors, which is linear in the size of the page.
+ */
+function contentSelector($: CheerioAPI, scope: Cheerio<Element>): (selector: string) => Element[] {
+  const roots = new Set<AnyNode>(scope.toArray());
+  const insideScope = ancestryTest((el) => roots.has(el));
+  const inChrome = ancestryTest(isChrome);
+  const inUserContent = ancestryTest(isUserContent);
+  return (selector) =>
+    $(selector)
+      .toArray()
+      .filter((el): el is Element => isTag(el) && insideScope(el.parent) && !inChrome(el) && !inUserContent(el));
 }
 
 /** Landmark names present as either a tag or the matching ARIA role. */
@@ -103,7 +125,7 @@ function presentLandmarks($: CheerioAPI): string[] {
   $('main, article, header, footer, nav, section, [role]').each((_, el) => {
     const tagName = byTag.get(tagOf(el));
     if (tagName) found.add(tagName);
-    for (const role of rolesOf($, el)) {
+    for (const role of rolesOf(el)) {
       const roleName = byRole.get(role);
       if (roleName) found.add(roleName);
     }
@@ -207,11 +229,11 @@ function timeElementDates($: CheerioAPI): PageDate[] {
 }
 
 /** External hosts cited from the content region, ignoring paid and reader links. */
-function citedHosts($: CheerioAPI, scope: Cheerio<Element>, pageUrl: URL): Set<string> {
+function citedHosts($: CheerioAPI, contentElements: (selector: string) => Element[], pageUrl: URL): Set<string> {
   const baseHost = pageUrl.hostname.replace(/^www\./i, '').toLowerCase();
   const hosts = new Set<string>();
 
-  for (const el of contentElements($, scope, 'a[href]')) {
+  for (const el of contentElements('a[href]')) {
     const $el = $(el);
     const rel = ($el.attr('rel') || '').toLowerCase().split(/\s+/);
     if (rel.includes('sponsored') || rel.includes('ugc')) continue;
@@ -243,7 +265,7 @@ function citedHosts($: CheerioAPI, scope: Cheerio<Element>, pageUrl: URL): Set<s
 export function geoChecks(ctx: ScanContext): CheckResult[] {
   const { $, $text, site, schema, headingTexts, pageUrl, wordCount } = ctx;
   const out: CheckResult[] = [];
-  const scope = contentScope($text);
+  const contentElements = contentSelector($text, contentScope($text));
 
   // llms.txt. A probe that failed says nothing about whether the file exists.
   if (site.llmsTxt.found) {
@@ -328,21 +350,17 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
   // node that names an author, creator, or publisher counts.
   const schemaAuthor = schema.nodes.some((n) => !!(n.author || n.creator || n.publisher));
   const metaAuthor = !!metaByName($, 'author').first().attr('content')?.trim();
-  const markedUpByline =
-    contentElements($text, scope, '[rel], [itemprop]').filter((el) => {
-      const $el = $text(el);
-      return (
-        hasRelToken($el.attr('rel'), 'author') || ($el.attr('itemprop') || '').trim().toLowerCase() === 'author'
-      );
-    }).length > 0;
+  const markedUpByline = contentElements('[rel], [itemprop]').some(
+    (el) =>
+      hasRelToken(el.attribs?.rel, 'author') || (el.attribs?.itemprop || '').trim().toLowerCase() === 'author'
+  );
 
   // A bare class name is a styling hint, not a machine readable signal, so it
   // is reported rather than scored.
-  const styledByline =
-    contentElements($text, scope, '[class]').filter((el) => {
-      const classes = ($text(el).attr('class') || '').toLowerCase().split(/\s+/);
-      return classes.includes('author') || classes.includes('byline') || classes.includes('author-name');
-    }).length > 0;
+  const styledByline = contentElements('[class]').some((el) => {
+    const classes = (el.attribs?.class || '').toLowerCase().split(/\s+/);
+    return classes.includes('author') || classes.includes('byline') || classes.includes('author-name');
+  });
 
   const signals = [
     schemaAuthor && 'schema author or publisher',
@@ -437,7 +455,7 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
     if (firstH1Position === -1 && tagOf(el) === 'h1') firstH1Position = position;
   });
 
-  const candidates = contentElements($text, scope, 'p')
+  const candidates = contentElements('p')
     .map((el) => ({
       text: $text(el).text().replace(/\s+/g, ' ').trim(),
       afterH1: firstH1Position >= 0 && (order.get(el) ?? -1) > firstH1Position,
@@ -528,10 +546,9 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
   // Extractable blocks, counted inside the content only. Every site has a
   // navigation list and a footer list, so counting the whole document passes
   // every page and measures nothing.
-  const lists = contentElements($text, scope, 'ul, ol').filter(
-    (el) => $text(el).parents('ul, ol').length === 0
-  ).length;
-  const tables = contentElements($text, scope, 'table').length;
+  const inList = ancestryTest((el) => el.tagName === 'ul' || el.tagName === 'ol');
+  const lists = contentElements('ul, ol').filter((el) => !inList(el.parent)).length;
+  const tables = contentElements('table').length;
   const total = lists + tables;
 
   if (total >= 2) {
@@ -558,7 +575,7 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
 
   // Outbound citations from the content, so a footer link farm does not read as
   // sourcing. Paid and reader-submitted links are excluded for the same reason.
-  const hosts = citedHosts($text, scope, pageUrl);
+  const hosts = citedHosts($text, contentElements, pageUrl);
   if (hosts.size >= 2) {
     out.push({
       id: 'citations',
