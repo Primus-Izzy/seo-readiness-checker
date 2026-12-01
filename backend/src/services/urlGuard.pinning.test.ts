@@ -53,7 +53,7 @@ describe('DNS rebinding', () => {
     // The lookup handed to the connection ignores the hostname entirely, so the
     // second, hostile answer is never consulted.
     const lookup = pinnedLookup(vetted);
-    const seen: { address: string; family: number }[] = [];
+    const seen: { address: string | LookupAddress[]; family?: number }[] = [];
     lookup('rebind.example', {}, (error, address, family) => {
       assert.equal(error, null);
       seen.push({ address, family });
@@ -137,7 +137,7 @@ describe('DNS rebinding', () => {
     const vetted = await assertPublicHost(new URL('http://v6.example/'));
     assert.equal(vetted.family, 6);
 
-    const seen: number[] = [];
+    const seen: (number | undefined)[] = [];
     pinnedLookup(vetted)('v6.example', {}, (_error, _address, family) => seen.push(family));
     assert.deepEqual(seen, [6]);
   });

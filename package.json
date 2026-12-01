@@ -1,6 +1,6 @@
 {
   "name": "seo-readiness-checker",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A web-based platform for scanning websites and generating SEO readiness reports",
   "private": true,
   "workspaces": [
