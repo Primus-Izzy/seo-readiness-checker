@@ -6,7 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import type express from 'express';
-import { createApp, APP_VERSION } from './server.js';
+import { createApp, APP_VERSION, cacheControlFor, describeError, type AppOptions } from './server.js';
+import { SeoScanner } from './services/seoScanner.js';
+import { ServerBusyError } from './services/cache.js';
+import { UnsafeUrlError, UpstreamError } from './services/urlGuard.js';
 import { CHECK_DEFS } from './checks/catalog.js';
 import type { SeoReport } from './types/seo.js';
 
@@ -17,7 +20,7 @@ const FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
  * Builds an app with a specific environment and puts the previous values back,
  * so each scenario gets its own rate limit buckets and its own proxy setting.
  */
-function appWithEnv(env: Record<string, string | undefined>): express.Express {
+function appWithEnv(env: Record<string, string | undefined>, options: AppOptions = {}): express.Express {
   const saved: Record<string, string | undefined> = {};
   const full = { NODE_ENV: undefined, TRUST_PROXY: undefined, CORS_ORIGIN: undefined, ...env };
   for (const [key, value] of Object.entries(full)) {
@@ -26,7 +29,7 @@ function appWithEnv(env: Record<string, string | undefined>): express.Express {
     else process.env[key] = value;
   }
   try {
-    return createApp();
+    return createApp(options);
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key];
@@ -457,5 +460,159 @@ describe('static frontend and the SPA fallback', () => {
     assert.equal(res.status, 200);
     assert.match(res.headers.get('cache-control') ?? '', /immutable/);
     await res.arrayBuffer();
+  });
+});
+
+describe('version and static caching', () => {
+  test('/health reports the version in backend/package.json', async () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as { version: string };
+    assert.equal(APP_VERSION, pkg.version);
+    const root = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as {
+      version: string;
+    };
+    assert.equal(root.version, pkg.version, 'the root and backend package versions should agree');
+  });
+
+  test('hashed assets are immutable on POSIX and on Windows paths alike', () => {
+    assert.match(cacheControlFor('/app/frontend/dist/assets/index-abc123.js'), /immutable/);
+    assert.match(cacheControlFor('C:\\app\\frontend\\dist\\assets\\index-abc123.js'), /immutable/);
+    assert.equal(cacheControlFor('/app/frontend/dist/index.html'), 'no-cache');
+    assert.equal(cacheControlFor('C:\\app\\frontend\\dist\\robots.txt'), 'no-cache');
+  });
+});
+
+describe('error classification', () => {
+  test('each failure class gets its own status and a message written here', () => {
+    const connectionRefused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+    const badCertificate = Object.assign(new TypeError('fetch failed'), { cause: { code: 'CERT_HAS_EXPIRED' } });
+    const reset = Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET' } });
+    const cases: Array<[unknown, number, string | RegExp]> = [
+      [new UnsafeUrlError('Only ports 80 and 443 can be scanned'), 400, 'Only ports 80 and 443 can be scanned'],
+      [new ServerBusyError(), 503, /busy/],
+      [new UpstreamError('Failed to fetch page: HTTP 404 Not Found'), 502, 'Failed to fetch page: HTTP 404 Not Found'],
+      [new DOMException('The operation timed out.', 'TimeoutError'), 504, 'The site took too long to respond'],
+      [connectionRefused, 502, 'The site refused the connection'],
+      [badCertificate, 502, /TLS certificate could not be verified \(CERT_HAS_EXPIRED\)/],
+      [reset, 502, 'Could not connect to the site'],
+      [new RangeError('Maximum call stack size exceeded'), 500, 'The scan failed unexpectedly'],
+    ];
+    for (const [error, status, message] of cases) {
+      const described = describeError(error);
+      assert.equal(described.status, status, String(error));
+      if (typeof message === 'string') assert.equal(described.message, message);
+      else assert.match(described.message, message);
+    }
+  });
+});
+
+/** A scanner that never touches the network and reports what it was asked to do. */
+class FakeScanner extends SeoScanner {
+  calls: string[] = [];
+  running = 0;
+  peak = 0;
+  constructor(private readonly behaviour: (url: string) => Promise<SeoReport>) {
+    super();
+  }
+  override async scan(url: string): Promise<SeoReport> {
+    this.calls.push(url);
+    this.running++;
+    this.peak = Math.max(this.peak, this.running);
+    try {
+      return await this.behaviour(url);
+    } finally {
+      this.running--;
+    }
+  }
+}
+
+describe('scan routes under load and failure', () => {
+  test('a full scan queue is a 503 with Retry-After, not a hung socket', async () => {
+    const server = new TestServer();
+    const scanner = new FakeScanner(async () => {
+      throw new ServerBusyError();
+    });
+    await server.start(appWithEnv({}, { scanner }));
+    try {
+      const res = await server.post('/api/scan', { url: 'example.com' });
+      assert.equal(res.status, 503);
+      assert.ok(Number(res.headers.get('retry-after')) > 0);
+      assert.match(((await res.json()) as { error: string }).error, /busy/);
+    } finally {
+      await server.stop();
+    }
+  });
+
+  test('an unexpected failure is a 500 that leaks no internal detail', async () => {
+    const server = new TestServer();
+    const scanner = new FakeScanner(async () => {
+      throw new Error('ENOENT: /srv/secret/path.json');
+    });
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errors.push(args);
+    await server.start(appWithEnv({}, { scanner }));
+    try {
+      const res = await server.post('/api/scan', { url: 'example.com' });
+      assert.equal(res.status, 500);
+      const body = (await res.json()) as { error: string };
+      assert.equal(body.error, 'The scan failed unexpectedly');
+      assert.doesNotMatch(JSON.stringify(body), /secret/);
+      assert.equal(errors.length, 1, 'the detail belongs in the server log');
+    } finally {
+      console.error = original;
+      await server.stop();
+    }
+  });
+
+  test('a batch never holds more than two scan slots at once', async () => {
+    const server = new TestServer();
+    const scanner = new FakeScanner(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      throw new UpstreamError('Failed to fetch page: HTTP 500 Internal Server Error');
+    });
+    await server.start(appWithEnv({}, { scanner }));
+    try {
+      const urls = Array.from({ length: 10 }, (_, i) => `https://example.com/${i}`);
+      const res = await server.post('/api/scan/batch', { urls });
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as { data: { failed: number } };
+      assert.equal(body.data.failed, 10);
+      assert.equal(scanner.calls.length, 10);
+      assert.ok(scanner.peak <= 2, `a single batch held ${scanner.peak} slots`);
+    } finally {
+      await server.stop();
+    }
+  });
+
+  test('a batch of ten identical URLs fetches the page once and answers ten times', async () => {
+    SeoScanner.clearCache();
+    let fetches = 0;
+    const html = `<!doctype html><html lang="en"><head><title>Same page every time it is fetched</title></head><body><h1>Same</h1></body></html>`;
+    const scanner = new SeoScanner({
+      fetchPage: async (url) => {
+        fetches++;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const finalUrl = new URL(url.startsWith('http') ? url : `https://${url}`).href;
+        return { html, finalUrl, loadTime: 50, size: html.length, statusCode: 200, headers: {}, redirectChain: [finalUrl] };
+      },
+      fetchSite: async () => ({
+        robotsTxt: { found: false, text: '', outcome: 'absent' },
+        sitemap: { found: false, source: 'none', outcome: 'absent' },
+        faviconFallback: false,
+        llmsTxt: { found: false, outcome: 'absent' },
+      }),
+    });
+    const server = new TestServer();
+    await server.start(appWithEnv({}, { scanner }));
+    try {
+      const res = await server.post('/api/scan/batch', { urls: Array(10).fill('https://dup.example/') });
+      const body = (await res.json()) as { data: { results: Array<{ ok: boolean }>; scanned: number } };
+      assert.equal(body.data.results.length, 10);
+      assert.equal(body.data.scanned, 10);
+      assert.equal(fetches, 1);
+    } finally {
+      await server.stop();
+      SeoScanner.clearCache();
+    }
   });
 });

@@ -7,15 +7,25 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import type { Options as RateLimitOptions, RateLimitInfo } from 'express-rate-limit';
 import { SeoScanner, analyzePage } from './services/seoScanner.js';
-import { normalizeUrl, UnsafeUrlError } from './services/urlGuard.js';
+import { normalizeUrl, UnsafeUrlError, UpstreamError } from './services/urlGuard.js';
+import { Semaphore, ServerBusyError } from './services/cache.js';
 import { EMPTY_SITE_RESOURCES } from './checks/context.js';
 import { CATEGORY_LABELS, CHECK_DEFS } from './checks/catalog.js';
 import type { BatchScanItem } from './types/seo.js';
+import { APP_VERSION } from './version.js';
+
+export { APP_VERSION };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const APP_VERSION = '2.0.0';
 const MAX_BATCH_URLS = 10;
+/**
+ * Scan slots one batch may hold at once. The scanner has four, so a batch can
+ * never take every slot and leave single scans queueing behind it.
+ */
+const BATCH_CONCURRENCY = 2;
+/** Seconds a client is told to wait after a 503 from a full scan queue. */
+const BUSY_RETRY_AFTER_SECONDS = 10;
 const FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
 
 /** Ceiling on pasted markup, matching the byte cap on a fetched page. */
@@ -76,14 +86,49 @@ function sendRateLimited(
   res.status(options.statusCode).json(options.message);
 }
 
-function describeError(error: unknown): { status: number; message: string } {
-  if (error instanceof UnsafeUrlError) return { status: 400, message: error.message };
-  const message = error instanceof Error ? error.message : 'Failed to scan URL';
-  if (error instanceof DOMException && error.name === 'TimeoutError') {
+/** TLS failures worth naming, because the site owner can act on them. */
+const CERTIFICATE_ERROR = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ERR_TLS/i;
+
+/**
+ * undici reports every connection level failure as TypeError("fetch failed")
+ * with the real reason in `cause`. The reason is collapsed to a few fixed
+ * sentences so the response never echoes library internals.
+ */
+function describeConnectionFailure(error: TypeError): { status: number; message: string } {
+  const cause = (error as TypeError & { cause?: { code?: string } }).cause;
+  const code = typeof cause?.code === 'string' ? cause.code : '';
+  if (code === 'ECONNREFUSED') return { status: 502, message: 'The site refused the connection' };
+  if (code === 'UND_ERR_CONNECT_TIMEOUT' || code === 'ETIMEDOUT') {
     return { status: 504, message: 'The site took too long to respond' };
   }
-  // Upstream fetch failures are the target site's problem, not ours.
-  return { status: 502, message };
+  if (CERTIFICATE_ERROR.test(code)) {
+    return { status: 502, message: `The site's TLS certificate could not be verified (${code})` };
+  }
+  return { status: 502, message: 'Could not connect to the site' };
+}
+
+/**
+ * Status codes say whose problem a failure is: 400 the request, 502 and 504 the
+ * target site, 503 this server's queue, 500 a bug here. Only messages this code
+ * wrote itself reach the caller; anything unexpected is logged and summarised.
+ */
+export function describeError(error: unknown): { status: number; message: string } {
+  if (error instanceof UnsafeUrlError) return { status: 400, message: error.message };
+  if (error instanceof ServerBusyError) return { status: 503, message: error.message };
+  if (error instanceof UpstreamError) return { status: 502, message: error.message };
+  if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+    return { status: 504, message: 'The site took too long to respond' };
+  }
+  if (error instanceof TypeError && error.message === 'fetch failed') return describeConnectionFailure(error);
+  return { status: 500, message: 'The scan failed unexpectedly' };
+}
+
+/** One line about an upstream failure, including its cause, for the server log only. */
+function describeCause(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const cause = (error as Error & { cause?: unknown }).cause;
+  const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : '';
+  return detail ? `${error.message} (${detail})` : error.message;
 }
 
 /**
@@ -124,12 +169,27 @@ function describeBodyError(err: Error & { type?: string }): string | null {
 }
 
 /**
+ * Cache policy for a built frontend file. Hashed asset filenames can be cached
+ * hard; the HTML shell and the root files cannot. The separator class keeps
+ * this working on Windows paths too.
+ */
+export function cacheControlFor(filePath: string): string {
+  return /[\\/]assets[\\/]/.test(filePath) ? 'public, max-age=31536000, immutable' : 'no-cache';
+}
+
+export interface AppOptions {
+  /** The scanner behind /api/scan and /api/scan/batch. Tests pass one with stubbed fetches. */
+  scanner?: SeoScanner;
+}
+
+/**
  * Builds the configured app without opening a socket, so tests can mount it on
  * an ephemeral port. Every environment variable is read here rather than at
  * module scope so a test can build an app per scenario.
  */
-export function createApp(): express.Express {
+export function createApp(options: AppOptions = {}): express.Express {
   const app = express();
+  const scanner = options.scanner ?? new SeoScanner();
   const isProduction = process.env.NODE_ENV === 'production';
   const startedAt = Date.now();
 
@@ -225,12 +285,13 @@ export function createApp(): express.Express {
     }
 
     try {
-      const scanner = new SeoScanner();
       const report = await scanner.scan(url, { noCache: req.body?.noCache === true });
       res.json({ success: true, data: report });
     } catch (error) {
       const { status, message } = describeError(error);
-      if (status >= 500) console.error(`Scan error for ${url}:`, message);
+      if (status === 500) console.error(`Scan error for ${url}:`, error);
+      else if (status >= 500) console.warn(`Scan of ${url} failed (${status}):`, describeCause(error));
+      if (status === 503) res.setHeader('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
       res.status(status).json({ success: false, error: message });
     }
   });
@@ -304,15 +365,19 @@ export function createApp(): express.Express {
       return res.status(400).json({ success: false, error: 'No valid URLs supplied' });
     }
 
-    const scanner = new SeoScanner();
+    // A lane of its own: the batch runs at most two scans at a time, so the
+    // other scan slots stay free for everybody else.
+    const lane = new Semaphore(BATCH_CONCURRENCY);
     const results: BatchScanItem[] = await Promise.all(
       urls.map(async (url): Promise<BatchScanItem> => {
         try {
           normalizeUrl(url);
-          const report = await scanner.scan(url);
+          const report = await lane.run(() => scanner.scan(url));
           return { url, ok: true, report };
         } catch (error) {
-          return { url, ok: false, error: describeError(error).message };
+          const { status, message } = describeError(error);
+          if (status === 500) console.error(`Batch scan error for ${url}:`, error);
+          return { url, ok: false, error: message };
         }
       })
     );
@@ -332,15 +397,7 @@ export function createApp(): express.Express {
   if (isProduction) {
     app.use(
       express.static(FRONTEND_DIST, {
-        setHeaders: (res, filePath) => {
-          // Hashed asset filenames can be cached hard; the HTML shell cannot.
-          // The separator class keeps this working on Windows paths too.
-          if (/[\\/]assets[\\/]/.test(filePath)) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-          } else {
-            res.setHeader('Cache-Control', 'no-cache');
-          }
-        },
+        setHeaders: (res, filePath) => res.setHeader('Cache-Control', cacheControlFor(filePath)),
       })
     );
     app.get(/^\/(?!api(?:\/|$)).*/, (req, res, next) => {
