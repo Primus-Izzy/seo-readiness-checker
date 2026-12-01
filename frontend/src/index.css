@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 /*
- * Design tokens. See DESIGN.md at the repository root for the reasoning.
+ * Design tokens. See docs/design.md for the reasoning.
  *
  * The canvas is neutral and the accent is spent sparingly: green marks a primary
  * action or a passing check, and nothing else. Rank is carried by elevation,
@@ -22,8 +22,10 @@
  *   --gauge-track   the unfilled remainder of a ring or bar, a neutral of its
  *                   own so a low score is never drawn in the reassuring hue
  *
- * Every text pair below clears WCAG AA (4.5:1) and every structural hairline
- * clears 3:1 against the surface it separates.
+ * Every text pair below clears WCAG AA (4.5:1) against the canvas, the surface
+ * and the sunken well, in both themes and in print. src/lib/contrast.test.ts
+ * measures every one of those pairs, so a token change that breaks one fails
+ * the build instead of shipping.
  */
 :root {
   --bg: #f1f5f9;
@@ -35,7 +37,7 @@
 
   --ink: #0f172a;
   --ink2: #475569;
-  --ink3: #64748b;
+  --ink3: #5f6e82;
 
   --primary: #15803d;
   --primary-hover: #166534;
@@ -46,7 +48,7 @@
   --pass-bg: #f0fdf4;
   --pass-border: #a7e5be;
 
-  --warn: #a16207;
+  --warn: #9c5f07;
   --warn-bg: #fefce8;
   --warn-border: #f2dc94;
 
@@ -54,7 +56,7 @@
   --fail-bg: #fef2f2;
   --fail-border: #f5b5b5;
 
-  --muted: #64748b;
+  --muted: #5f6e82;
   --muted-bg: #f8fafc;
   --muted-border: #d7dee7;
 
@@ -273,7 +275,7 @@ body {
     --pass: #15803d;
     --pass-bg: #ffffff;
     --pass-border: #a3a3a3;
-    --warn: #a16207;
+    --warn: #9c5f07;
     --warn-bg: #ffffff;
     --warn-border: #a3a3a3;
     --fail: #b91c1c;
