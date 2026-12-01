@@ -7,6 +7,14 @@ import type { SiteResources } from './context.js';
 
 const words = Array.from({ length: 340 }, (_, i) => `word${i}`).join(' ');
 
+/** An ISO date this many days before today, so freshness verdicts do not expire. */
+function isoDaysAgo(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 const RICH_SITE: SiteResources = {
   robotsTxt: { found: true, text: 'User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml' },
   sitemap: { found: true, url: 'https://example.com/sitemap.xml', source: 'robots' },
@@ -34,7 +42,7 @@ const GOOD_HTML = `<!doctype html>
   <meta name="twitter:image" content="https://example.com/img.png">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Article","author":{"@type":"Person","name":"A Writer"},
-   "datePublished":"2026-06-01","dateModified":"2026-08-01"}
+   "datePublished":"${isoDaysAgo(120)}","dateModified":"${isoDaysAgo(30)}"}
   </script>
 </head>
 <body>
@@ -96,10 +104,26 @@ describe('report structure', () => {
     assert.equal(new Set(ids).size, ids.length, 'duplicate check ids would be counted twice in the score');
   });
 
-  test('a well built page scores highly and rates Good', () => {
+  test('every catalog check is emitted exactly once', () => {
+    // Deleting a whole check module used to leave the suite green.
+    const ids = build(GOOD_HTML).checks.map((c) => c.id).sort();
+    assert.deepEqual(ids, Object.keys(CHECK_DEFS).sort());
+  });
+
+  test('a well built page scores 99 and rates Good', () => {
+    // Pinned exactly: the old ">= 85" floor absorbed three weight-5 checks
+    // regressing to fail without the suite noticing.
     const report = build(GOOD_HTML);
-    assert.ok(report.score >= 85, `expected 85 or more, got ${report.score}`);
+    assert.equal(report.score, 99);
     assert.equal(report.rating.band, 'good');
+    assert.deepEqual(report.summary, { passed: 55, warnings: 1, failed: 0, info: 3, total: 59 });
+    const notPassing = report.checks.filter((c) => c.status !== 'pass').map((c) => `${c.id}:${c.status}`);
+    assert.deepEqual(notPassing.sort(), [
+      'answer-schema:warning',
+      'form-labels:info',
+      'hreflang:info',
+      'iframe-title:info',
+    ]);
   });
 
   test('an empty page rates Start Here', () => {
@@ -108,11 +132,20 @@ describe('report structure', () => {
     assert.equal(report.rating.band, 'start-here');
   });
 
-  test('summary counts match the check list', () => {
-    const report = build(GOOD_HTML);
-    const { passed, warnings, failed, info, total } = report.summary;
-    assert.equal(passed + warnings + failed + info, total);
-    assert.equal(total, report.checks.length);
+  test('summary counts match an independent count of the check list', () => {
+    // Counted here from the checks themselves rather than checking that the
+    // buckets add up, which held however wrong the bucketing was.
+    for (const html of [GOOD_HTML, '<html><head></head><body><p>short</p></body></html>']) {
+      const report = build(html);
+      const count = (status: CheckStatus) => report.checks.filter((c) => c.status === status).length;
+      assert.deepEqual(report.summary, {
+        passed: count('pass'),
+        warnings: count('warning'),
+        failed: count('fail'),
+        info: count('info'),
+        total: report.checks.length,
+      });
+    }
   });
 
   test('recommendations are ordered by recoverable score points', () => {
@@ -410,5 +443,32 @@ describe('GEO and AEO checks', () => {
   test('pages without semantic landmarks fail', () => {
     const html = '<html><body><div><h1>Title</h1></div></body></html>';
     assert.equal(statusOf(build(html), 'semantic-structure'), 'fail');
+  });
+});
+
+describe('what a hostile page can put into a report', () => {
+  test('20,000 unique JSON-LD types leave a small report with a short type list', () => {
+    const types = Array.from({ length: 20_000 }, (_, i) => `"CustomType${i}"`).join(',');
+    const html = GOOD_HTML.replace('</head>', `<script type="application/ld+json">{"@type":[${types}]}</script></head>`);
+    const report = build(html);
+    assert.ok(report.details.schemaTypes.length <= 20, `got ${report.details.schemaTypes.length} types`);
+    const bytes = JSON.stringify(report).length;
+    assert.ok(bytes < 256 * 1024, `report is ${bytes} bytes`);
+  });
+
+  test('a very long type name is shortened in the details', () => {
+    const html = GOOD_HTML.replace(
+      '</head>',
+      `<script type="application/ld+json">{"@type":"${'T'.repeat(5000)}"}</script></head>`
+    );
+    for (const type of build(html).details.schemaTypes) assert.ok(type.length <= 81, `${type.length} chars`);
+  });
+
+  test('page text quoted in a message is capped like a value', () => {
+    const html = GOOD_HTML.replace('content="article"', `content="${'x'.repeat(100_000)}"`);
+    const ogType = build(html).checks.find((c) => c.id === 'og-type');
+    assert.equal(ogType?.status, 'warning');
+    assert.ok((ogType?.message.length ?? 0) <= 520, `message is ${ogType?.message.length} chars`);
+    assert.ok(String(ogType?.value ?? '').length <= 520);
   });
 });
