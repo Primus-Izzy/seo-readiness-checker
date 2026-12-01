@@ -32,7 +32,8 @@ export interface SeoCheck {
 export interface CategoryScore {
   id: CategoryId;
   label: string;
-  score: number;
+  /** Null when every check in the category was informational: nothing to measure. */
+  score: number | null;
   passed: number;
   warnings: number;
   failed: number;

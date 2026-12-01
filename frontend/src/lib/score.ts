@@ -1,5 +1,3 @@
-import type { RatingBand } from '../types/seo';
-
 /**
  * Colour for a score.
  *
@@ -12,8 +10,4 @@ export function scoreColor(score: number): string {
   if (score >= 85) return 'var(--pass)';
   if (score >= 50) return 'var(--warn)';
   return 'var(--fail)';
-}
-
-export function bandColor(band: RatingBand): string {
-  return band === 'good' ? 'var(--pass)' : band === 'start-here' ? 'var(--fail)' : 'var(--warn)';
 }

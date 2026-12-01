@@ -404,7 +404,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
       new Set(
         [...report.categories]
           .filter((cat) => cat.failed > 0)
-          .sort((a, b) => b.failed - a.failed || a.score - b.score)
+          .sort((a, b) => b.failed - a.failed || (a.score ?? 0) - (b.score ?? 0))
           .slice(0, 1)
           .map((cat) => cat.id)
       ),
@@ -471,7 +471,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             )}
           </div>
 
-          <ScoreRing score={report.score} size={148} label="out of 100" />
+          <ScoreRing score={report.score} label="out of 100" />
         </div>
 
         {/* One row of three counts, backed by the shape of the report. */}
@@ -649,7 +649,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
           const checks = checksByCategory.get(cat.id) ?? [];
           const open = printing || openCategories.has(cat.id);
           const empty = checks.length === 0;
-          const scoreText = cat.total === 0 ? 'n/a' : String(cat.score);
+          const scoreText = cat.score === null ? 'n/a' : String(cat.score);
 
           return (
             <details
@@ -685,7 +685,7 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
                 </div>
                 <span
                   className="text-section font-semibold"
-                  style={{ color: cat.total === 0 ? 'var(--ink3)' : scoreColor(cat.score) }}
+                  style={{ color: cat.score === null ? 'var(--ink3)' : scoreColor(cat.score) }}
                 >
                   {scoreText}
                 </span>

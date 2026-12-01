@@ -56,12 +56,16 @@ function useMountedValue(value: number, initial = 0): number {
 
 interface ScoreRingProps {
   score: number;
-  size?: number;
   label?: string;
 }
 
-export function ScoreRing({ score, size = 148, label }: ScoreRingProps) {
-  const stroke = size >= 100 ? 10 : 7;
+/** The verdict card's dial is the only ring in the product, so it has one size. */
+const RING_SIZE = 148;
+const RING_STROKE = 10;
+
+export function ScoreRing({ score, label }: ScoreRingProps) {
+  const size = RING_SIZE;
+  const stroke = RING_STROKE;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, score));
