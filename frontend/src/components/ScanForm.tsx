@@ -113,7 +113,8 @@ export default function ScanForm({ onScan, loading, value, onValueChange, compac
         {form}
 
         <p className="mx-auto mt-4 max-w-prose text-caption text-ink3">
-          No sign-up. Your scan history is kept in this browser and nothing is stored on the server.
+          No sign-up. Your scan history stays in this browser. The server keeps each report in memory for five
+          minutes, then forgets it, and writes nothing to disk.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-caption">

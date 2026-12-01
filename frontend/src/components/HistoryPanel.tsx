@@ -153,8 +153,9 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
             Every page you scan is listed here, so you can reopen one without retyping the address.
           </p>
           <p className="mt-2 max-w-prose text-caption text-ink3">
-            The list is written to this browser and read back by nobody else. Nothing about your scans is kept on the
-            server. Run a scan above and the first entry appears here.
+            The list is written to this browser and read back by nobody else. The server only holds a finished report
+            in memory for five minutes, so a repeat scan does not hit the site again. Run a scan above and the first
+            entry appears here.
           </p>
         </div>
       ) : (

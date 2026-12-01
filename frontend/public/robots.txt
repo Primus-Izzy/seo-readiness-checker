@@ -6,23 +6,16 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-# Named AI crawlers, allowed explicitly so the intent is unambiguous.
+# Named AI crawlers, allowed explicitly so the intent is unambiguous. A named
+# group replaces the * group for that crawler, so each one repeats the /api/ rule.
 User-agent: GPTBot
-Allow: /
-
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Claude-User
-Allow: /
-
+User-agent: Claude-SearchBot
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Google-Extended
 Allow: /
+Disallow: /api/
 
 Sitemap: %VITE_SITE_URL%/sitemap.xml

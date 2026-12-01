@@ -80,10 +80,11 @@ export default function ApiDocs() {
         <p className="eyebrow">Reference</p>
         <h1 className="mt-2 text-title font-bold text-ink">API</h1>
         <p className="mt-3 max-w-prose text-base text-ink2">
-          The scanner is a JSON API. No key is needed. Requests are rate limited per IP: 60 calls to{' '}
+          The scanner is a JSON API. No key is needed. Requests are rate limited per IP, every 15 minutes: 200
+          requests across all of <code className="font-mono text-sm">/api</code>, 60 calls to{' '}
           <code className="font-mono text-sm">/api/scan</code> and{' '}
-          <code className="font-mono text-sm">/api/analyze</code> combined, and 10 batch scans, every 15 minutes.
-          Scan results are cached for five minutes per URL.
+          <code className="font-mono text-sm">/api/analyze</code> combined, and 10 batch scans. Scan results are
+          cached in memory for five minutes per URL.
         </p>
       </header>
 
@@ -122,8 +123,9 @@ export default function ApiDocs() {
     "finalUrl": "https://example.com/",
     "score": 74,
     "rating": { "band": "fair", "label": "Fair", "summary": "..." },
-    "summary": { "passed": 38, "warnings": 9, "failed": 6, "info": 5, "total": 59 },
+    "summary": { "passed": 39, "warnings": 9, "failed": 6, "info": 5, "total": 59 },
     "categories": [ { "id": "meta", "label": "Meta & Indexing", "score": 88, ... } ],
+    // A category whose checks all came back "info" has "score": null.
     "checks": [ { "id": "title", "status": "pass", "message": "...", "fix": "..." } ],
     "recommendations": [ { "id": "h1", "impact": "high", "fix": "..." } ],
     "details": { "statusCode": 200, "loadTimeMs": 412, ... }
@@ -134,10 +136,11 @@ export default function ApiDocs() {
               {
                 code: '400',
                 meaning:
-                  'No url in the body, or the URL was rejected before any request went out, for example a private address or an unsupported scheme.',
+                  'No url in the body, or the URL was refused: a private address, a port other than 80 or 443, or an unsupported scheme. A redirect to a private address is refused the same way, after the first request.',
               },
               { code: '429', meaning: 'The 60 scans per 15 minutes were used up. Retry-After says how long to wait.' },
-              { code: '502', meaning: 'The target site failed to respond properly.' },
+              { code: '502', meaning: 'The target site failed: an error status, a non-HTML response, a page over 2 MB, or no connection.' },
+              { code: '503', meaning: 'Every scan slot is busy. Retry-After says when to try again.' },
               { code: '504', meaning: 'The target site took too long to respond.' },
             ]}
           />
@@ -163,8 +166,9 @@ export default function ApiDocs() {
 }
 
 Same report shape as /api/scan. Because nothing is fetched, robots.txt, the
-sitemap, llms.txt, AI crawler access, response time and compression report as
-"info" rather than as absent, and header checks such as HSTS see no headers.`}
+sitemap, llms.txt, AI crawler access, response time, and every check that reads
+a response header (compression, HSTS, X-Content-Type-Options, X-Robots-Tag)
+report as "info": not evaluated, rather than absent.`}
             codes={[
               { code: '200', meaning: 'The report was built from the HTML you sent.' },
               { code: '400', meaning: 'No url, no html, or a URL that is not a usable http or https address.' },
@@ -200,7 +204,7 @@ sitemap, llms.txt, AI crawler access, response time and compression report as
               {
                 code: '200',
                 meaning:
-                  'The batch ran. A URL that failed is reported inside results with ok false, not as an HTTP error.',
+                  'The batch ran, two pages at a time. A URL that failed is reported inside results with ok false, not as an HTTP error.',
               },
               { code: '400', meaning: 'No urls array, an empty one, more than 10 entries, or nothing usable in it.' },
               { code: '429', meaning: 'The 10 batches per 15 minutes were used up. Retry-After says how long to wait.' },
@@ -244,10 +248,12 @@ sitemap, llms.txt, AI crawler access, response time and compression report as
             <h2 className="text-section font-semibold text-ink">Errors</h2>
             <p className="mt-2 max-w-prose text-sm text-ink2">
               Failures return <code className="font-mono text-sm">{'{ "success": false, "error": "..." }'}</code> with
-              a status that says whose problem it is. 400 means the URL was rejected before any request went out, for
-              example a private address or an unsupported scheme. 413 means the request body was too large, which for{' '}
-              <code className="font-mono text-sm">/api/analyze</code> means HTML over 2 MB. 502 means the target site
-              failed to respond properly, 504 means it timed out, and 429 means you hit the rate limit.
+              a status that says whose problem it is. 400 means the request or the URL was refused, for example a
+              private address, a non-standard port or an unsupported scheme, including a redirect that leads to one.
+              413 means the request body was too large, which for{' '}
+              <code className="font-mono text-sm">/api/analyze</code> means HTML over 2 MB. 429 means you hit a rate
+              limit and 503 that every scan slot is busy; both carry Retry-After. 502 means the target site failed to
+              respond properly and 504 that it timed out. 500 is a fault in the scanner itself.
             </p>
           </section>
 

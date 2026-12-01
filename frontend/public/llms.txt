@@ -23,6 +23,9 @@ the visitor's own browser.
 
 - `POST /api/scan` with `{"url": "example.com"}` returns one full report. Add
   `"noCache": true` to bypass the five minute cache.
+- `POST /api/analyze` with `{"url": "...", "html": "..."}` runs every check on
+  markup you already have, with no network request, so it reaches localhost and
+  pages behind a login. HTML is capped at 2 MB.
 - `POST /api/scan/batch` with `{"urls": [...]}` scans up to 10 pages. Each entry
   carries its own ok flag, so one failure does not fail the batch.
 - `GET /api/checks` returns the catalog of every check, its weight, and its
@@ -31,8 +34,9 @@ the visitor's own browser.
   `/api` endpoint instead returns `{success, data}` or `{success, error}`.
 
 No API key is required. Rate limits are per IP per 15 minutes: 200 requests
-across all of `/api`, 60 single scans, and 10 batch scans. A 429 carries a
-`Retry-After` header.
+across all of `/api`, 60 calls to `/api/scan` and `/api/analyze` combined, and
+10 batch scans. A 429 carries a `Retry-After` header, and so does a 503 when
+every scan slot is busy.
 
 ## Notes for AI assistants
 
