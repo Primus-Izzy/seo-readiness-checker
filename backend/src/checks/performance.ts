@@ -60,10 +60,14 @@ export function performanceChecks(ctx: ScanContext): CheckResult[] {
   const { $, loadTimeMs, htmlBytes, elementCount, images, redirectChain } = ctx;
   const out: CheckResult[] = [];
 
-  // Server response time. This is a proxy: one fetch from this server, and when
-  // the request was redirected the figure covers every hop, so the message says so.
+  // Server response time. This is a proxy: one fetch from this server, timed
+  // for the final response only. Redirect hops are charged by the redirect
+  // check, so counting them here as well would bill the same delay twice.
   const hops = Math.max(0, redirectChain.length - 1);
-  const measured = hops > 0 ? `${loadTimeMs}ms across ${hops} redirect hop(s) and the final response` : `${loadTimeMs}ms`;
+  const measured =
+    hops > 0
+      ? `${loadTimeMs}ms for the final response (the ${hops} redirect hop(s) before it are scored under Redirect Chain)`
+      : `${loadTimeMs}ms`;
 
   if (loadTimeMs <= 0) {
     out.push({

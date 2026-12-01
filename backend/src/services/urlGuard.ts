@@ -2,6 +2,8 @@ import { lookup as dnsLookup } from 'node:dns';
 import type { LookupAddress } from 'node:dns';
 import { isIP } from 'node:net';
 import { Agent, fetch as undiciFetch } from 'undici';
+import type { ProbeOutcome } from '../checks/context.js';
+import { APP_VERSION } from '../version.js';
 
 const MAX_REDIRECTS = 5;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -12,13 +14,24 @@ const PROBE_MAX_BYTES = 200 * 1024;
 export const ROBOTS_MAX_BYTES = 500 * 1024;
 const DNS_TIMEOUT_MS = 3_000;
 
-const USER_AGENT =
-  'Mozilla/5.0 (compatible; SEOReadinessChecker/2.0; +https://github.com/Primus-Izzy/seo-readiness-checker)';
+const USER_AGENT = `Mozilla/5.0 (compatible; SEOReadinessChecker/${APP_VERSION}; +https://github.com/Primus-Izzy/seo-readiness-checker)`;
 
 export class UnsafeUrlError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'UnsafeUrlError';
+  }
+}
+
+/**
+ * The target site answered, but not with something that can be scanned: an
+ * error status, a non-HTML body, a page over the size cap, or a redirect loop.
+ * These messages are written here, so they are safe to show the caller.
+ */
+export class UpstreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UpstreamError';
   }
 }
 
@@ -369,7 +382,7 @@ async function readCapped(
       if (size > maxBytes) {
         await reader.cancel();
         if (onOverflow === 'throw') {
-          throw new Error(`Page is too large to scan (over ${Math.round(maxBytes / 1024 / 1024)} MB of HTML)`);
+          throw new UpstreamError(`Page is too large to scan (over ${Math.round(maxBytes / 1024 / 1024)} MB of HTML)`);
         }
         truncated = true;
         break;
@@ -383,6 +396,11 @@ async function readCapped(
 export interface FetchResult {
   html: string;
   finalUrl: string;
+  /**
+   * Milliseconds for the final response alone: connect, request, and the whole
+   * body. DNS resolution and the redirect hops before it are left out, because
+   * the redirect check already charges for those hops.
+   */
   loadTime: number;
   size: number;
   statusCode: number;
@@ -403,11 +421,11 @@ export interface FetchOptions {
 export async function safeFetchPage(input: string, options: FetchOptions = {}): Promise<FetchResult> {
   let url = normalizeUrl(input);
   const redirectChain: string[] = [url.href];
-  const startTime = Date.now();
 
   for (let redirects = 0; ; redirects++) {
     const vetted = await assertPublicHost(url);
     const agent = pinnedAgent(url, vetted);
+    const hopStart = Date.now();
 
     try {
       const response = await undiciFetch(url, {
@@ -424,8 +442,8 @@ export async function safeFetchPage(input: string, options: FetchOptions = {}): 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
         await response.body?.cancel();
-        if (!location) throw new Error('Redirect response missing Location header');
-        if (redirects >= MAX_REDIRECTS) throw new Error('Too many redirects');
+        if (!location) throw new UpstreamError('Redirect response missing Location header');
+        if (redirects >= MAX_REDIRECTS) throw new UpstreamError('Too many redirects');
         url = normalizeUrl(new URL(location, url).href);
         redirectChain.push(url.href);
         continue;
@@ -433,13 +451,15 @@ export async function safeFetchPage(input: string, options: FetchOptions = {}): 
 
       if (!response.ok) {
         await response.body?.cancel();
-        throw new Error(`Failed to fetch page: HTTP ${response.status} ${response.statusText}`);
+        throw new UpstreamError(`Failed to fetch page: HTTP ${response.status} ${response.statusText}`.trim());
       }
 
       const contentType = response.headers.get('content-type') || '';
       if (contentType && !/text\/html|application\/xhtml/i.test(contentType)) {
         await response.body?.cancel();
-        throw new Error(`URL did not return an HTML page (content-type: ${contentType})`);
+        throw new UpstreamError(
+          `URL did not return an HTML page (content-type: ${contentType.slice(0, 100)})`
+        );
       }
 
       const { buffer, size } = await readCapped(response.body, MAX_RESPONSE_BYTES, 'throw');
@@ -447,7 +467,7 @@ export async function safeFetchPage(input: string, options: FetchOptions = {}): 
       return {
         html: decodeBody(buffer, contentType),
         finalUrl: url.href,
-        loadTime: Date.now() - startTime,
+        loadTime: Date.now() - hopStart,
         size,
         statusCode: response.status,
         headers: Object.fromEntries(response.headers.entries()),
@@ -459,9 +479,6 @@ export async function safeFetchPage(input: string, options: FetchOptions = {}): 
   }
 }
 
-/** What a probe learned about a file: we read it, the server said it is gone, or we could not tell. */
-export type ProbeOutcome = 'found' | 'absent' | 'unavailable';
-
 export interface ProbeResult {
   ok: boolean;
   /**
@@ -470,7 +487,6 @@ export interface ProbeResult {
    * never read 'unavailable' as "the file is not there".
    */
   outcome: ProbeOutcome;
-  status?: number;
   contentType?: string;
   text?: string;
   /** true when the body hit the byte cap, so directives further down were never read. */
@@ -482,19 +498,6 @@ export interface ProbeOptions {
   signal?: AbortSignal;
   /** Byte cap for the body. Larger for robots.txt than for the other files. */
   maxBytes?: number;
-}
-
-/**
- * Probe outcomes for the site level files, carried alongside SiteResources until
- * context.ts declares them itself. Read the outcome before the boolean.
- */
-export interface SiteResourceOutcomes {
-  robotsTxtOutcome?: ProbeOutcome;
-  /** true when robots.txt was cut at the byte cap, so a later rule may be missing. */
-  robotsTxtTruncated?: boolean;
-  sitemapOutcome?: ProbeOutcome;
-  llmsTxtOutcome?: ProbeOutcome;
-  faviconOutcome?: ProbeOutcome;
 }
 
 /** A 404 or a 410 is a real answer. Everything else means we could not read the file. */
@@ -528,14 +531,14 @@ export async function safeProbe(target: string, options: ProbeOptions = {}): Pro
         if (response.status >= 300 && response.status < 400) {
           const location = response.headers.get('location');
           await response.body?.cancel();
-          if (!location) return { ok: false, outcome: 'unavailable', status: response.status };
+          if (!location) return { ok: false, outcome: 'unavailable' };
           url = normalizeUrl(new URL(location, url).href);
           continue;
         }
 
         if (!response.ok) {
           await response.body?.cancel();
-          return { ok: false, outcome: outcomeForStatus(response.status), status: response.status };
+          return { ok: false, outcome: outcomeForStatus(response.status) };
         }
 
         const contentType = response.headers.get('content-type') || '';
@@ -547,14 +550,7 @@ export async function safeProbe(target: string, options: ProbeOptions = {}): Pro
           if (lastBreak > 0) text = text.slice(0, lastBreak + 1);
         }
 
-        return {
-          ok: true,
-          outcome: 'found',
-          status: response.status,
-          contentType,
-          text,
-          truncated,
-        };
+        return { ok: true, outcome: 'found', contentType, text, truncated };
       } finally {
         void agent.destroy().catch(() => undefined);
       }

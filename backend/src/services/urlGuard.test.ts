@@ -1,6 +1,17 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeUrl, assertPublicHost, UnsafeUrlError } from './urlGuard.js';
+import {
+  assertPublicHost,
+  normalizeUrl,
+  outcomeForStatus,
+  setHostResolverForTests,
+  UnsafeUrlError,
+} from './urlGuard.js';
+
+const PRIVATE_LITERAL = {
+  name: 'UnsafeUrlError',
+  message: 'Scanning private or reserved IP addresses is not allowed',
+};
 
 describe('normalizeUrl', () => {
   test('adds https:// to bare domains', () => {
@@ -64,5 +75,82 @@ describe('assertPublicHost (SSRF guard)', () => {
 
   test('allows public IP literals', async () => {
     await assert.doesNotReject(assertPublicHost(new URL('http://8.8.8.8/')));
+  });
+});
+
+describe('refusals name the right reason (T2)', () => {
+  afterEach(() => setHostResolverForTests(null));
+
+  // Asserting the message, not just the class, is what proves the IPv6 literal
+  // branch runs: with the brackets left on, the same URLs were refused for
+  // failing DNS, which is the right outcome for the wrong reason.
+  const literals: Array<[string, string]> = [
+    ['http://[::1]/', 'loopback'],
+    ['http://[64:ff9b::a9fe:a9fe]/', 'NAT64 wrapping the metadata address'],
+    ['http://[2002:a9fe:a9fe::]/', '6to4 wrapping the metadata address'],
+    ['http://[fec0::1]/', 'site-local'],
+    ['http://[fd00::1]/', 'unique local'],
+    ['http://[::ffff:169.254.169.254]/', 'IPv4-mapped metadata address'],
+  ];
+  for (const [url, label] of literals) {
+    test(`${label} (${url}) is refused as a private literal`, async () => {
+      setHostResolverForTests(async () => {
+        throw new Error('a literal must never reach DNS');
+      });
+      await assert.rejects(assertPublicHost(new URL(url)), PRIVATE_LITERAL);
+      assert.throws(() => normalizeUrl(url), PRIVATE_LITERAL);
+    });
+  }
+
+  test('a public IPv6 literal is accepted without any DNS lookup', async () => {
+    setHostResolverForTests(async () => {
+      throw new Error('a literal must never reach DNS');
+    });
+    assert.deepEqual(await assertPublicHost(new URL('http://[2001:4860:4860::8888]/')), {
+      address: '2001:4860:4860::8888',
+      family: 6,
+    });
+  });
+
+  test('a non-standard port is refused by name', () => {
+    assert.throws(() => normalizeUrl('http://example.com:9200/'), {
+      name: 'UnsafeUrlError',
+      message: 'Only ports 80 and 443 can be scanned',
+    });
+  });
+
+  test('a file URL is refused for its scheme, not as a bad hostname', () => {
+    assert.throws(() => normalizeUrl('file:///etc/passwd'), {
+      name: 'UnsafeUrlError',
+      message: 'Only http and https URLs are supported',
+    });
+  });
+
+  test('a resolver that never answers is abandoned after about three seconds', async (t) => {
+    setHostResolverForTests(() => new Promise(() => undefined));
+    // The guard's deadline timer is unref'd so it never holds a shutting down
+    // server open; a running server keeps the loop alive, and this does here.
+    const keepAlive = setTimeout(() => undefined, 10_000);
+    t.after(() => clearTimeout(keepAlive));
+    const started = Date.now();
+    await assert.rejects(assertPublicHost(new URL('http://hangs.example/')), {
+      name: 'UnsafeUrlError',
+      message: 'Timed out resolving hostname: hangs.example',
+    });
+    const elapsed = Date.now() - started;
+    assert.ok(elapsed >= 2500 && elapsed < 6000, `gave up after ${elapsed}ms`);
+  });
+});
+
+describe('probe outcomes (T11)', () => {
+  test('only 404 and 410 mean the file is absent', () => {
+    assert.equal(outcomeForStatus(404), 'absent');
+    assert.equal(outcomeForStatus(410), 'absent');
+  });
+
+  test('a rate limit, a server error or an odd status means the answer is unknown', () => {
+    for (const status of [401, 403, 429, 500, 502, 503, 504]) {
+      assert.equal(outcomeForStatus(status), 'unavailable', `status ${status}`);
+    }
   });
 });

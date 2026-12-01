@@ -75,12 +75,14 @@ describe('response time', () => {
     assert.doesNotMatch(message, /Core Web Vital|real user|field data/i);
   });
 
-  test('when the request was redirected, the message says the timing covers the hops', () => {
+  test('when the request was redirected, the timing is for the final response and the hops are scored elsewhere', () => {
     const results = run({
       loadTimeMs: 1200,
       redirectChain: ['http://example.com/', 'https://example.com/', 'https://example.com/page'],
     });
-    assert.match(checkFor(results, 'response-time').message, /2 redirect hop\(s\)/);
+    const message = checkFor(results, 'response-time').message;
+    assert.match(message, /final response/);
+    assert.match(message, /2 redirect hop\(s\) before it are scored under Redirect Chain/);
   });
 
   test('with no redirects the message does not mention hops', () => {
