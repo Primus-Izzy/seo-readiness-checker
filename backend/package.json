@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "test": "tsc -p tsconfig.test.json && node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.test.json",
+    "test:e2e": "sh e2e/run.sh",
     "lint": "eslint . --ext ts --report-unused-disable-directives --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,js,json,md}\""
   },
