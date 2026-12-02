@@ -166,8 +166,8 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
             What this mode cannot see
           </h2>
           <p className="mt-2 max-w-prose text-sm text-ink2">
-            robots.txt, the sitemap, llms.txt, AI crawler access and response time are reported as not evaluated,
-            because there is no request to measure. So is every check that reads a response header: compression,
+            robots.txt, the sitemap, llms.txt, AI crawler access, response time and the /favicon.ico fallback are
+            reported as not evaluated, because there is no request to measure. So is every check that reads a response header: compression,
             HSTS, X-Content-Type-Options and X-Robots-Tag. Everything else is the same report a normal scan produces.
           </p>
         </aside>

@@ -125,3 +125,11 @@ describe('attribute matching follows HTML rules', () => {
     assert.equal(checkOf(build(html), 'og-description').status, 'pass');
   });
 });
+
+describe('og:type covers the object types platforms document', () => {
+  for (const type of ['product', 'product.item', 'place', 'restaurant.restaurant']) {
+    test(`"${type}" passes`, () => {
+      assert.equal(checkOf(build(head(`<meta property="og:type" content="${type}">`)), 'og-type').status, 'pass');
+    });
+  }
+});

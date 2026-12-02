@@ -218,10 +218,10 @@ describe('favicon', () => {
     assert.equal(statusOf(results, 'favicon'), 'warning');
   });
 
-  test('an unprobed fallback is not reported as a missing file', () => {
+  test('an unprobed or unreadable fallback is not evaluated rather than reported missing', () => {
     const results = run({ html: HTML, site: { ...SITE, faviconFallback: null } });
-    assert.equal(statusOf(results, 'favicon'), 'warning');
-    assert.doesNotMatch(checkFor(results, 'favicon').message, /favicon\.ico/);
+    assert.equal(statusOf(results, 'favicon'), 'info');
+    assert.match(checkFor(results, 'favicon').message, /could not be read/);
   });
 
   test('a probed and missing fallback says so', () => {

@@ -32,8 +32,8 @@ export interface SiteResources {
     declaredOutcome?: ProbeOutcome;
   };
   /**
-   * true or false once /favicon.ico has been probed. null when no probe ran,
-   * which is the case for pasted HTML, so a missing icon is not claimed.
+   * true once /favicon.ico was read, false after a 404 or 410. null when no
+   * probe ran (pasted HTML) or it could not tell, so absence is not claimed.
    */
   faviconFallback: boolean | null;
   llmsTxt: { found: boolean; outcome?: ProbeOutcome };
@@ -510,6 +510,22 @@ export function countWords(text: string): number {
     count += UNSPACED_SCRIPT.test(token) ? countUnspacedWords(token) : 1;
   }
   return count;
+}
+
+/** East Asian wide and fullwidth ranges: Hangul, CJK, kana, Yi and fullwidth forms. */
+const WIDE_CHAR =
+  /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{2fffd}\u{30000}-\u{3fffd}]/u;
+
+/**
+ * Length measured the way a results page truncates it: by width. A Han, kana or
+ * Hangul character is about as wide as two Latin ones, so a 24 character
+ * Chinese title fills the space of a 48 character English one. Counting raw
+ * characters told every well-sized CJK title and description it was too short.
+ */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const char of text) width += WIDE_CHAR.test(char) ? 2 : 1;
+  return width;
 }
 
 export interface ContextInput {

@@ -264,3 +264,28 @@ describe('charset declaration', () => {
     assert.equal(charsetCheck(bare, 'text/html').status, 'warning');
   });
 });
+
+describe('CJK titles and descriptions are measured by width', () => {
+  test('a 24 character Chinese title fills the width of a 48 character one and passes', () => {
+    const title = '手冲咖啡入门指南在家冲出一杯好咖啡的完整步骤和技巧';
+    const check = checkOf(build(head(`<title>${title}</title>`)), 'title');
+    assert.equal(check.status, 'pass', check.message);
+    assert.match(check.message, /as wide as \d+ Latin characters/);
+  });
+
+  test('a short Chinese title still warns', () => {
+    assert.equal(checkOf(build(head('<title>手冲咖啡</title>')), 'title').status, 'warning');
+  });
+
+  test('a 70 character Chinese description passes', () => {
+    const description = '本文介绍在家冲手冲咖啡所需的器具、粉水比例、研磨粗细与注水手法，并给出一份可以照着做的四分钟冲煮流程，帮助新手稳定地冲出一杯干净、甜感明显的咖啡。';
+    const check = checkOf(build(head(`<meta name="description" content="${description}">`)), 'description');
+    assert.equal(check.status, 'pass', check.message);
+  });
+
+  test('English lengths are unchanged and carry no width note', () => {
+    const check = checkOf(build(head('<title>Pricing that scales with your growing team</title>')), 'title');
+    assert.equal(check.status, 'pass');
+    assert.doesNotMatch(check.message, /wide/);
+  });
+});

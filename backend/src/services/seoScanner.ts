@@ -166,7 +166,9 @@ export async function fetchSiteResources(finalUrl: string, signal: AbortSignal):
   const site: SiteResources = {
     robotsTxt: { found: robots === 'found', text: robotsText, outcome: robots, truncated: robotsProbe.truncated },
     sitemap: { found: false, source: 'none', outcome: 'absent' },
-    faviconFallback: faviconProbe.ok && !faviconIsHtml,
+    // true once read, false after a real 404 or 410 (or an HTML catch-all),
+    // null when the probe could not tell.
+    faviconFallback: faviconProbe.ok ? !faviconIsHtml : faviconProbe.outcome === 'absent' ? false : null,
     llmsTxt: { found: llms === 'found', outcome: llms },
   };
 

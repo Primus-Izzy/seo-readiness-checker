@@ -2,7 +2,7 @@ import type { Cheerio, CheerioAPI } from 'cheerio';
 import { isTag, type AnyNode, type Element } from 'domhandler';
 import type { CheckResult } from '../types/seo.js';
 import type { ScanContext } from './context.js';
-import { confirmedAbsent, hasRelToken, metaByName, metaByProperty } from './context.js';
+import { confirmedAbsent, displayWidth, hasRelToken, metaByName, metaByProperty } from './context.js';
 import { blockedAiCrawlers } from './robotsParser.js';
 
 const ANSWER_SCHEMA_TYPES = new Set(['faqpage', 'qapage', 'howto', 'question', 'answer']);
@@ -470,7 +470,7 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       status: wordCount < 50 ? 'info' : 'warning',
       message: 'No opening paragraph found to serve as a direct answer',
     });
-  } else if (firstParagraph.length >= 40 && firstParagraph.length <= 320) {
+  } else if (displayWidth(firstParagraph) >= 40 && displayWidth(firstParagraph) <= 320) {
     out.push({
       id: 'concise-answer',
       status: 'pass',
@@ -478,6 +478,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       value: firstParagraph.slice(0, 200),
     });
   } else {
+    // Judged by display width, like titles, so a CJK paragraph is not
+    // measured as half the length it reads at.
     out.push({
       id: 'concise-answer',
       status: 'warning',

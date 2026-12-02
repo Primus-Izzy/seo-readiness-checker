@@ -6,7 +6,12 @@ type Dom = ScanContext['$'];
 /** The four card types X still renders. Anything else produces no card at all. */
 const TWITTER_CARDS = new Set(['summary', 'summary_large_image', 'app', 'player']);
 
-/** The Open Graph type vocabulary, including the music and video subtypes. */
+/**
+ * The og:type values a platform will recognise: the Open Graph protocol's own
+ * vocabulary plus the object types Facebook documents on top of it. "product"
+ * is what Shopify and WooCommerce emit on every product page, so leaving it out
+ * flagged valid markup on most stores.
+ */
 const OG_TYPES = new Set([
   'website',
   'article',
@@ -20,6 +25,20 @@ const OG_TYPES = new Set([
   'video.episode',
   'video.tv_show',
   'video.other',
+  'product',
+  'product.group',
+  'product.item',
+  'place',
+  'business.business',
+  'books.author',
+  'books.book',
+  'books.genre',
+  'fitness.course',
+  'game.achievement',
+  'restaurant.menu',
+  'restaurant.menu_item',
+  'restaurant.menu_section',
+  'restaurant.restaurant',
 ]);
 
 /**

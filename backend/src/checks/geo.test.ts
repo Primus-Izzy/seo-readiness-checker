@@ -441,3 +441,10 @@ describe('GEO: answer schema nested the way Google documents it', () => {
     assert.equal(statusOf(build(html), 'author-eeat'), 'warning');
   });
 });
+
+describe('GEO: a CJK opening paragraph is measured by width', () => {
+  test('a 25 character Chinese answer is long enough to quote', () => {
+    const html = page('<main><h1>手冲咖啡</h1><p>手冲咖啡大约需要四分钟，只需要滤杯、滤纸、手冲壶和新鲜研磨的咖啡豆。</p></main>');
+    assert.equal(statusOf(build(html), 'concise-answer'), 'pass');
+  });
+});

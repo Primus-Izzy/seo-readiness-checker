@@ -383,8 +383,13 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
       message: 'No favicon declared in the HTML, and none served at /favicon.ico',
     });
   } else {
-    // Not probed, so /favicon.ico may well exist. Report only what was seen.
-    out.push({ id: 'favicon', status: 'warning', message: 'No favicon is declared in the HTML' });
+    // Not probed (pasted HTML) or the probe could not tell, so /favicon.ico may
+    // well exist. Absence is only claimed after a real 404 or 410.
+    out.push({
+      id: 'favicon',
+      status: 'info',
+      message: 'No favicon is declared in the HTML, and /favicon.ico was not checked or could not be read',
+    });
   }
 
   // Structured data

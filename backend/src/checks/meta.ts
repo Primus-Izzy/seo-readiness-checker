@@ -1,11 +1,20 @@
 import type { CheckResult } from '../types/seo.js';
-import { headerValue, linkByRel, metaByName, metaElements, type ScanContext } from './context.js';
+import { displayWidth, headerValue, linkByRel, metaByName, metaElements, type ScanContext } from './context.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /** A charset label, from a Content-Type value or a meta tag. */
 function charsetIn(value: string | undefined): string | undefined {
   return value ? /charset\s*=\s*["']?\s*([^\s;"']+)/i.exec(value)?.[1] : undefined;
+}
+
+/** ", as wide as 48 Latin characters" when width and length differ, otherwise nothing. */
+function widthNote(length: number, width: number): string {
+  return width === length ? '' : `, as wide as ${width} Latin characters`;
+}
+
+function descriptionSize(text: string): string {
+  return `${text.length} characters${widthNote(text.length, displayWidth(text))}`;
 }
 
 /** "utf-8" and its registered alias "utf8" name the same encoding. */
@@ -90,20 +99,23 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   // another namespace and is not a document title at all.
   const titleEls = $('title').filter((_, el) => el.namespace !== SVG_NAMESPACE);
   const title = titleEls.first().text().trim();
+  // Lengths are judged by display width, so CJK text is measured fairly.
+  const titleWidth = displayWidth(title);
+  const titleSize = `${title.length} characters${widthNote(title.length, titleWidth)}`;
   if (!title) {
     out.push({ id: 'title', status: 'fail', message: 'No page title found' });
-  } else if (title.length < 30 || title.length > 60) {
+  } else if (titleWidth < 30 || titleWidth > 60) {
     out.push({
       id: 'title',
       status: 'warning',
-      message: `Title is ${title.length} characters. Aim for 30 to 60 so it is not truncated in results.`,
+      message: `Title is ${titleSize}. Aim for 30 to 60 so it is not truncated in results.`,
       value: title,
     });
   } else {
     out.push({
       id: 'title',
       status: 'pass',
-      message: `Title is ${title.length} characters, within the ideal range`,
+      message: `Title is ${titleSize}, within the ideal range`,
       value: title,
     });
   }
@@ -156,18 +168,18 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
       message: `${filled.length} meta descriptions found. Keep only one.`,
       value: description,
     });
-  } else if (description.length < 120 || description.length > 160) {
+  } else if (displayWidth(description) < 120 || displayWidth(description) > 160) {
     out.push({
       id: 'description',
       status: 'warning',
-      message: `Description is ${description.length} characters. Aim for 120 to 160${emptyNote || '.'}`,
+      message: `Description is ${descriptionSize(description)}. Aim for 120 to 160${emptyNote || '.'}`,
       value: description,
     });
   } else {
     out.push({
       id: 'description',
       status: 'pass',
-      message: `Description is ${description.length} characters, within the ideal range${emptyNote}`,
+      message: `Description is ${descriptionSize(description)}, within the ideal range${emptyNote}`,
       value: description,
     });
   }

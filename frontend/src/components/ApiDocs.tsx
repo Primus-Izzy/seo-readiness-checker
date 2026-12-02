@@ -166,7 +166,8 @@ export default function ApiDocs() {
 }
 
 Same report shape as /api/scan. Because nothing is fetched, robots.txt, the
-sitemap, llms.txt, AI crawler access, response time, and every check that reads
+sitemap, llms.txt, AI crawler access, response time, the /favicon.ico fallback,
+and every check that reads
 a response header (compression, HSTS, X-Content-Type-Options, X-Robots-Tag)
 report as "info": not evaluated, rather than absent.`}
             codes={[
