@@ -17,3 +17,7 @@ services:
       # count every request against the proxy.
       - key: TRUST_PROXY
         value: "1"
+      # The Node line CI and the Dockerfile use. Without it Render picks the
+      # newest version that satisfies engines.node in package.json.
+      - key: NODE_VERSION
+        value: "22"
