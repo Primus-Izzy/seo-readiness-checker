@@ -1,6 +1,6 @@
 # SEO Readiness Checker: Prioritised Implementation Plan
 
-Grounded in a read of the working tree at `C:\Users\USER\Videos\SEO Readiness Checker` (branch `main`, HEAD `d904d37`). Every file path below is real and every line reference was checked against the current source.
+Grounded in a read of the working tree on the author's machine (branch `main`, HEAD `d904d37`). Every file path below is real and every line reference was checked against the current source.
 
 Two framing facts that shape the order:
 
