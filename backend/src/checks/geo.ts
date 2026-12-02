@@ -17,6 +17,14 @@ const ANSWER_SCHEMA_TYPES = new Set(['faqpage', 'qapage', 'howto', 'question', '
 const QUESTION_STARTERS =
   /^(who|whom|whose|what|when|where|why|how|which|can|could|should|would|will|do|does|did|is|are|was|were|has|have)\s+\S+/i;
 
+/**
+ * A heading ends in a question mark: ASCII, the fullwidth form Chinese and
+ * Japanese use, or the Arabic one. Matching "?" alone missed every CJK question.
+ */
+function isQuestion(text: string): boolean {
+  return /[?\uff1f\u061f]$/.test(text);
+}
+
 /** Tags and ARIA roles that mark site chrome rather than page content. */
 const CHROME_TAGS = new Set(['header', 'nav', 'footer', 'aside']);
 const CHROME_ROLES = new Set(['banner', 'navigation', 'contentinfo', 'complementary', 'search']);
@@ -492,8 +500,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
   // "Why Choose Us" and "Will Smith biography" are not questions, and listing
   // them as such tells the user to stop work they have not started.
   const trimmedHeadings = headingTexts.map((t) => t.trim()).filter(Boolean);
-  const questions = trimmedHeadings.filter((t) => t.endsWith('?'));
-  const nearMisses = trimmedHeadings.filter((t) => !t.endsWith('?') && QUESTION_STARTERS.test(t));
+  const questions = trimmedHeadings.filter(isQuestion);
+  const nearMisses = trimmedHeadings.filter((t) => !isQuestion(t) && QUESTION_STARTERS.test(t));
 
   if (trimmedHeadings.length === 0) {
     out.push({ id: 'question-headings', status: 'info', message: 'No headings to evaluate' });

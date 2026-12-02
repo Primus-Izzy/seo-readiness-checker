@@ -448,3 +448,15 @@ describe('GEO: a CJK opening paragraph is measured by width', () => {
     assert.equal(statusOf(build(html), 'concise-answer'), 'pass');
   });
 });
+
+describe('GEO: question headings in other scripts', () => {
+  test('a Chinese heading ending in a fullwidth question mark is a question', () => {
+    const html = page('<main><h1>手冲咖啡</h1><h2>手冲咖啡需要哪些器具？</h2><p>滤杯、滤纸和手冲壶。</p></main>');
+    assert.equal(statusOf(build(html), 'question-headings'), 'pass');
+  });
+
+  test('an Arabic heading ending in the Arabic question mark is a question', () => {
+    const html = page('<main><h1>القهوة</h1><h2>كيف تحضر القهوة المقطرة؟</h2><p>نص.</p></main>');
+    assert.equal(statusOf(build(html), 'question-headings'), 'pass');
+  });
+});
