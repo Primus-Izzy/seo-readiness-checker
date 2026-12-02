@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "test:e2e": "sh e2e/run.sh",
     "lint": "eslint . --ext ts --report-unused-disable-directives --max-warnings 0",
-    "format": "prettier --write \"src/**/*.{ts,js,json,md}\""
+    "format": "prettier --write \"src/**/*.{ts,js,json,md}\" \"e2e/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,js,json,md}\" \"e2e/**/*.ts\""
   },
   "dependencies": {
     "cheerio": "^1.0.0",
@@ -37,5 +38,6 @@
   },
   "engines": {
     "node": ">=20.0.0"
-  }
+  },
+  "license": "MIT"
 }
