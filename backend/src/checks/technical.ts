@@ -8,7 +8,14 @@ import {
   type ScanContext,
 } from './context.js';
 
-const CORE_SCHEMA_TYPES = ['Organization', 'WebSite', 'WebPage', 'BreadcrumbList', 'LocalBusiness', 'Article'];
+const CORE_SCHEMA_TYPES = [
+  'Organization',
+  'WebSite',
+  'WebPage',
+  'BreadcrumbList',
+  'LocalBusiness',
+  'Article',
+];
 const CORE_SCHEMA_BY_KEY = new Map(CORE_SCHEMA_TYPES.map((t) => [t.toLowerCase(), t]));
 
 /** How many schema types a check value may list before it turns into a count. */
@@ -64,10 +71,21 @@ const INSECURE_IN_SRCSET = /(?:^|[\s,])(http:\/\/[^\s,]+)/gi;
  * `source`, an `embed`, an `object` and a video `poster` are all as blockable as
  * an `img`, and an http:// form action is submitted in the clear.
  */
-const SRC_TAGS = new Set(['img', 'script', 'iframe', 'frame', 'video', 'audio', 'source', 'embed', 'track']);
+const SRC_TAGS = new Set([
+  'img',
+  'script',
+  'iframe',
+  'frame',
+  'video',
+  'audio',
+  'source',
+  'embed',
+  'track',
+]);
 
 /** One selector for every candidate, so the document is walked once rather than seven times. */
-const SUBRESOURCE_SELECTOR = '[src], object[data], video[poster], form[action], [srcset], link[href], link[imagesrcset]';
+const SUBRESOURCE_SELECTOR =
+  '[src], object[data], video[poster], form[action], [srcset], link[href], link[imagesrcset]';
 
 /** rel tokens on a `<link>` that make the browser fetch the target. */
 const FETCHING_LINK_RELS = ['stylesheet', 'preload', 'prefetch', 'modulepreload', 'prerender'];
@@ -197,7 +215,13 @@ function recoverMarkedBlocks(ctx: ScanContext): { recovered: number; types: stri
 
 // ------------------------------------------------------------------ favicon
 
-const ICON_RELS = ['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed', 'mask-icon', 'fluid-icon'];
+const ICON_RELS = [
+  'icon',
+  'apple-touch-icon',
+  'apple-touch-icon-precomposed',
+  'mask-icon',
+  'fluid-icon',
+];
 
 function declaredIcon(ctx: ScanContext): string | undefined {
   const links = linkElements(ctx.$);
@@ -244,7 +268,10 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
             id: 'mixed-content',
             status: 'fail',
             message: `${insecure.length} http:// reference(s) on an HTTPS page, which browsers block or downgrade`,
-            value: insecure.slice(0, 3).map((url) => short(url, 60)).join(', '),
+            value: insecure
+              .slice(0, 3)
+              .map((url) => short(url, 60))
+              .join(', '),
           }
     );
   }
@@ -275,7 +302,8 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
       out.push({
         id: 'hsts',
         status: 'warning',
-        message: 'Strict-Transport-Security sets max-age=0, which tells browsers to drop the HTTPS-only rule',
+        message:
+          'Strict-Transport-Security sets max-age=0, which tells browsers to drop the HTTPS-only rule',
         value: short(hsts),
       });
     } else if (maxAge < HSTS_SHORT_MAX_AGE) {
@@ -298,7 +326,11 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
   // MIME sniffing
   const nosniff = headerTokens(header(headers, 'x-content-type-options')).includes('nosniff');
   if (nosniff) {
-    out.push({ id: 'content-type-options', status: 'pass', message: 'X-Content-Type-Options is set to nosniff' });
+    out.push({
+      id: 'content-type-options',
+      status: 'pass',
+      message: 'X-Content-Type-Options is set to nosniff',
+    });
   } else if (unheard) {
     out.push({
       id: 'content-type-options',
@@ -306,12 +338,18 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
       message: 'No response headers were captured, so X-Content-Type-Options was not checked',
     });
   } else {
-    out.push({ id: 'content-type-options', status: 'warning', message: 'No X-Content-Type-Options: nosniff header' });
+    out.push({
+      id: 'content-type-options',
+      status: 'warning',
+      message: 'No X-Content-Type-Options: nosniff header',
+    });
   }
 
   // Compression. `identity` is the explicit "no encoding applied" value, and any
   // other token means the server did compress, even one this check has not heard of.
-  const encodingTokens = headerTokens(header(headers, 'content-encoding')).filter((t) => t !== 'identity');
+  const encodingTokens = headerTokens(header(headers, 'content-encoding')).filter(
+    (t) => t !== 'identity'
+  );
   if (encodingTokens.length > 0) {
     const encoding = encodingTokens.join(', ');
     out.push({
@@ -373,9 +411,19 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
   // Favicon
   const icon = declaredIcon(ctx);
   if (icon) {
-    out.push({ id: 'favicon', status: 'pass', message: 'Favicon is declared in the HTML', value: short(icon, 60) });
+    out.push({
+      id: 'favicon',
+      status: 'pass',
+      message: 'Favicon is declared in the HTML',
+      value: short(icon, 60),
+    });
   } else if (site.faviconFallback === true) {
-    out.push({ id: 'favicon', status: 'pass', message: 'Favicon served at /favicon.ico', value: '/favicon.ico' });
+    out.push({
+      id: 'favicon',
+      status: 'pass',
+      message: 'Favicon served at /favicon.ico',
+      value: '/favicon.ico',
+    });
   } else if (site.faviconFallback === false) {
     out.push({
       id: 'favicon',
@@ -388,18 +436,26 @@ export function technicalChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'favicon',
       status: 'info',
-      message: 'No favicon is declared in the HTML, and /favicon.ico was not checked or could not be read',
+      message:
+        'No favicon is declared in the HTML, and /favicon.ico was not checked or could not be read',
     });
   }
 
   // Structured data
-  const recoverable = schema.invalidCount > 0 ? recoverMarkedBlocks(ctx) : { recovered: 0, types: [] };
+  const recoverable =
+    schema.invalidCount > 0 ? recoverMarkedBlocks(ctx) : { recovered: 0, types: [] };
   const invalidCount = Math.max(0, schema.invalidCount - recoverable.recovered);
-  const types = [...new Set([...schema.types.map(shortTypeName), ...recoverable.types])].filter(Boolean);
+  const types = [...new Set([...schema.types.map(shortTypeName), ...recoverable.types])].filter(
+    Boolean
+  );
   const typeValue = summarizeTypes(types);
 
   if (schema.blockCount === 0) {
-    out.push({ id: 'structured-data', status: 'fail', message: 'No JSON-LD structured data found' });
+    out.push({
+      id: 'structured-data',
+      status: 'fail',
+      message: 'No JSON-LD structured data found',
+    });
   } else if (invalidCount > 0) {
     out.push({
       id: 'structured-data',

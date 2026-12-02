@@ -398,4 +398,3 @@ export const CHECK_DEFS: Record<string, CheckDefinition> = {
     fix: 'Add a title attribute to every iframe describing the embedded content.',
   },
 };
-

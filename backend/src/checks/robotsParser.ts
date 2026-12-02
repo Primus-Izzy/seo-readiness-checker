@@ -132,7 +132,11 @@ function rulesFor(parsed: ParsedRobots, agent: string): RobotsRule[] | undefined
  * The rule that decides a path: the longest matching rule wins, and Allow wins a
  * tie. Returns undefined when nothing matches, which means the path is open.
  */
-export function matchedRule(parsed: ParsedRobots, agent: string, path: string): RobotsRule | undefined {
+export function matchedRule(
+  parsed: ParsedRobots,
+  agent: string,
+  path: string
+): RobotsRule | undefined {
   const rules = rulesFor(parsed, agent);
   if (!rules) return undefined;
 
@@ -142,7 +146,10 @@ export function matchedRule(parsed: ParsedRobots, agent: string, path: string): 
     // An empty Disallow or Allow value imposes nothing.
     if (!rule.path) continue;
     if (!matchesPath(rule.path, path)) continue;
-    if (rule.path.length > bestLength || (rule.path.length === bestLength && rule.type === 'allow')) {
+    if (
+      rule.path.length > bestLength ||
+      (rule.path.length === bestLength && rule.type === 'allow')
+    ) {
       best = rule;
       bestLength = rule.path.length;
     }
@@ -204,5 +211,7 @@ export const AI_CRAWLERS: { agent: string; label: string }[] = [
 /** Labels of the AI crawlers that may not fetch the given path, the site root by default. */
 export function blockedAiCrawlers(text: string, path = '/'): string[] {
   const parsed = parseRobots(text);
-  return AI_CRAWLERS.filter(({ agent }) => isPathBlocked(parsed, agent, path)).map(({ label }) => label);
+  return AI_CRAWLERS.filter(({ agent }) => isPathBlocked(parsed, agent, path)).map(
+    ({ label }) => label
+  );
 }

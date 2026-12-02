@@ -71,7 +71,9 @@ function classify(status: number, raw: string, retryAfterSeconds: number | null)
   const host = hostFrom(message);
 
   if (status === 429) {
-    return new ApiError('rate-limit', 'The scan limit for this connection has been reached.', { retryAfterSeconds });
+    return new ApiError('rate-limit', 'The scan limit for this connection has been reached.', {
+      retryAfterSeconds,
+    });
   }
   if (status === 503) {
     return new ApiError('busy', 'Every scan slot is taken right now.', { retryAfterSeconds });
@@ -95,7 +97,11 @@ function classify(status: number, raw: string, retryAfterSeconds: number | null)
     return new ApiError('invalid-url', 'That address could not be read as a web address.');
   }
   if (status === 502) {
-    return new ApiError('upstream', 'The site answered, but not with a page the scanner could read.', { host });
+    return new ApiError(
+      'upstream',
+      'The site answered, but not with a page the scanner could read.',
+      { host }
+    );
   }
   if (status === 400 || status === 404) {
     return new ApiError('invalid-url', 'The scanner rejected that request.');
@@ -145,14 +151,20 @@ async function post<T>(path: string, body: unknown, options: PostOptions = {}): 
     signal?.removeEventListener('abort', relay);
   }
 
-  const data = (await response.json().catch(() => null)) as
-    | { success?: boolean; error?: unknown; data?: unknown }
-    | null;
+  const data = (await response.json().catch(() => null)) as {
+    success?: boolean;
+    error?: unknown;
+    data?: unknown;
+  } | null;
 
   if (signal?.aborted) throw new ApiError('cancelled', 'The scan was cancelled.');
 
   if (!response.ok || !data?.success) {
-    throw classify(response.status, typeof data?.error === 'string' ? data.error : '', retryAfterFrom(response));
+    throw classify(
+      response.status,
+      typeof data?.error === 'string' ? data.error : '',
+      retryAfterFrom(response)
+    );
   }
   return data.data as T;
 }
@@ -183,7 +195,11 @@ export const MAX_PASTED_HTML_BYTES = 2 * 1024 * 1024;
  * this works for localhost, staging behind a VPN, pages that need a login, and
  * sites that turn scanners away.
  */
-export function analyzeHtml(url: string, html: string, options: { signal?: AbortSignal } = {}): Promise<SeoReport> {
+export function analyzeHtml(
+  url: string,
+  html: string,
+  options: { signal?: AbortSignal } = {}
+): Promise<SeoReport> {
   return post<SeoReport>(
     '/api/analyze',
     { url, html },
@@ -194,7 +210,9 @@ export function analyzeHtml(url: string, html: string, options: { signal?: Abort
   );
 }
 
-export function scanBatch(urls: string[]): Promise<{ results: BatchScanItem[]; scanned: number; failed: number }> {
+export function scanBatch(
+  urls: string[]
+): Promise<{ results: BatchScanItem[]; scanned: number; failed: number }> {
   return post('/api/scan/batch', { urls }, { timeoutMs: BATCH_TIMEOUT_MS });
 }
 

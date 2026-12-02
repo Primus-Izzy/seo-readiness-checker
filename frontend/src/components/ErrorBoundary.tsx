@@ -43,8 +43,8 @@ export default class ErrorBoundary extends Component<Props, State> {
           {this.props.label ? `${this.props.label} could not be displayed` : 'Something went wrong'}
         </h2>
         <p className="mt-2 max-w-prose text-sm text-ink2">
-          The scan finished, but this section failed to render. Try scanning again, and export the JSON if you need
-          the raw result.
+          The scan finished, but this section failed to render. Try scanning again, and export the
+          JSON if you need the raw result.
         </p>
         <p className="code-block mt-4">{error.message}</p>
         <button type="button" className="btn-outline tap mt-6" onClick={this.reset}>

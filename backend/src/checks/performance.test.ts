@@ -4,7 +4,8 @@ import { buildContext, type ContextInput, type ScanContext } from './context.js'
 import { performanceChecks } from './performance.js';
 import type { CheckResult, CheckStatus } from '../types/seo.js';
 
-const HTML = '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
+const HTML =
+  '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
 
 function contextFor(overrides: Partial<ContextInput> = {}): ScanContext {
   return buildContext({
@@ -136,7 +137,9 @@ describe('render blocking resources', () => {
 
   test('media="not all" and a disabled stylesheet do not block', () => {
     const results = run({
-      html: head('<link rel="stylesheet" media="not all" href="/a.css"><link rel="stylesheet" disabled href="/b.css">'),
+      html: head(
+        '<link rel="stylesheet" media="not all" href="/a.css"><link rel="stylesheet" disabled href="/b.css">'
+      ),
     });
     assert.equal(statusOf(results, 'render-blocking'), 'pass');
   });
@@ -164,7 +167,9 @@ describe('render blocking resources', () => {
 
   test('a script the parser does not execute does not block', () => {
     const results = run({
-      html: head('<script type="importmap" src="/map.json"></script><script type="application/json" src="/d.json"></script>'),
+      html: head(
+        '<script type="importmap" src="/map.json"></script><script type="application/json" src="/d.json"></script>'
+      ),
     });
     assert.equal(statusOf(results, 'render-blocking'), 'pass');
   });

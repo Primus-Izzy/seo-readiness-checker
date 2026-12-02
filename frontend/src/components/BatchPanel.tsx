@@ -83,7 +83,9 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
     }
     const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     return {
-      sitewide: ranked.filter(([, n]) => scanned.length > 1 && n === scanned.length).map(([label]) => label),
+      sitewide: ranked
+        .filter(([, n]) => scanned.length > 1 && n === scanned.length)
+        .map(([label]) => label),
       top: ranked[0] ? { label: ranked[0][0], count: ranked[0][1] } : null,
     };
   })();
@@ -104,7 +106,8 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
           <p className="mt-2 text-title font-bold text-ink">Batch scan</p>
         )}
         <p className="mt-3 max-w-prose text-base text-ink2">
-          Check up to {MAX_URLS} pages in one run. Paste one URL per line, then compare the scores side by side.
+          Check up to {MAX_URLS} pages in one run. Paste one URL per line, then compare the scores
+          side by side.
         </p>
       </header>
 
@@ -137,7 +140,9 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                   <Spinner /> Scanning {Math.min(urls.length, MAX_URLS)} pages
                 </>
               ) : (
-                `Scan ${urls.length || ''} ${urls.length === 1 ? 'page' : 'pages'}`.replace(/\s+/g, ' ').trim()
+                `Scan ${urls.length || ''} ${urls.length === 1 ? 'page' : 'pages'}`
+                  .replace(/\s+/g, ' ')
+                  .trim()
               )}
             </button>
             <span className={`text-caption ${tooMany ? 'text-warn' : 'text-ink3'}`}>
@@ -148,7 +153,8 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
 
           {loading && (
             <p className="mt-3 max-w-prose text-caption text-ink3">
-              Batches run several pages at once and can take a minute. You can switch tabs and come back.
+              Batches run several pages at once and can take a minute. You can switch tabs and come
+              back.
             </p>
           )}
 
@@ -174,7 +180,10 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
               <div className="grid gap-6 sm:grid-cols-3">
                 <div>
                   <p className="eyebrow">Average score</p>
-                  <p className="mt-1 text-title font-bold" style={{ color: scoreColor(averageScore) }}>
+                  <p
+                    className="mt-1 text-title font-bold"
+                    style={{ color: scoreColor(averageScore) }}
+                  >
                     {scanned.length ? averageScore : '—'}
                   </p>
                   {scanned.length > 0 && (
@@ -198,7 +207,9 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                 <div>
                   <p className="eyebrow">Most common failure</p>
                   <p className="mt-1 max-w-prose text-base font-semibold text-ink">
-                    {rollup.top ? `${rollup.top.label} (${rollup.top.count})` : 'No shared failures'}
+                    {rollup.top
+                      ? `${rollup.top.label} (${rollup.top.count})`
+                      : 'No shared failures'}
                   </p>
                 </div>
               </div>
@@ -208,12 +219,18 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                   className="mt-6 max-w-prose rounded-lg border border-[color:var(--warn-border)] bg-[color:var(--warn-bg)] px-4 py-3 text-sm text-warn"
                   style={statusRail('warning')}
                 >
-                  <span className="font-semibold">Failing on every page, so likely a template problem: </span>
+                  <span className="font-semibold">
+                    Failing on every page, so likely a template problem:{' '}
+                  </span>
                   {rollup.sitewide.join(', ')}
                 </p>
               )}
 
-              <button type="button" className="btn-muted tap mt-6" onClick={() => exportBatchCsv(items)}>
+              <button
+                type="button"
+                className="btn-muted tap mt-6"
+                onClick={() => exportBatchCsv(items)}
+              >
                 Export results CSV
               </button>
             </section>
@@ -251,7 +268,10 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                       const target = item.report?.finalUrl ?? item.url;
                       const status = item.report ? scoreStatus(item.report.score) : 'fail';
                       return (
-                        <tr key={`${item.url}-${index}`} className="border-b border-line last:border-0">
+                        <tr
+                          key={`${item.url}-${index}`}
+                          className="border-b border-line last:border-0"
+                        >
                           {/*
                             The rail sits on the first cell rather than the row:
                             with collapsed borders a shadow on a <tr> is not
@@ -266,7 +286,10 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right">
                             {item.ok && item.report ? (
-                              <span className="text-base font-bold" style={{ color: scoreColor(item.report.score) }}>
+                              <span
+                                className="text-base font-bold"
+                                style={{ color: scoreColor(item.report.score) }}
+                              >
                                 {item.report.score}
                               </span>
                             ) : (
@@ -286,7 +309,11 @@ export default function BatchPanel({ state, onChange, onOpenReport, active }: Ba
                                 className="tap text-sm font-semibold text-primary hover:underline"
                                 onClick={() => onOpenReport(target)}
                               >
-                                View<span className="sr-only"> the report for {shortLabel(target)}</span>
+                                View
+                                <span className="sr-only">
+                                  {' '}
+                                  the report for {shortLabel(target)}
+                                </span>
                               </button>
                             )}
                           </td>

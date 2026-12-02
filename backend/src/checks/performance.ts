@@ -48,7 +48,11 @@ const EXECUTABLE_SCRIPT_TYPES = new Set([
  * precisely so the download does not block. Counting either one penalises the
  * optimisation this check is meant to encourage.
  */
-function blocksFirstPaint(media: string | undefined, onload: string | undefined, disabled: boolean): boolean {
+function blocksFirstPaint(
+  media: string | undefined,
+  onload: string | undefined,
+  disabled: boolean
+): boolean {
   if (disabled) return false;
   const query = (media || '').trim().toLowerCase();
   if (query === 'print' || query === 'not all') return false;
@@ -101,9 +105,19 @@ export function performanceChecks(ctx: ScanContext): CheckResult[] {
   // HTML size, uncompressed, as the scanner decoded it.
   const kb = Math.round(htmlBytes / 1024);
   if (htmlBytes < HTML_WARNING_BYTES) {
-    out.push({ id: 'html-size', status: 'pass', message: `HTML document is ${kb}KB uncompressed`, value: kb });
+    out.push({
+      id: 'html-size',
+      status: 'pass',
+      message: `HTML document is ${kb}KB uncompressed`,
+      value: kb,
+    });
   } else if (htmlBytes < HTML_FAIL_BYTES) {
-    out.push({ id: 'html-size', status: 'warning', message: `HTML document is ${kb}KB uncompressed`, value: kb });
+    out.push({
+      id: 'html-size',
+      status: 'warning',
+      message: `HTML document is ${kb}KB uncompressed`,
+      value: kb,
+    });
   } else {
     out.push({
       id: 'html-size',
@@ -128,12 +142,20 @@ export function performanceChecks(ctx: ScanContext): CheckResult[] {
   const headStyles = $('head link[href]').filter((_, el) => {
     const $el = $(el);
     if (!hasRelToken($el.attr('rel'), 'stylesheet')) return false;
-    return blocksFirstPaint($el.attr('media'), $el.attr('onload'), $el.attr('disabled') !== undefined);
+    return blocksFirstPaint(
+      $el.attr('media'),
+      $el.attr('onload'),
+      $el.attr('disabled') !== undefined
+    );
   }).length;
 
   const blocking = blockingScripts + headStyles;
   if (blocking === 0) {
-    out.push({ id: 'render-blocking', status: 'pass', message: 'No render blocking resources in the head' });
+    out.push({
+      id: 'render-blocking',
+      status: 'pass',
+      message: 'No render blocking resources in the head',
+    });
   } else if (blocking <= BLOCKING_FAIL_COUNT) {
     out.push({
       id: 'render-blocking',
@@ -152,9 +174,19 @@ export function performanceChecks(ctx: ScanContext): CheckResult[] {
 
   // DOM size
   if (elementCount < DOM_WARNING_ELEMENTS) {
-    out.push({ id: 'dom-size', status: 'pass', message: `${elementCount} DOM elements`, value: elementCount });
+    out.push({
+      id: 'dom-size',
+      status: 'pass',
+      message: `${elementCount} DOM elements`,
+      value: elementCount,
+    });
   } else if (elementCount < DOM_FAIL_ELEMENTS) {
-    out.push({ id: 'dom-size', status: 'warning', message: `${elementCount} DOM elements`, value: elementCount });
+    out.push({
+      id: 'dom-size',
+      status: 'warning',
+      message: `${elementCount} DOM elements`,
+      value: elementCount,
+    });
   } else {
     out.push({
       id: 'dom-size',
@@ -173,7 +205,11 @@ export function performanceChecks(ctx: ScanContext): CheckResult[] {
     // so a page with one image and no dimensions on it, which shifts on every
     // load, came back as a warning about "25%".
     if (missing === 0) {
-      out.push({ id: 'image-dimensions', status: 'pass', message: 'All images reserve their layout space' });
+      out.push({
+        id: 'image-dimensions',
+        status: 'pass',
+        message: 'All images reserve their layout space',
+      });
     } else if (missing * 4 <= images.total) {
       out.push({
         id: 'image-dimensions',

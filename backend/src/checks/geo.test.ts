@@ -11,7 +11,12 @@ import type { CheckStatus, SeoCheck, SeoReport } from '../types/seo.js';
 /** robots.txt, llms.txt, and the sitemap were all read successfully. */
 const READ_SITE: SiteResources = {
   robotsTxt: { found: true, text: 'User-agent: *\nAllow: /', outcome: 'found' },
-  sitemap: { found: true, url: 'https://example.com/sitemap.xml', source: 'default', outcome: 'found' },
+  sitemap: {
+    found: true,
+    url: 'https://example.com/sitemap.xml',
+    source: 'default',
+    outcome: 'found',
+  },
   faviconFallback: true,
   llmsTxt: { found: true, outcome: 'found' },
 };
@@ -60,14 +65,20 @@ function schemaBlock(json: string): string {
 
 describe('GEO: site file probes report unknown as unknown', () => {
   test('an llms.txt probe that failed is not reported as a missing file', () => {
-    const report = build(page('<main><p>Body</p></main>'), siteWith({ llmsTxt: { found: false, outcome: 'unavailable' } }));
+    const report = build(
+      page('<main><p>Body</p></main>'),
+      siteWith({ llmsTxt: { found: false, outcome: 'unavailable' } })
+    );
     const check = checkOf(report, 'llms-txt');
     assert.equal(check.status, 'info');
     assert.match(check.message, /could not be read/);
   });
 
   test('a 404 on llms.txt is still a warning', () => {
-    const report = build(page('<main><p>Body</p></main>'), siteWith({ llmsTxt: { found: false, outcome: 'absent' } }));
+    const report = build(
+      page('<main><p>Body</p></main>'),
+      siteWith({ llmsTxt: { found: false, outcome: 'absent' } })
+    );
     assert.equal(statusOf(report, 'llms-txt'), 'warning');
   });
 
@@ -93,7 +104,14 @@ describe('GEO: site file probes report unknown as unknown', () => {
   test('a robots.txt that hit the byte cap does not claim every crawler is allowed', () => {
     const report = build(
       page('<main><p>Body</p></main>'),
-      siteWith({ robotsTxt: { found: true, text: 'User-agent: *\nAllow: /', outcome: 'found', truncated: true } })
+      siteWith({
+        robotsTxt: {
+          found: true,
+          text: 'User-agent: *\nAllow: /',
+          outcome: 'found',
+          truncated: true,
+        },
+      })
     );
     const check = checkOf(report, 'ai-crawler-access');
     assert.equal(check.status, 'info');
@@ -167,7 +185,8 @@ describe('GEO: the direct answer opening respects document order', () => {
 });
 
 describe('GEO: author attribution is scoped to the content', () => {
-  const body = '<h1>A guide</h1><p>Body copy that is long enough to serve as the opening answer here.</p>';
+  const body =
+    '<h1>A guide</h1><p>Body copy that is long enough to serve as the opening answer here.</p>';
 
   test('a byline in a comment thread is not attribution', () => {
     const html = page(
@@ -184,26 +203,34 @@ describe('GEO: author attribution is scoped to the content', () => {
   });
 
   test('a byline in the page header is not the article author', () => {
-    const html = page(`<header><span class="byline">By the Editors</span></header><main>${body}</main>`);
+    const html = page(
+      `<header><span class="byline">By the Editors</span></header><main>${body}</main>`
+    );
     assert.equal(statusOf(build(html), 'author-eeat'), 'warning');
   });
 
   test('a bare author class inside the article is reported, not scored as a pass', () => {
-    const html = page(`<main><article><span class="author">Jane Doe</span>${body}</article></main>`);
+    const html = page(
+      `<main><article><span class="author">Jane Doe</span>${body}</article></main>`
+    );
     const check = checkOf(build(html), 'author-eeat');
     assert.equal(check.status, 'info');
     assert.match(check.message, /nothing marks it up/);
   });
 
   test('a marked up byline inside the article passes', () => {
-    const html = page(`<main><article><span itemprop="author">Jane Doe</span>${body}</article></main>`);
+    const html = page(
+      `<main><article><span itemprop="author">Jane Doe</span>${body}</article></main>`
+    );
     const check = checkOf(build(html), 'author-eeat');
     assert.equal(check.status, 'pass');
     assert.match(String(check.value), /marked up byline/);
   });
 
   test('a rel=author link inside the article passes', () => {
-    const html = page(`<main><article><a rel="author me" href="/jane">Jane Doe</a>${body}</article></main>`);
+    const html = page(
+      `<main><article><a rel="author me" href="/jane">Jane Doe</a>${body}</article></main>`
+    );
     assert.equal(statusOf(build(html), 'author-eeat'), 'pass');
   });
 
@@ -225,10 +252,14 @@ describe('GEO: author attribution is scoped to the content', () => {
 });
 
 describe('GEO: dates are parsed and reported honestly', () => {
-  const body = '<main><article><h1>Guide</h1><p>Body copy that is long enough to be the opening answer.</p></article></main>';
+  const body =
+    '<main><article><h1>Guide</h1><p>Body copy that is long enough to be the opening answer.</p></article></main>';
 
   test('a prose date is not accepted as a publish date', () => {
-    const html = page(body, schemaBlock(`{"@type":"Article","dateModified":"March ${new Date().getFullYear()}"}`));
+    const html = page(
+      body,
+      schemaBlock(`{"@type":"Article","dateModified":"March ${new Date().getFullYear()}"}`)
+    );
     const check = checkOf(build(html), 'content-freshness');
     assert.equal(check.status, 'warning');
     assert.match(check.message, /No publish or update date found/);
@@ -245,7 +276,10 @@ describe('GEO: dates are parsed and reported honestly', () => {
 
   test('an impossible date is rejected rather than rolled over', () => {
     const html = page(body, schemaBlock('{"@type":"Article","dateModified":"2024-02-30"}'));
-    assert.match(checkOf(build(html), 'content-freshness').message, /No publish or update date found/);
+    assert.match(
+      checkOf(build(html), 'content-freshness').message,
+      /No publish or update date found/
+    );
   });
 
   test('a recent ISO date passes and is reported as the day it names', () => {
@@ -257,7 +291,10 @@ describe('GEO: dates are parsed and reported honestly', () => {
   });
 
   test('a date far in the future is questioned rather than passed', () => {
-    const html = page(body, schemaBlock(`{"@type":"Article","datePublished":"${isoDaysAgo(-400)}"}`));
+    const html = page(
+      body,
+      schemaBlock(`{"@type":"Article","datePublished":"${isoDaysAgo(-400)}"}`)
+    );
     const check = checkOf(build(html), 'content-freshness');
     assert.equal(check.status, 'info');
     assert.match(check.message, /in the future/);
@@ -305,7 +342,11 @@ describe('GEO: dates are parsed and reported honestly', () => {
       encoding: 'utf8',
     }).trim();
 
-    assert.equal(value, '2026-03-15', 'a UTC-parsed date reports the previous day in a negative offset zone');
+    assert.equal(
+      value,
+      '2026-03-15',
+      'a UTC-parsed date reports the previous day in a negative offset zone'
+    );
   });
 });
 
@@ -320,12 +361,16 @@ describe('GEO: question headings need a question', () => {
   });
 
   test('marketing headings are not counted as questions', () => {
-    const html = page('<main><h1>Why Choose Us</h1><p>Body copy that is long enough to open the page.</p><h2>What We Do</h2></main>');
+    const html = page(
+      '<main><h1>Why Choose Us</h1><p>Body copy that is long enough to open the page.</p><h2>What We Do</h2></main>'
+    );
     assert.equal(statusOf(build(html), 'question-headings'), 'warning');
   });
 
   test('a heading ending in a question mark passes', () => {
-    const html = page('<main><h1>What is a canonical tag?</h1><p>Body copy that is long enough to open the page.</p></main>');
+    const html = page(
+      '<main><h1>What is a canonical tag?</h1><p>Body copy that is long enough to open the page.</p></main>'
+    );
     const check = checkOf(build(html), 'question-headings');
     assert.equal(check.status, 'pass');
     assert.match(String(check.value), /What is a canonical tag\?/);
@@ -420,7 +465,9 @@ describe('GEO: answer schema nested the way Google documents it', () => {
   test('an FAQPage carried by a WebPage through hasPart satisfies answer schema', () => {
     const html = page(
       '<h1>Pricing</h1>',
-      schemaBlock('{"@context":"https://schema.org","@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[]}}')
+      schemaBlock(
+        '{"@context":"https://schema.org","@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[]}}'
+      )
     );
     assert.equal(statusOf(build(html), 'answer-schema'), 'pass');
   });
@@ -428,7 +475,9 @@ describe('GEO: answer schema nested the way Google documents it', () => {
   test('an Answer reached through subjectOf satisfies answer schema', () => {
     const html = page(
       '<h1>Question</h1>',
-      schemaBlock('{"@type":"WebPage","mainEntity":{"@type":"Thing","subjectOf":{"@type":"Answer","text":"Yes"}}}')
+      schemaBlock(
+        '{"@type":"WebPage","mainEntity":{"@type":"Thing","subjectOf":{"@type":"Answer","text":"Yes"}}}'
+      )
     );
     assert.equal(statusOf(build(html), 'answer-schema'), 'pass');
   });
@@ -436,7 +485,9 @@ describe('GEO: answer schema nested the way Google documents it', () => {
   test('a review author on a product page is not the page author', () => {
     const html = page(
       '<h1>Kettle</h1>',
-      schemaBlock('{"@type":"Product","name":"Kettle","review":{"@type":"Review","author":{"@type":"Person","name":"A buyer"}}}')
+      schemaBlock(
+        '{"@type":"Product","name":"Kettle","review":{"@type":"Review","author":{"@type":"Person","name":"A buyer"}}}'
+      )
     );
     assert.equal(statusOf(build(html), 'author-eeat'), 'warning');
   });
@@ -444,14 +495,18 @@ describe('GEO: answer schema nested the way Google documents it', () => {
 
 describe('GEO: a CJK opening paragraph is measured by width', () => {
   test('a 25 character Chinese answer is long enough to quote', () => {
-    const html = page('<main><h1>手冲咖啡</h1><p>手冲咖啡大约需要四分钟，只需要滤杯、滤纸、手冲壶和新鲜研磨的咖啡豆。</p></main>');
+    const html = page(
+      '<main><h1>手冲咖啡</h1><p>手冲咖啡大约需要四分钟，只需要滤杯、滤纸、手冲壶和新鲜研磨的咖啡豆。</p></main>'
+    );
     assert.equal(statusOf(build(html), 'concise-answer'), 'pass');
   });
 });
 
 describe('GEO: question headings in other scripts', () => {
   test('a Chinese heading ending in a fullwidth question mark is a question', () => {
-    const html = page('<main><h1>手冲咖啡</h1><h2>手冲咖啡需要哪些器具？</h2><p>滤杯、滤纸和手冲壶。</p></main>');
+    const html = page(
+      '<main><h1>手冲咖啡</h1><h2>手冲咖啡需要哪些器具？</h2><p>滤杯、滤纸和手冲壶。</p></main>'
+    );
     assert.equal(statusOf(build(html), 'question-headings'), 'pass');
   });
 

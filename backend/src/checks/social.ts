@@ -128,7 +128,12 @@ export function socialChecks(ctx: ScanContext): CheckResult[] {
   if (!card) {
     out.push({ id: 'twitter-card', status: 'fail', message: 'twitter:card is missing' });
   } else if (TWITTER_CARDS.has(card.toLowerCase())) {
-    out.push({ id: 'twitter-card', status: 'pass', message: `Twitter card type is "${card}"`, value: card });
+    out.push({
+      id: 'twitter-card',
+      status: 'pass',
+      message: `Twitter card type is "${card}"`,
+      value: card,
+    });
   } else {
     out.push({
       id: 'twitter-card',
@@ -159,7 +164,14 @@ export function socialChecks(ctx: ScanContext): CheckResult[] {
   };
 
   out.push(fallback('twitter-title', tw('title'), Boolean(og('title')), 'twitter:title'));
-  out.push(fallback('twitter-description', tw('description'), Boolean(og('description')), 'twitter:description'));
+  out.push(
+    fallback(
+      'twitter-description',
+      tw('description'),
+      Boolean(og('description')),
+      'twitter:description'
+    )
+  );
   out.push(
     fallback(
       'twitter-image',

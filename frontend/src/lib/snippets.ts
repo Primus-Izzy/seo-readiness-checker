@@ -230,7 +230,8 @@ function descriptionSnippet(report: SeoReport): FixSnippet {
   const text = suggestedDescription(report);
   return {
     language: 'html',
-    where: 'Goes in the head. Replace the guidance sentence, then keep the line between 120 and 160 characters.',
+    where:
+      'Goes in the head. Replace the guidance sentence, then keep the line between 120 and 160 characters.',
     code: `<meta name="description" content="${escapeAttr(text)}">`,
   };
 }
@@ -301,7 +302,8 @@ function socialSnippet(report: SeoReport): FixSnippet {
 
   return {
     language: 'html',
-    where: 'The whole block goes in the head. The image has to be an absolute https address, 1200 by 630 or larger.',
+    where:
+      'The whole block goes in the head. The image has to be an absolute https address, 1200 by 630 or larger.',
     code,
   };
 }
@@ -348,7 +350,8 @@ function pageQuestions(report: SeoReport): string[] {
 
 function faqSnippet(report: SeoReport): FixSnippet {
   const found = pageQuestions(report);
-  const questions = found.length > 0 ? found.slice(0, 3) : ['What does this page cover?', 'How much does it cost?'];
+  const questions =
+    found.length > 0 ? found.slice(0, 3) : ['What does this page cover?', 'How much does it cost?'];
   const data = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -363,7 +366,8 @@ function faqSnippet(report: SeoReport): FixSnippet {
   };
   return {
     language: 'html',
-    where: 'Goes in the head. Every question and answer here has to match wording a visitor can read on the page.',
+    where:
+      'Goes in the head. Every question and answer here has to match wording a visitor can read on the page.',
     code: `<script type="application/ld+json">\n${toJsonLd(data)}\n</script>`,
   };
 }
@@ -381,7 +385,8 @@ function llmsTxtSnippet(report: SeoReport): FixSnippet {
   const site = readSite(report);
   const brand = brandName(report, site);
   const title = checkValue(report, 'title') || suggestedTitle(report);
-  const summary = checkValue(report, 'description') || checkValue(report, 'concise-answer') || pageH1(report);
+  const summary =
+    checkValue(report, 'description') || checkValue(report, 'concise-answer') || pageH1(report);
   const link = (text: string, href: string): string => `[${escapeMarkdown(text)}](<${href}>)`;
 
   const lines = [
@@ -403,7 +408,12 @@ function llmsTxtSnippet(report: SeoReport): FixSnippet {
     for (const question of questions.slice(0, 5)) lines.push(`- ${escapeMarkdown(question)}`);
   }
 
-  lines.push('', '## Optional', '', `- ${link('Sitemap', `${site.origin}/sitemap.xml`)}: every indexable URL`);
+  lines.push(
+    '',
+    '## Optional',
+    '',
+    `- ${link('Sitemap', `${site.origin}/sitemap.xml`)}: every indexable URL`
+  );
 
   return {
     language: 'text',
@@ -424,7 +434,8 @@ function hreflangSnippet(report: SeoReport): FixSnippet {
   ].join('\n');
   return {
     language: 'html',
-    where: 'Goes in the head of every language version, and each version lists all the others plus itself.',
+    where:
+      'Goes in the head of every language version, and each version lists all the others plus itself.',
     code,
   };
 }

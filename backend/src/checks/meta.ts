@@ -1,5 +1,12 @@
 import type { CheckResult } from '../types/seo.js';
-import { displayWidth, headerValue, linkByRel, metaByName, metaElements, type ScanContext } from './context.js';
+import {
+  displayWidth,
+  headerValue,
+  linkByRel,
+  metaByName,
+  metaElements,
+  type ScanContext,
+} from './context.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -44,7 +51,10 @@ function robotsDirectives(content: string): RobotsDirective[] {
         if (word) out.push({ name: word.toLowerCase(), value: '' });
       }
     } else {
-      out.push({ name: piece.slice(0, colon).trim().toLowerCase(), value: piece.slice(colon + 1).trim() });
+      out.push({
+        name: piece.slice(0, colon).trim().toLowerCase(),
+        value: piece.slice(colon + 1).trim(),
+      });
     }
   }
   return out;
@@ -123,7 +133,11 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   if (titleEls.length === 0) {
     // Nothing to deduplicate. The title check already fails for the missing
     // tag, and a pass here would hand out free points for it.
-    out.push({ id: 'title-single', status: 'info', message: 'No title tag, so there is nothing to deduplicate' });
+    out.push({
+      id: 'title-single',
+      status: 'info',
+      message: 'No title tag, so there is nothing to deduplicate',
+    });
   } else if (titleEls.length > 1) {
     out.push({
       id: 'title-single',
@@ -148,7 +162,8 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   const filled = descriptions.filter((text) => text.length > 0);
   const description = filled[0];
   const emptyCount = descriptions.length - filled.length;
-  const emptyNote = emptyCount > 0 ? '. An empty duplicate description tag can also be removed.' : '';
+  const emptyNote =
+    emptyCount > 0 ? '. An empty duplicate description tag can also be removed.' : '';
 
   if (descEls.length === 0) {
     out.push({ id: 'description', status: 'fail', message: 'No meta description found' });
@@ -187,10 +202,15 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   // Viewport
   const viewport = metaByName($, 'viewport').first().attr('content')?.trim();
   if (!viewport) {
-    out.push({ id: 'viewport', status: 'fail', message: 'No viewport meta tag. The page will not adapt to mobile screens.' });
+    out.push({
+      id: 'viewport',
+      status: 'fail',
+      message: 'No viewport meta tag. The page will not adapt to mobile screens.',
+    });
   } else {
     const lower = viewport.toLowerCase();
-    const blocksZoom = /user-scalable\s*=\s*(no|0)/.test(lower) || /maximum-scale\s*=\s*(1(\.0+)?|0)\b/.test(lower);
+    const blocksZoom =
+      /user-scalable\s*=\s*(no|0)/.test(lower) || /maximum-scale\s*=\s*(1(\.0+)?|0)\b/.test(lower);
     const hasDeviceWidth = lower.includes('width=device-width');
     if (blocksZoom) {
       out.push({
@@ -207,7 +227,12 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
         value: viewport,
       });
     } else {
-      out.push({ id: 'viewport', status: 'pass', message: 'Viewport is configured for mobile', value: viewport });
+      out.push({
+        id: 'viewport',
+        status: 'pass',
+        message: 'Viewport is configured for mobile',
+        value: viewport,
+      });
     }
   }
 
@@ -247,7 +272,12 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
       value: canonicalHref,
     });
   } else {
-    out.push({ id: 'canonical', status: 'pass', message: 'Canonical URL is present', value: canonicalHref });
+    out.push({
+      id: 'canonical',
+      status: 'pass',
+      message: 'Canonical URL is present',
+      value: canonicalHref,
+    });
   }
 
   // Canonical target
@@ -283,12 +313,17 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   const expired = directives.find((d) => d.name === 'unavailable_after' && hasPassed(d.value));
 
   if (robotsContents.length === 0) {
-    out.push({ id: 'robots-meta', status: 'pass', message: 'No robots meta tag, so the page defaults to index, follow' });
+    out.push({
+      id: 'robots-meta',
+      status: 'pass',
+      message: 'No robots meta tag, so the page defaults to index, follow',
+    });
   } else if (names.has('none')) {
     out.push({
       id: 'robots-meta',
       status: 'fail',
-      message: 'Robots meta tag says none, which means noindex and nofollow, so this page is kept out of search results',
+      message:
+        'Robots meta tag says none, which means noindex and nofollow, so this page is kept out of search results',
       value: robotsValue,
     });
   } else if (names.has('noindex')) {
@@ -313,7 +348,12 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
       value: robotsValue,
     });
   } else {
-    out.push({ id: 'robots-meta', status: 'pass', message: 'Robots meta tag allows indexing', value: robotsValue });
+    out.push({
+      id: 'robots-meta',
+      status: 'pass',
+      message: 'Robots meta tag allows indexing',
+      value: robotsValue,
+    });
   }
 
   // Language
@@ -331,14 +371,19 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
   const fromMeta =
     metas.map((el) => (el.attribs.charset ?? '').trim()).find(Boolean) ||
     charsetIn(
-      metas.find((el) => (el.attribs['http-equiv'] ?? '').trim().toLowerCase() === 'content-type')?.attribs
-        .content
+      metas.find((el) => (el.attribs['http-equiv'] ?? '').trim().toLowerCase() === 'content-type')
+        ?.attribs.content
     );
 
   if (fromHeader) {
     out.push(
       isUtf8(fromHeader)
-        ? { id: 'charset', status: 'pass', message: 'UTF-8 declared in the Content-Type header', value: fromHeader }
+        ? {
+            id: 'charset',
+            status: 'pass',
+            message: 'UTF-8 declared in the Content-Type header',
+            value: fromHeader,
+          }
         : {
             id: 'charset',
             status: 'warning',
@@ -368,7 +413,8 @@ export function metaChecks(ctx: ScanContext): CheckResult[] {
       ? {
           id: 'meta-keywords',
           status: 'warning',
-          message: 'Meta keywords tag is present. It carries no ranking value and reveals your targeting.',
+          message:
+            'Meta keywords tag is present. It carries no ranking value and reveals your targeting.',
           value: keywords,
         }
       : { id: 'meta-keywords', status: 'pass', message: 'No obsolete meta keywords tag' }

@@ -8,7 +8,11 @@ const FINAL_URL = 'https://example.com/page';
 
 function run(body: string, overrides: Partial<ContextInput> = {}): CheckResult[] {
   return contentChecks(
-    buildContext({ html: `<!doctype html><html><body>${body}</body></html>`, finalUrl: FINAL_URL, ...overrides }),
+    buildContext({
+      html: `<!doctype html><html><body>${body}</body></html>`,
+      finalUrl: FINAL_URL,
+      ...overrides,
+    })
   );
 }
 
@@ -45,7 +49,10 @@ describe('h1 text, not just the element (T14)', () => {
   });
 
   test('an empty alt is skipped in favour of a later described image', () => {
-    const result = check('<h1><img src="a.png" alt=""><img src="b.png" alt="Acme pricing"></h1>', 'h1');
+    const result = check(
+      '<h1><img src="a.png" alt=""><img src="b.png" alt="Acme pricing"></h1>',
+      'h1'
+    );
     assert.equal(result.status, 'pass');
     assert.equal(result.value, 'Acme pricing');
   });
@@ -82,13 +89,18 @@ describe('inert markup is not content (T14)', () => {
   });
 
   test('a templated H2 does not count as a section', () => {
-    const result = check('<h1>Real</h1><template><h2>Templated</h2></template>', 'heading-structure');
+    const result = check(
+      '<h1>Real</h1><template><h2>Templated</h2></template>',
+      'heading-structure'
+    );
     assert.equal(result.status, 'warning');
     assert.equal(result.value, 'H1: 1');
   });
 
   test('the heading summary counts the same elements the H1 verdict does', () => {
-    const results = run('<template><h1>Templated</h1><h2>Templated</h2></template><h1>Real</h1><h2>Section</h2>');
+    const results = run(
+      '<template><h1>Templated</h1><h2>Templated</h2></template><h1>Real</h1><h2>Section</h2>'
+    );
     assert.equal(results.find((c) => c.id === 'h1')?.status, 'pass');
     assert.equal(results.find((c) => c.id === 'heading-structure')?.value, 'H1: 1, H2: 1');
   });
@@ -135,7 +147,9 @@ describe('word count at and around zero (T14)', () => {
 
 describe('text to HTML ratio (T14)', () => {
   test('an empty response is not scored as 0%', () => {
-    const result = contentChecks(buildContext({ html: '', finalUrl: FINAL_URL })).find((c) => c.id === 'text-ratio');
+    const result = contentChecks(buildContext({ html: '', finalUrl: FINAL_URL })).find(
+      (c) => c.id === 'text-ratio'
+    );
     assert.ok(result);
     assert.equal(result.status, 'info');
   });
@@ -184,7 +198,8 @@ describe('internal links at zero', () => {
   });
 
   test('external links only are named as such', () => {
-    const body = '<a href="https://elsewhere.test/a">One</a><a href="https://elsewhere.test/b">Two</a>';
+    const body =
+      '<a href="https://elsewhere.test/a">One</a><a href="https://elsewhere.test/b">Two</a>';
     const result = check(body, 'internal-links');
     assert.equal(result.status, 'fail');
     assert.match(result.message, /2 external links/);
@@ -229,7 +244,8 @@ describe('anchor quality (T14 and T20)', () => {
   });
 
   test('the message names only the counts that are above zero', () => {
-    const body = '<a href="/a">click here</a><a href="/b">read more</a><a href="/c">Real pricing guide</a>';
+    const body =
+      '<a href="/a">click here</a><a href="/b">read more</a><a href="/c">Real pricing guide</a>';
     const result = check(body, 'anchor-quality');
     assert.equal(result.value, 2);
     assert.doesNotMatch(result.message, /\b0 /);
@@ -237,8 +253,12 @@ describe('anchor quality (T14 and T20)', () => {
   });
 
   test('four weak anchors among many warn rather than fail', () => {
-    const good = Array.from({ length: 30 }, (_, i) => `<a href="/p${i}">Product page ${i}</a>`).join('');
-    const weak = '<a href="/a">click here</a><a href="/b">read more</a><a href="/c">more</a><a href="/d">here</a>';
+    const good = Array.from(
+      { length: 30 },
+      (_, i) => `<a href="/p${i}">Product page ${i}</a>`
+    ).join('');
+    const weak =
+      '<a href="/a">click here</a><a href="/b">read more</a><a href="/c">more</a><a href="/d">here</a>';
     const result = check(good + weak, 'anchor-quality');
     assert.equal(result.value, 4);
     assert.equal(result.status, 'warning');

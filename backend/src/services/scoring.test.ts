@@ -44,8 +44,12 @@ describe('assembleChecks', () => {
 describe('overallScore', () => {
   test('weights heavier checks more than light ones', () => {
     // title has weight 5, meta-keywords weight 1
-    const titleFails = overallScore(assembleChecks([result('title', 'fail'), result('meta-keywords', 'pass')]));
-    const keywordsFails = overallScore(assembleChecks([result('title', 'pass'), result('meta-keywords', 'fail')]));
+    const titleFails = overallScore(
+      assembleChecks([result('title', 'fail'), result('meta-keywords', 'pass')])
+    );
+    const keywordsFails = overallScore(
+      assembleChecks([result('title', 'pass'), result('meta-keywords', 'fail')])
+    );
     assert.ok(
       keywordsFails > titleFails,
       `failing a light check (${keywordsFails}) should hurt less than a heavy one (${titleFails})`
@@ -138,7 +142,10 @@ describe('buildRecommendations', () => {
       result('iframe-title', 'fail'), // weight 1, recovers 1
       result('h1', 'warning'), // weight 5, recovers 2.5
     ]);
-    assert.deepEqual(buildRecommendations(checks).map((r) => r.id), ['h1', 'iframe-title']);
+    assert.deepEqual(
+      buildRecommendations(checks).map((r) => r.id),
+      ['h1', 'iframe-title']
+    );
   });
 
   test('passing and informational checks are left out', () => {

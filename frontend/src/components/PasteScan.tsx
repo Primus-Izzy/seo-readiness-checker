@@ -31,7 +31,13 @@ function formatSize(bytes: number): string {
   return kb < 1024 ? `${Math.round(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`;
 }
 
-export default function PasteScan({ state, onChange, onAnalyze, loading, compact = false }: PasteScanProps) {
+export default function PasteScan({
+  state,
+  onChange,
+  onAnalyze,
+  loading,
+  compact = false,
+}: PasteScanProps) {
   const bytes = byteLength(state.html);
   const tooBig = bytes > MAX_PASTED_HTML_BYTES;
   const ready = state.url.trim().length > 0 && state.html.trim().length > 0 && !tooBig;
@@ -47,7 +53,10 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
     event.target.value = '';
     if (!file) return;
     if (file.size > MAX_PASTED_HTML_BYTES) {
-      onChange({ ...state, fileError: `${file.name} is ${formatSize(file.size)}, over the ${MAX_MB} MB limit.` });
+      onChange({
+        ...state,
+        fileError: `${file.name} is ${formatSize(file.size)}, over the ${MAX_MB} MB limit.`,
+      });
       return;
     }
     try {
@@ -66,9 +75,9 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
             Check a page the scanner cannot reach.
           </h1>
           <p className="mt-3 max-w-prose text-base text-ink2">
-            Paste the HTML and the address it was served from. Nothing is requested over the network, so this
-            works for localhost, a staging host behind a VPN, a page that needs a login, and any site that turns
-            scanners away.
+            Paste the HTML and the address it was served from. Nothing is requested over the
+            network, so this works for localhost, a staging host behind a VPN, a page that needs a
+            login, and any site that turns scanners away.
           </p>
         </header>
       )}
@@ -109,14 +118,15 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
           </label>
         </div>
         <p id="paste-html-help" className="mt-1 max-w-prose text-caption text-ink3">
-          Use View Source, or Copy outer HTML from developer tools if the page is rendered by JavaScript.
+          Use View Source, or Copy outer HTML from developer tools if the page is rendered by
+          JavaScript.
         </p>
         <textarea
           id="paste-html"
           name="paste-html"
           value={state.html}
           onChange={(event) => onChange({ ...state, html: event.target.value, fileError: null })}
-          placeholder="<!doctype html>&#10;<html lang=&quot;en&quot;>&#10;  ..."
+          placeholder='<!doctype html>&#10;<html lang="en">&#10;  ...'
           aria-describedby="paste-html-help"
           spellCheck={false}
           rows={compact ? 6 : 14}
@@ -141,7 +151,12 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
           not blur it to <body> and strand keyboard focus. aria-busy carries the
           state, and submit() ignores the event while loading.
         */}
-        <button type="submit" className="btn-primary tap mt-6 w-full sm:w-52" aria-busy={loading} disabled={!ready}>
+        <button
+          type="submit"
+          className="btn-primary tap mt-6 w-full sm:w-52"
+          aria-busy={loading}
+          disabled={!ready}
+        >
           {loading ? (
             <>
               <Spinner /> Running checks
@@ -166,9 +181,10 @@ export default function PasteScan({ state, onChange, onAnalyze, loading, compact
             What this mode cannot see
           </h2>
           <p className="mt-2 max-w-prose text-sm text-ink2">
-            robots.txt, the sitemap, llms.txt, AI crawler access, response time and the /favicon.ico fallback are
-            reported as not evaluated, because there is no request to measure. So is every check that reads a response header: compression,
-            HSTS, X-Content-Type-Options and X-Robots-Tag. Everything else is the same report a normal scan produces.
+            robots.txt, the sitemap, llms.txt, AI crawler access, response time and the /favicon.ico
+            fallback are reported as not evaluated, because there is no request to measure. So is
+            every check that reads a response header: compression, HSTS, X-Content-Type-Options and
+            X-Robots-Tag. Everything else is the same report a normal scan produces.
           </p>
         </aside>
       )}

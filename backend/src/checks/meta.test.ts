@@ -33,7 +33,10 @@ describe('robots meta directives', () => {
   });
 
   test('content="NOINDEX" fails whatever the case', () => {
-    assert.equal(checkOf(build(head('<meta name="robots" content="NOINDEX">')), 'robots-meta').status, 'fail');
+    assert.equal(
+      checkOf(build(head('<meta name="robots" content="NOINDEX">')), 'robots-meta').status,
+      'fail'
+    );
   });
 
   test('none is found among other directives', () => {
@@ -52,7 +55,10 @@ describe('robots meta directives', () => {
   });
 
   test('index, follow passes', () => {
-    assert.equal(checkOf(build(head('<meta name="robots" content="index, follow">')), 'robots-meta').status, 'pass');
+    assert.equal(
+      checkOf(build(head('<meta name="robots" content="index, follow">')), 'robots-meta').status,
+      'pass'
+    );
   });
 
   test('a space separated list is tokenized too', () => {
@@ -61,7 +67,10 @@ describe('robots meta directives', () => {
   });
 
   test('nofollow alone stays a warning', () => {
-    assert.equal(checkOf(build(head('<meta name="robots" content="nofollow">')), 'robots-meta').status, 'warning');
+    assert.equal(
+      checkOf(build(head('<meta name="robots" content="nofollow">')), 'robots-meta').status,
+      'warning'
+    );
   });
 
   test('an expired unavailable_after fails', () => {
@@ -143,8 +152,14 @@ describe('attribute matching follows HTML rules', () => {
     'This meta description is long enough to satisfy the recommended one hundred and twenty to one hundred sixty character range for snippets.';
 
   test('name="Description" reads the same as the lower case form', () => {
-    const upper = checkOf(build(head(`<meta name="Description" content="${description}">`)), 'description');
-    const lower = checkOf(build(head(`<meta name="description" content="${description}">`)), 'description');
+    const upper = checkOf(
+      build(head(`<meta name="Description" content="${description}">`)),
+      'description'
+    );
+    const lower = checkOf(
+      build(head(`<meta name="description" content="${description}">`)),
+      'description'
+    );
     assert.equal(upper.status, lower.status);
     assert.equal(upper.status, 'pass');
   });
@@ -155,11 +170,17 @@ describe('attribute matching follows HTML rules', () => {
   });
 
   test('name="ROBOTS" with noindex fails', () => {
-    assert.equal(checkOf(build(head('<meta name="ROBOTS" content="noindex">')), 'robots-meta').status, 'fail');
+    assert.equal(
+      checkOf(build(head('<meta name="ROBOTS" content="noindex">')), 'robots-meta').status,
+      'fail'
+    );
   });
 
   test('name="Keywords" is flagged as obsolete', () => {
-    assert.equal(checkOf(build(head('<meta name="Keywords" content="seo, tools">')), 'meta-keywords').status, 'warning');
+    assert.equal(
+      checkOf(build(head('<meta name="Keywords" content="seo, tools">')), 'meta-keywords').status,
+      'warning'
+    );
   });
 
   test('rel="alternate canonical" counts as a canonical', () => {
@@ -171,13 +192,17 @@ describe('attribute matching follows HTML rules', () => {
 
 describe('title tag count', () => {
   test('a page with no title gets no free pass for having exactly one', () => {
-    const report = build('<!doctype html><html lang="en"><head></head><body><p>Body copy.</p></body></html>');
+    const report = build(
+      '<!doctype html><html lang="en"><head></head><body><p>Body copy.</p></body></html>'
+    );
     assert.equal(checkOf(report, 'title').status, 'fail');
     assert.equal(checkOf(report, 'title-single').status, 'info');
   });
 
   test('two title tags fail', () => {
-    const report = build(head('<title>One title for this page</title><title>And a second one</title>'));
+    const report = build(
+      head('<title>One title for this page</title><title>And a second one</title>')
+    );
     assert.equal(checkOf(report, 'title-single').status, 'fail');
   });
 
@@ -188,14 +213,16 @@ describe('title tag count', () => {
   });
 
   test('a page whose only title is an SVG tooltip has no title', () => {
-    const html = '<!doctype html><html><head></head><body><svg><title>Logo</title></svg></body></html>';
+    const html =
+      '<!doctype html><html><head></head><body><svg><title>Logo</title></svg></body></html>';
     const report = build(html);
     assert.equal(checkOf(report, 'title').status, 'fail');
     assert.equal(checkOf(report, 'title-single').status, 'info');
   });
 
   test('a title outside the head is named as misplaced', () => {
-    const html = '<!doctype html><html><head></head><body><title>A title placed in the body</title></body></html>';
+    const html =
+      '<!doctype html><html><head></head><body><title>A title placed in the body</title></body></html>';
     const check = checkOf(build(html), 'title-single');
     assert.equal(check.status, 'warning');
     assert.match(check.message, /outside the head/);
@@ -208,7 +235,9 @@ describe('description with empty duplicates', () => {
 
   test('an empty first tag does not hide the real description behind it', () => {
     const check = checkOf(
-      build(head(`<meta name="description" content=""><meta name="description" content="${good}">`)),
+      build(
+        head(`<meta name="description" content=""><meta name="description" content="${good}">`)
+      ),
       'description'
     );
     assert.equal(check.status, 'pass');
@@ -224,7 +253,11 @@ describe('description with empty duplicates', () => {
 
   test('two real descriptions still warn', () => {
     const check = checkOf(
-      build(head(`<meta name="description" content="${good}"><meta name="description" content="Another one">`)),
+      build(
+        head(
+          `<meta name="description" content="${good}"><meta name="description" content="Another one">`
+        )
+      ),
       'description'
     );
     assert.equal(check.status, 'warning');
@@ -234,7 +267,8 @@ describe('description with empty duplicates', () => {
 
 describe('charset declaration', () => {
   function charsetCheck(html: string, contentType?: string): CheckResult {
-    const headers: Record<string, string> = contentType === undefined ? {} : { 'content-type': contentType };
+    const headers: Record<string, string> =
+      contentType === undefined ? {} : { 'content-type': contentType };
     return checkOf(analyzePage({ html, finalUrl: 'https://example.com/page', headers }), 'charset');
   }
   const bare = head('<title>No charset in the markup at all</title>');
@@ -278,13 +312,20 @@ describe('CJK titles and descriptions are measured by width', () => {
   });
 
   test('a 70 character Chinese description passes', () => {
-    const description = '本文介绍在家冲手冲咖啡所需的器具、粉水比例、研磨粗细与注水手法，并给出一份可以照着做的四分钟冲煮流程，帮助新手稳定地冲出一杯干净、甜感明显的咖啡。';
-    const check = checkOf(build(head(`<meta name="description" content="${description}">`)), 'description');
+    const description =
+      '本文介绍在家冲手冲咖啡所需的器具、粉水比例、研磨粗细与注水手法，并给出一份可以照着做的四分钟冲煮流程，帮助新手稳定地冲出一杯干净、甜感明显的咖啡。';
+    const check = checkOf(
+      build(head(`<meta name="description" content="${description}">`)),
+      'description'
+    );
     assert.equal(check.status, 'pass', check.message);
   });
 
   test('English lengths are unchanged and carry no width note', () => {
-    const check = checkOf(build(head('<title>Pricing that scales with your growing team</title>')), 'title');
+    const check = checkOf(
+      build(head('<title>Pricing that scales with your growing team</title>')),
+      'title'
+    );
     assert.equal(check.status, 'pass');
     assert.doesNotMatch(check.message, /wide/);
   });

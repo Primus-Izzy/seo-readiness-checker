@@ -86,7 +86,13 @@ export interface ReportDetails {
   server?: string;
   wordCount: number;
   headings: { h1: number; h2: number; h3: number; h4: number; h5: number; h6: number };
-  images: { total: number; withAlt: number; withoutAlt: number; withDimensions: number; lazy: number };
+  images: {
+    total: number;
+    withAlt: number;
+    withoutAlt: number;
+    withDimensions: number;
+    lazy: number;
+  };
   links: { internal: number; external: number; nofollow: number; empty: number };
   schemaTypes: string[];
   blockedAiCrawlers: string[];

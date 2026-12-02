@@ -36,7 +36,9 @@ export default function ChecksLibrary() {
     let active = true;
     fetchCatalog()
       .then((data) => active && setCatalog(data))
-      .catch((err) => active && setError(err instanceof Error ? err.message : 'Failed to load checks'));
+      .catch(
+        (err) => active && setError(err instanceof Error ? err.message : 'Failed to load checks')
+      );
     return () => {
       active = false;
     };
@@ -111,8 +113,9 @@ export default function ChecksLibrary() {
         <p className="eyebrow">Reference</p>
         <h1 className="mt-2 text-title font-bold text-ink">Fix guide</h1>
         <p className="mt-3 max-w-prose text-base text-ink2">
-          Every one of the {catalog.total} checks this scanner runs, grouped the way the report groups them, with
-          what to do when one fails. Search it directly or filter by how much a fix moves the score.
+          Every one of the {catalog.total} checks this scanner runs, grouped the way the report
+          groups them, with what to do when one fails. Search it directly or filter by how much a
+          fix moves the score.
         </p>
       </header>
 
@@ -166,7 +169,8 @@ export default function ChecksLibrary() {
             <h2 className="text-section font-semibold text-ink">Nothing matches those filters</h2>
             <p className="mt-2 max-w-prose text-sm text-ink2">
               No check matches {IMPACT_WORD[impact]}
-              {query.trim() ? ` and "${query.trim()}"` : ''}. Clear the filters to see all {catalog.total} again.
+              {query.trim() ? ` and "${query.trim()}"` : ''}. Clear the filters to see all{' '}
+              {catalog.total} again.
             </p>
             <button
               type="button"
@@ -181,7 +185,11 @@ export default function ChecksLibrary() {
           </section>
         ) : (
           groups.map((group) => (
-            <section key={group.id} className="card-raised p-6" aria-labelledby={`group-${group.id}`}>
+            <section
+              key={group.id}
+              className="card-raised p-6"
+              aria-labelledby={`group-${group.id}`}
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-4">
                 <h2 id={`group-${group.id}`} className="text-section font-semibold text-ink">
                   {group.label}

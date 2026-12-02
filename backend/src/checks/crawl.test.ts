@@ -4,7 +4,8 @@ import { buildContext, type SiteResources } from './context.js';
 import { crawlChecks } from './crawl.js';
 import type { CheckResult, CheckStatus } from '../types/seo.js';
 
-const HTML = '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
+const HTML =
+  '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
 
 function siteWith(robots: string | null): SiteResources {
   return {
@@ -15,7 +16,9 @@ function siteWith(robots: string | null): SiteResources {
   };
 }
 
-function run(options: { robots?: string | null; url?: string; xRobots?: string } = {}): CheckResult[] {
+function run(
+  options: { robots?: string | null; url?: string; xRobots?: string } = {}
+): CheckResult[] {
   const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' };
   if (options.xRobots !== undefined) headers['x-robots-tag'] = options.xRobots;
 
@@ -68,19 +71,31 @@ describe('robots-txt verdict for the scanned URL', () => {
 
   test('a wildcard rule matches the scanned URL', () => {
     const robots = 'User-agent: *\nDisallow: /product/*';
-    assert.equal(statusOf(run({ robots, url: 'https://example.com/product/1' }), 'robots-txt'), 'fail');
-    assert.equal(statusOf(run({ robots, url: 'https://example.com/pricing' }), 'robots-txt'), 'pass');
+    assert.equal(
+      statusOf(run({ robots, url: 'https://example.com/product/1' }), 'robots-txt'),
+      'fail'
+    );
+    assert.equal(
+      statusOf(run({ robots, url: 'https://example.com/pricing' }), 'robots-txt'),
+      'pass'
+    );
   });
 
   test('the query string is part of the path that gets tested', () => {
     const robots = 'User-agent: *\nDisallow: /*?ref=';
-    assert.equal(statusOf(run({ robots, url: 'https://example.com/page?ref=ads' }), 'robots-txt'), 'fail');
+    assert.equal(
+      statusOf(run({ robots, url: 'https://example.com/page?ref=ads' }), 'robots-txt'),
+      'fail'
+    );
     assert.equal(statusOf(run({ robots, url: 'https://example.com/page' }), 'robots-txt'), 'pass');
   });
 
   test('an Allow re-opening one branch of a blocked site is a warning, not a failure', () => {
     const robots = 'User-agent: *\nDisallow: /\nAllow: /public';
-    const result = checkFor(run({ robots, url: 'https://example.com/public/report' }), 'robots-txt');
+    const result = checkFor(
+      run({ robots, url: 'https://example.com/public/report' }),
+      'robots-txt'
+    );
     assert.equal(result.status, 'warning');
     assert.match(result.message, /rest of the site/);
   });
@@ -88,7 +103,10 @@ describe('robots-txt verdict for the scanned URL', () => {
   test('two groups for the same agent are merged, so a later Disallow still counts', () => {
     // /admin appears only in the second group, so enforcing it proves the merge.
     const robots = 'User-agent: *\nDisallow: /tmp\n\nUser-agent: *\nDisallow: /admin';
-    assert.equal(statusOf(run({ robots, url: 'https://example.com/admin/users' }), 'robots-txt'), 'fail');
+    assert.equal(
+      statusOf(run({ robots, url: 'https://example.com/admin/users' }), 'robots-txt'),
+      'fail'
+    );
   });
 
   test('an equally specific Allow beats a Disallow, per RFC 9309', () => {
@@ -137,16 +155,28 @@ describe('X-Robots-Tag header', () => {
   });
 
   test('an unavailable_after date in the future passes', () => {
-    assert.equal(statusOf(run({ xRobots: 'unavailable_after: 2099-01-01' }), 'x-robots-tag'), 'pass');
+    assert.equal(
+      statusOf(run({ xRobots: 'unavailable_after: 2099-01-01' }), 'x-robots-tag'),
+      'pass'
+    );
   });
 
   test('an unavailable_after followed by another directive is read correctly', () => {
-    assert.equal(statusOf(run({ xRobots: 'unavailable_after: 2020-01-01, nosnippet' }), 'x-robots-tag'), 'fail');
-    assert.equal(statusOf(run({ xRobots: 'unavailable_after: 2099-01-01, nosnippet' }), 'x-robots-tag'), 'pass');
+    assert.equal(
+      statusOf(run({ xRobots: 'unavailable_after: 2020-01-01, nosnippet' }), 'x-robots-tag'),
+      'fail'
+    );
+    assert.equal(
+      statusOf(run({ xRobots: 'unavailable_after: 2099-01-01, nosnippet' }), 'x-robots-tag'),
+      'pass'
+    );
   });
 
   test('an unparseable unavailable_after value is ignored rather than guessed', () => {
-    assert.equal(statusOf(run({ xRobots: 'unavailable_after: sometime soon' }), 'x-robots-tag'), 'pass');
+    assert.equal(
+      statusOf(run({ xRobots: 'unavailable_after: sometime soon' }), 'x-robots-tag'),
+      'pass'
+    );
   });
 
   test('nofollow alone warns because indexing still works', () => {
@@ -154,7 +184,10 @@ describe('X-Robots-Tag header', () => {
   });
 
   test('directives that only shape the snippet pass', () => {
-    assert.equal(statusOf(run({ xRobots: 'max-image-preview:large, max-snippet:-1' }), 'x-robots-tag'), 'pass');
+    assert.equal(
+      statusOf(run({ xRobots: 'max-image-preview:large, max-snippet:-1' }), 'x-robots-tag'),
+      'pass'
+    );
     assert.equal(statusOf(run({ xRobots: 'all' }), 'x-robots-tag'), 'pass');
   });
 
@@ -165,7 +198,9 @@ describe('X-Robots-Tag header', () => {
 
 describe('X-Robots-Tag without any response headers', () => {
   test('pasted HTML has no headers to read, so the check is not evaluated rather than passed', () => {
-    const results = crawlChecks(buildContext({ html: HTML, finalUrl: 'https://example.com/page', headers: {} }));
+    const results = crawlChecks(
+      buildContext({ html: HTML, finalUrl: 'https://example.com/page', headers: {} })
+    );
     assert.equal(statusOf(results, 'x-robots-tag'), 'info');
   });
 });
@@ -173,7 +208,10 @@ describe('X-Robots-Tag without any response headers', () => {
 describe('hreflang values are validated', () => {
   function hreflang(links: string): CheckResult {
     const html = `<!doctype html><html lang="en"><head><title>T</title>${links}</head><body><p>Body</p></body></html>`;
-    return checkFor(crawlChecks(buildContext({ html, finalUrl: 'https://example.com/page' })), 'hreflang');
+    return checkFor(
+      crawlChecks(buildContext({ html, finalUrl: 'https://example.com/page' })),
+      'hreflang'
+    );
   }
 
   test('a name and an underscore form are not language codes', () => {
@@ -211,18 +249,34 @@ describe('hreflang values are validated', () => {
 describe('a sitemap only counts once it has been read', () => {
   function sitemapCheck(sitemap: SiteResources['sitemap']): CheckResult {
     const site: SiteResources = { ...siteWith('User-agent: *\nAllow: /'), sitemap };
-    return checkFor(crawlChecks(buildContext({ html: HTML, finalUrl: 'https://example.com/page', site })), 'sitemap');
+    return checkFor(
+      crawlChecks(buildContext({ html: HTML, finalUrl: 'https://example.com/page', site })),
+      'sitemap'
+    );
   }
   const declared = 'https://example.com/sitemap-index.xml';
 
   test('a declared sitemap that was fetched and parsed passes', () => {
-    const result = sitemapCheck({ found: true, url: declared, source: 'robots', outcome: 'found', declared, declaredOutcome: 'found' });
+    const result = sitemapCheck({
+      found: true,
+      url: declared,
+      source: 'robots',
+      outcome: 'found',
+      declared,
+      declaredOutcome: 'found',
+    });
     assert.equal(result.status, 'pass');
     assert.match(result.message, /could be read/);
   });
 
   test('a declared sitemap that is a 404 does not pass, even though robots.txt names it', () => {
-    const result = sitemapCheck({ found: false, source: 'none', outcome: 'absent', declared, declaredOutcome: 'absent' });
+    const result = sitemapCheck({
+      found: false,
+      source: 'none',
+      outcome: 'absent',
+      declared,
+      declaredOutcome: 'absent',
+    });
     assert.equal(result.status, 'fail');
     assert.equal(result.value, declared);
   });
@@ -241,13 +295,24 @@ describe('a sitemap only counts once it has been read', () => {
   });
 
   test('a declared sitemap that could not be read is not evaluated', () => {
-    const result = sitemapCheck({ found: false, source: 'none', outcome: 'unavailable', declared, declaredOutcome: 'unavailable' });
+    const result = sitemapCheck({
+      found: false,
+      source: 'none',
+      outcome: 'unavailable',
+      declared,
+      declaredOutcome: 'unavailable',
+    });
     assert.equal(result.status, 'info');
   });
 
   test('an undeclared /sitemap.xml is still a warning, and no sitemap at all still fails', () => {
     assert.equal(
-      sitemapCheck({ found: true, url: 'https://example.com/sitemap.xml', source: 'default', outcome: 'found' }).status,
+      sitemapCheck({
+        found: true,
+        url: 'https://example.com/sitemap.xml',
+        source: 'default',
+        outcome: 'found',
+      }).status,
       'warning'
     );
     assert.equal(sitemapCheck({ found: false, source: 'none', outcome: 'absent' }).status, 'fail');

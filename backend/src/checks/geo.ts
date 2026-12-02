@@ -2,7 +2,13 @@ import type { Cheerio, CheerioAPI } from 'cheerio';
 import { isTag, type AnyNode, type Element } from 'domhandler';
 import type { CheckResult } from '../types/seo.js';
 import type { ScanContext } from './context.js';
-import { confirmedAbsent, displayWidth, hasRelToken, metaByName, metaByProperty } from './context.js';
+import {
+  confirmedAbsent,
+  displayWidth,
+  hasRelToken,
+  metaByName,
+  metaByProperty,
+} from './context.js';
 import { blockedAiCrawlers } from './robotsParser.js';
 
 const ANSWER_SCHEMA_TYPES = new Set(['faqpage', 'qapage', 'howto', 'question', 'answer']);
@@ -46,11 +52,7 @@ function tagOf(el: Element): string {
 }
 
 function rolesOf(el: Element): string[] {
-  return (el.attribs?.role || '')
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
+  return (el.attribs?.role || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
 
 /** A header, nav, footer, or aside, by tag or by ARIA role. */
@@ -121,7 +123,10 @@ function contentSelector($: CheerioAPI, scope: Cheerio<Element>): (selector: str
   return (selector) =>
     $(selector)
       .toArray()
-      .filter((el): el is Element => isTag(el) && insideScope(el.parent) && !inChrome(el) && !inUserContent(el));
+      .filter(
+        (el): el is Element =>
+          isTag(el) && insideScope(el.parent) && !inChrome(el) && !inUserContent(el)
+      );
 }
 
 /** Landmark names present as either a tag or the matching ARIA role. */
@@ -158,12 +163,14 @@ interface PageDate {
 }
 
 const ISO_DATE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
-const ISO_DATETIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
+const ISO_DATETIME =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
 
 /** Build a local date, rejecting values such as 2024-02-30 that roll over. */
 function localDate(year: number, month: number, day: number): Date | null {
   const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
+    return null;
   return date;
 }
 
@@ -196,7 +203,14 @@ function parseDate(value: unknown): PageDate | null {
 
   const date = offset
     ? new Date(text)
-    : new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), second ? Number(second) : 0);
+    : new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hour),
+        Number(minute),
+        second ? Number(second) : 0
+      );
   return Number.isNaN(date.getTime()) ? null : { date, granularity: 'day' };
 }
 
@@ -209,7 +223,8 @@ function formatDate({ date, granularity }: PageDate): string {
   return `${year}-${month}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-const DATED_CLASS = /(^|[\s_-])(published|updated|modified|pubdate|entry-date|post-date)([\s_-]|$)/i;
+const DATED_CLASS =
+  /(^|[\s_-])(published|updated|modified|pubdate|entry-date|post-date)([\s_-]|$)/i;
 
 /**
  * `<time>` elements that claim to be the page's own date. An events page listing
@@ -237,7 +252,11 @@ function timeElementDates($: CheerioAPI): PageDate[] {
 }
 
 /** External hosts cited from the content region, ignoring paid and reader links. */
-function citedHosts($: CheerioAPI, contentElements: (selector: string) => Element[], pageUrl: URL): Set<string> {
+function citedHosts(
+  $: CheerioAPI,
+  contentElements: (selector: string) => Element[],
+  pageUrl: URL
+): Set<string> {
   const baseHost = pageUrl.hostname.replace(/^www\./i, '').toLowerCase();
   const hosts = new Set<string>();
 
@@ -277,12 +296,18 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
 
   // llms.txt. A probe that failed says nothing about whether the file exists.
   if (site.llmsTxt.found) {
-    out.push({ id: 'llms-txt', status: 'pass', message: 'llms.txt is published at the site root', value: '/llms.txt' });
+    out.push({
+      id: 'llms-txt',
+      status: 'pass',
+      message: 'llms.txt is published at the site root',
+      value: '/llms.txt',
+    });
   } else if (confirmedAbsent(site.llmsTxt.outcome)) {
     out.push({
       id: 'llms-txt',
       status: 'warning',
-      message: 'No /llms.txt found. It is the emerging convention for guiding AI assistants around a site.',
+      message:
+        'No /llms.txt found. It is the emerging convention for guiding AI assistants around a site.',
     });
   } else {
     out.push({
@@ -315,10 +340,15 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       out.push({
         id: 'ai-crawler-access',
         status: 'info',
-        message: 'robots.txt was too large to read in full, so a rule blocking an AI crawler may have been missed',
+        message:
+          'robots.txt was too large to read in full, so a rule blocking an AI crawler may have been missed',
       });
     } else if (blocked.length === 0) {
-      out.push({ id: 'ai-crawler-access', status: 'pass', message: 'Every major AI crawler may fetch this page' });
+      out.push({
+        id: 'ai-crawler-access',
+        status: 'pass',
+        message: 'Every major AI crawler may fetch this page',
+      });
     } else if (blocked.length <= 3) {
       out.push({
         id: 'ai-crawler-access',
@@ -349,7 +379,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       : {
           id: 'answer-schema',
           status: 'warning',
-          message: 'No FAQPage, QAPage, or HowTo schema, so answer engines have no structured answer to lift',
+          message:
+            'No FAQPage, QAPage, or HowTo schema, so answer engines have no structured answer to lift',
         }
   );
 
@@ -360,14 +391,17 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
   const metaAuthor = !!metaByName($, 'author').first().attr('content')?.trim();
   const markedUpByline = contentElements('[rel], [itemprop]').some(
     (el) =>
-      hasRelToken(el.attribs?.rel, 'author') || (el.attribs?.itemprop || '').trim().toLowerCase() === 'author'
+      hasRelToken(el.attribs?.rel, 'author') ||
+      (el.attribs?.itemprop || '').trim().toLowerCase() === 'author'
   );
 
   // A bare class name is a styling hint, not a machine readable signal, so it
   // is reported rather than scored.
   const styledByline = contentElements('[class]').some((el) => {
     const classes = (el.attribs?.class || '').toLowerCase().split(/\s+/);
-    return classes.includes('author') || classes.includes('byline') || classes.includes('author-name');
+    return (
+      classes.includes('author') || classes.includes('byline') || classes.includes('author-name')
+    );
   });
 
   const signals = [
@@ -387,13 +421,15 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'author-eeat',
       status: 'info',
-      message: 'A byline is styled into the content but nothing marks it up, so engines have to guess the author',
+      message:
+        'A byline is styled into the content but nothing marks it up, so engines have to guess the author',
     });
   } else {
     out.push({
       id: 'author-eeat',
       status: 'warning',
-      message: 'No author or publisher attribution found. AI engines prefer sources they can attribute.',
+      message:
+        'No author or publisher attribution found. AI engines prefer sources they can attribute.',
     });
   }
 
@@ -445,7 +481,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       out.push({
         id: 'content-freshness',
         status: 'pass',
-        message: ageDays === 0 ? `Dated ${shown}, today` : `Last dated ${shown}, ${ageDays} days ago`,
+        message:
+          ageDays === 0 ? `Dated ${shown}, today` : `Last dated ${shown}, ${ageDays} days ago`,
         value: shown,
       });
     }
@@ -523,7 +560,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'question-headings',
       status: 'warning',
-      message: 'No headings are phrased as questions, so the page matches fewer conversational queries',
+      message:
+        'No headings are phrased as questions, so the page matches fewer conversational queries',
     });
   }
 
@@ -579,7 +617,8 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'extractable-blocks',
       status: 'warning',
-      message: 'No lists or tables in the content. Structured blocks are quoted far more often than prose.',
+      message:
+        'No lists or tables in the content. Structured blocks are quoted far more often than prose.',
     });
   }
 
@@ -594,12 +633,18 @@ export function geoChecks(ctx: ScanContext): CheckResult[] {
       value: hosts.size,
     });
   } else if (hosts.size === 1) {
-    out.push({ id: 'citations', status: 'warning', message: 'The content cites only one external domain', value: 1 });
+    out.push({
+      id: 'citations',
+      status: 'warning',
+      message: 'The content cites only one external domain',
+      value: 1,
+    });
   } else {
     out.push({
       id: 'citations',
       status: 'warning',
-      message: 'No outbound links in the content. Citing sources builds the trust signals answer engines look for.',
+      message:
+        'No outbound links in the content. Citing sources builds the trust signals answer engines look for.',
     });
   }
 

@@ -61,7 +61,8 @@ export function headerValue(headers: Record<string, string>, name: string): stri
   const direct = headers[wanted];
   if (typeof direct === 'string' && direct.trim()) return direct.trim();
   for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === wanted && typeof value === 'string' && value.trim()) return value.trim();
+    if (key.toLowerCase() === wanted && typeof value === 'string' && value.trim())
+      return value.trim();
   }
   return undefined;
 }
@@ -147,13 +148,17 @@ export interface ScanContext {
  */
 export function metaByName($: CheerioAPI, name: string) {
   const wanted = name.trim().toLowerCase();
-  return $(metaElements($)).filter((_, el) => (el.attribs.name || '').trim().toLowerCase() === wanted);
+  return $(metaElements($)).filter(
+    (_, el) => (el.attribs.name || '').trim().toLowerCase() === wanted
+  );
 }
 
 /** Open Graph and other `property`-keyed meta tags, matched case insensitively. */
 export function metaByProperty($: CheerioAPI, property: string) {
   const wanted = property.trim().toLowerCase();
-  return $(metaElements($)).filter((_, el) => (el.attribs.property || '').trim().toLowerCase() === wanted);
+  return $(metaElements($)).filter(
+    (_, el) => (el.attribs.property || '').trim().toLowerCase() === wanted
+  );
 }
 
 const metaCache = new WeakMap<CheerioAPI, Element[]>();
@@ -267,7 +272,7 @@ function parseSchema($: CheerioAPI): SchemaData {
   // The type value is matched case insensitively, since `application/LD+JSON`
   // is the same MIME type to a browser but not to a cheerio selector.
   const blocks = $('script').filter(
-    (_, el) => ($(el).attr('type') || '').trim().toLowerCase() === 'application/ld+json',
+    (_, el) => ($(el).attr('type') || '').trim().toLowerCase() === 'application/ld+json'
   );
   const nodes: Record<string, unknown>[] = [];
   let invalidCount = 0;
@@ -366,7 +371,8 @@ function analyzeLinks($: CheerioAPI, pageUrl: URL): LinkStats {
 
     const text = $el.text().replace(/\s+/g, ' ').trim();
     if (!text) {
-      const hasLabel = !!($el.attr('aria-label') || '').trim() || !!($el.attr('title') || '').trim();
+      const hasLabel =
+        !!($el.attr('aria-label') || '').trim() || !!($el.attr('title') || '').trim();
       if (!hasLabel && !namedByImage.has(el)) stats.empty++;
     } else if (GENERIC_ANCHORS.has(anchorPhrase(text))) {
       stats.generic++;
@@ -383,13 +389,17 @@ function parseStyleDeclarations(style: string): Map<string, string> {
     const colon = part.indexOf(':');
     if (colon === -1) continue;
     const prop = part.slice(0, colon).trim().toLowerCase();
-    const value = part.slice(colon + 1).trim().toLowerCase();
+    const value = part
+      .slice(colon + 1)
+      .trim()
+      .toLowerCase();
     if (prop && value) out.set(prop, value);
   }
   return out;
 }
 
-const CSS_LENGTH = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|ex|ch|cm|mm|q|in|pt|pc|vw|vh|vmin|vmax)$/;
+const CSS_LENGTH =
+  /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|ex|ch|cm|mm|q|in|pt|pc|vw|vh|vmin|vmax)$/;
 
 /** A value the browser can turn into a fixed box before the image loads. */
 function isConcreteLength(value: string): boolean {

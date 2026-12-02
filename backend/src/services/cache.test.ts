@@ -59,7 +59,11 @@ describe('Semaphore', () => {
 
   test('a failing task still releases its slot', async () => {
     const gate = new Semaphore(1);
-    await assert.rejects(gate.run(async () => { throw new Error('boom'); }));
+    await assert.rejects(
+      gate.run(async () => {
+        throw new Error('boom');
+      })
+    );
     assert.equal(await gate.run(async () => 'ok'), 'ok');
   });
 });
@@ -140,7 +144,10 @@ describe('Semaphore hand-off and limits', () => {
     let release!: () => void;
     const holding = gate.run(() => new Promise<void>((resolve) => (release = resolve)));
     const queued = gate.run(async () => 'queued');
-    await assert.rejects(gate.run(async () => 'turned away'), ServerBusyError);
+    await assert.rejects(
+      gate.run(async () => 'turned away'),
+      ServerBusyError
+    );
     assert.equal(gate.waiting, 1);
     release();
     assert.equal(await queued, 'queued');
@@ -152,7 +159,10 @@ describe('Semaphore hand-off and limits', () => {
     let release!: () => void;
     const holding = gate.run(() => new Promise<void>((resolve) => (release = resolve)));
     const started = Date.now();
-    await assert.rejects(gate.run(async () => 'too late'), ServerBusyError);
+    await assert.rejects(
+      gate.run(async () => 'too late'),
+      ServerBusyError
+    );
     assert.ok(Date.now() - started < 1000);
     assert.equal(gate.waiting, 0, 'the timed out waiter must leave the queue');
     release();

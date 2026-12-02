@@ -80,18 +80,21 @@ export default function ApiDocs() {
         <p className="eyebrow">Reference</p>
         <h1 className="mt-2 text-title font-bold text-ink">API</h1>
         <p className="mt-3 max-w-prose text-base text-ink2">
-          The scanner is a JSON API. No key is needed. Requests are rate limited per IP, every 15 minutes: 200
-          requests across all of <code className="font-mono text-sm">/api</code>, 60 calls to{' '}
-          <code className="font-mono text-sm">/api/scan</code> and{' '}
-          <code className="font-mono text-sm">/api/analyze</code> combined, and 10 batch scans. Scan results are
-          cached in memory for five minutes per URL.
+          The scanner is a JSON API. No key is needed. Requests are rate limited per IP, every 15
+          minutes: 200 requests across all of <code className="font-mono text-sm">/api</code>, 60
+          calls to <code className="font-mono text-sm">/api/scan</code> and{' '}
+          <code className="font-mono text-sm">/api/analyze</code> combined, and 10 batch scans. Scan
+          results are cached in memory for five minutes per URL.
         </p>
       </header>
 
       <div className="lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-12">
         {/* A reference page is read by jumping, not scrolling, so on a wide
             screen the contents stay in view. */}
-        <nav aria-label="On this page" className="no-print mb-8 hidden lg:sticky lg:top-16 lg:mb-0 lg:block">
+        <nav
+          aria-label="On this page"
+          className="no-print mb-8 hidden lg:sticky lg:top-16 lg:mb-0 lg:block"
+        >
           <p className="eyebrow">On this page</p>
           <ul className="mt-2 space-y-1">
             {SECTIONS.map((section) => (
@@ -132,15 +135,30 @@ export default function ApiDocs() {
   }
 }`}
             codes={[
-              { code: '200', meaning: 'The report was built. The scanned page may itself have returned anything.' },
+              {
+                code: '200',
+                meaning:
+                  'The report was built. The scanned page may itself have returned anything.',
+              },
               {
                 code: '400',
                 meaning:
                   'No url in the body, or the URL was refused: a private address, a port other than 80 or 443, or an unsupported scheme. A redirect to a private address is refused the same way, after the first request.',
               },
-              { code: '429', meaning: 'The 60 scans per 15 minutes were used up. Retry-After says how long to wait.' },
-              { code: '502', meaning: 'The target site failed: an error status, a non-HTML response, a page over 2 MB, or no connection.' },
-              { code: '503', meaning: 'Every scan slot is busy. Retry-After says when to try again.' },
+              {
+                code: '429',
+                meaning:
+                  'The 60 scans per 15 minutes were used up. Retry-After says how long to wait.',
+              },
+              {
+                code: '502',
+                meaning:
+                  'The target site failed: an error status, a non-HTML response, a page over 2 MB, or no connection.',
+              },
+              {
+                code: '503',
+                meaning: 'Every scan slot is busy. Retry-After says when to try again.',
+              },
               { code: '504', meaning: 'The target site took too long to respond.' },
             ]}
           />
@@ -172,11 +190,15 @@ a response header (compression, HSTS, X-Content-Type-Options, X-Robots-Tag)
 report as "info": not evaluated, rather than absent.`}
             codes={[
               { code: '200', meaning: 'The report was built from the HTML you sent.' },
-              { code: '400', meaning: 'No url, no html, or a URL that is not a usable http or https address.' },
+              {
+                code: '400',
+                meaning: 'No url, no html, or a URL that is not a usable http or https address.',
+              },
               { code: '413', meaning: 'The HTML was over 2 MB. The error names the limit.' },
               {
                 code: '429',
-                meaning: 'This shares the 60 per 15 minutes with /api/scan. Retry-After says how long to wait.',
+                meaning:
+                  'This shares the 60 per 15 minutes with /api/scan. Retry-After says how long to wait.',
               },
               { code: '500', meaning: 'The HTML could not be analysed at all.' },
             ]}
@@ -207,8 +229,16 @@ report as "info": not evaluated, rather than absent.`}
                 meaning:
                   'The batch ran, two pages at a time. A URL that failed is reported inside results with ok false, not as an HTTP error.',
               },
-              { code: '400', meaning: 'No urls array, an empty one, more than 10 entries, or nothing usable in it.' },
-              { code: '429', meaning: 'The 10 batches per 15 minutes were used up. Retry-After says how long to wait.' },
+              {
+                code: '400',
+                meaning:
+                  'No urls array, an empty one, more than 10 entries, or nothing usable in it.',
+              },
+              {
+                code: '429',
+                meaning:
+                  'The 10 batches per 15 minutes were used up. Retry-After says how long to wait.',
+              },
             ]}
           />
 
@@ -226,8 +256,15 @@ report as "info": not evaluated, rather than absent.`}
   }
 }`}
             codes={[
-              { code: '200', meaning: 'The catalog. It changes only when the scanner ships new checks.' },
-              { code: '429', meaning: 'The shared limit on /api/ was reached. Retry-After says how long to wait.' },
+              {
+                code: '200',
+                meaning: 'The catalog. It changes only when the scanner ships new checks.',
+              },
+              {
+                code: '429',
+                meaning:
+                  'The shared limit on /api/ was reached. Retry-After says how long to wait.',
+              },
             ]}
           />
 
@@ -240,7 +277,8 @@ report as "info": not evaluated, rather than absent.`}
             codes={[
               {
                 code: '200',
-                meaning: 'The process is up. This route sits outside /api/, so the API rate limits do not apply to it.',
+                meaning:
+                  'The process is up. This route sits outside /api/, so the API rate limits do not apply to it.',
               },
             ]}
           />
@@ -248,24 +286,27 @@ report as "info": not evaluated, rather than absent.`}
           <section id="errors" className="card-raised scroll-mt-16 p-6">
             <h2 className="text-section font-semibold text-ink">Errors</h2>
             <p className="mt-2 max-w-prose text-sm text-ink2">
-              Failures return <code className="font-mono text-sm">{'{ "success": false, "error": "..." }'}</code> with
-              a status that says whose problem it is. 400 means the request or the URL was refused, for example a
-              private address, a non-standard port or an unsupported scheme, including a redirect that leads to one.
-              413 means the request body was too large, which for{' '}
-              <code className="font-mono text-sm">/api/analyze</code> means HTML over 2 MB. 429 means you hit a rate
-              limit and 503 that every scan slot is busy; both carry Retry-After. 502 means the target site failed to
-              respond properly and 504 that it timed out. 500 is a fault in the scanner itself.
+              Failures return{' '}
+              <code className="font-mono text-sm">{'{ "success": false, "error": "..." }'}</code>{' '}
+              with a status that says whose problem it is. 400 means the request or the URL was
+              refused, for example a private address, a non-standard port or an unsupported scheme,
+              including a redirect that leads to one. 413 means the request body was too large,
+              which for <code className="font-mono text-sm">/api/analyze</code> means HTML over 2
+              MB. 429 means you hit a rate limit and 503 that every scan slot is busy; both carry
+              Retry-After. 502 means the target site failed to respond properly and 504 that it
+              timed out. 500 is a fault in the scanner itself.
             </p>
           </section>
 
           <section id="safety" className="card-raised scroll-mt-16 p-6">
             <h2 className="text-section font-semibold text-ink">Safety</h2>
             <p className="mt-2 max-w-prose text-sm text-ink2">
-              Every hostname is resolved before a request is made, and private, loopback, link-local, and cloud
-              metadata addresses are refused, on the original URL and on every redirect hop. Each fetch times out
-              after 15 seconds, a whole scan after 30, and a page over 2 MB is rejected rather than truncated.{' '}
-              <code className="font-mono text-sm">/api/analyze</code> makes no outbound request at all, which is why
-              it accepts addresses the scanner refuses.
+              Every hostname is resolved before a request is made, and private, loopback,
+              link-local, and cloud metadata addresses are refused, on the original URL and on every
+              redirect hop. Each fetch times out after 15 seconds, a whole scan after 30, and a page
+              over 2 MB is rejected rather than truncated.{' '}
+              <code className="font-mono text-sm">/api/analyze</code> makes no outbound request at
+              all, which is why it accepts addresses the scanner refuses.
             </p>
           </section>
         </div>

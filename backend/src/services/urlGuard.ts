@@ -382,7 +382,9 @@ async function readCapped(
       if (size > maxBytes) {
         await reader.cancel();
         if (onOverflow === 'throw') {
-          throw new UpstreamError(`Page is too large to scan (over ${Math.round(maxBytes / 1024 / 1024)} MB of HTML)`);
+          throw new UpstreamError(
+            `Page is too large to scan (over ${Math.round(maxBytes / 1024 / 1024)} MB of HTML)`
+          );
         }
         truncated = true;
         break;
@@ -418,7 +420,10 @@ export interface FetchOptions {
  * Fetch a page with SSRF-safe redirect handling, a timeout, and a size cap.
  * Every redirect hop resolves the new host and connects only to that address.
  */
-export async function safeFetchPage(input: string, options: FetchOptions = {}): Promise<FetchResult> {
+export async function safeFetchPage(
+  input: string,
+  options: FetchOptions = {}
+): Promise<FetchResult> {
   let url = normalizeUrl(input);
   const redirectChain: string[] = [url.href];
 
@@ -451,7 +456,9 @@ export async function safeFetchPage(input: string, options: FetchOptions = {}): 
 
       if (!response.ok) {
         await response.body?.cancel();
-        throw new UpstreamError(`Failed to fetch page: HTTP ${response.status} ${response.statusText}`.trim());
+        throw new UpstreamError(
+          `Failed to fetch page: HTTP ${response.status} ${response.statusText}`.trim()
+        );
       }
 
       const contentType = response.headers.get('content-type') || '';

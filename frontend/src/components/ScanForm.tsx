@@ -43,7 +43,13 @@ const STEPS = [
   },
 ];
 
-export default function ScanForm({ onScan, loading, value, onValueChange, compact = false }: ScanFormProps) {
+export default function ScanForm({
+  onScan,
+  loading,
+  value,
+  onValueChange,
+  compact = false,
+}: ScanFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = value.trim();
@@ -77,7 +83,12 @@ export default function ScanForm({ onScan, loading, value, onValueChange, compac
           blur it to <body> and strand keyboard focus. aria-busy carries the
           state, and submit() ignores the event while loading.
         */}
-        <button type="submit" className="btn-primary tap sm:w-40" aria-busy={loading} disabled={!value.trim()}>
+        <button
+          type="submit"
+          className="btn-primary tap sm:w-40"
+          aria-busy={loading}
+          disabled={!value.trim()}
+        >
           {loading ? (
             <>
               <Spinner /> Scanning
@@ -106,15 +117,15 @@ export default function ScanForm({ onScan, loading, value, onValueChange, compac
           Find the SEO problems on your page.
         </h1>
         <p className="mx-auto mt-4 max-w-prose text-base text-ink2">
-          Enter a URL. Every check runs against the page as it is served right now, and the report says what to fix
-          first.
+          Enter a URL. Every check runs against the page as it is served right now, and the report
+          says what to fix first.
         </p>
 
         {form}
 
         <p className="mx-auto mt-4 max-w-prose text-caption text-ink3">
-          No sign-up. Your scan history stays in this browser. The server keeps each report in memory for five
-          minutes, then forgets it, and writes nothing to disk.
+          No sign-up. Your scan history stays in this browser. The server keeps each report in
+          memory for five minutes, then forgets it, and writes nothing to disk.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-caption">
@@ -164,8 +175,8 @@ export default function ScanForm({ onScan, loading, value, onValueChange, compac
           What gets checked
         </h2>
         <p className="mt-2 max-w-prose text-base text-ink2">
-          59 checks, filed under 8 categories. The guide lists every one of them, what it looks for, and what to do
-          when it fails.
+          59 checks, filed under 8 categories. The guide lists every one of them, what it looks for,
+          and what to do when it fails.
         </p>
         <ul className="mt-6 flex flex-wrap gap-2">
           {CATEGORIES.map((category) => (

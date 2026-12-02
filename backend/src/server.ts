@@ -116,10 +116,14 @@ export function describeError(error: unknown): { status: number; message: string
   if (error instanceof UnsafeUrlError) return { status: 400, message: error.message };
   if (error instanceof ServerBusyError) return { status: 503, message: error.message };
   if (error instanceof UpstreamError) return { status: 502, message: error.message };
-  if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+  if (
+    error instanceof DOMException &&
+    (error.name === 'TimeoutError' || error.name === 'AbortError')
+  ) {
     return { status: 504, message: 'The site took too long to respond' };
   }
-  if (error instanceof TypeError && error.message === 'fetch failed') return describeConnectionFailure(error);
+  if (error instanceof TypeError && error.message === 'fetch failed')
+    return describeConnectionFailure(error);
   return { status: 500, message: 'The scan failed unexpectedly' };
 }
 
@@ -127,7 +131,8 @@ export function describeError(error: unknown): { status: number; message: string
 function describeCause(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   const cause = (error as Error & { cause?: unknown }).cause;
-  const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : '';
+  const detail =
+    cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : '';
   return detail ? `${error.message} (${detail})` : error.message;
 }
 
@@ -219,7 +224,9 @@ export function createApp(options: AppOptions = {}): express.Express {
   // parser. Everything else keeps the tight limit.
   const smallJson = express.json({ limit: DEFAULT_BODY_LIMIT });
   const analyzeJson = express.json({ limit: ANALYZE_BODY_LIMIT });
-  app.use((req, res, next) => (req.path === ANALYZE_PATH ? analyzeJson : smallJson)(req, res, next));
+  app.use((req, res, next) =>
+    (req.path === ANALYZE_PATH ? analyzeJson : smallJson)(req, res, next)
+  );
 
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -234,7 +241,10 @@ export function createApp(options: AppOptions = {}): express.Express {
     max: 60,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, error: 'Scan limit reached. Please wait a few minutes and try again.' },
+    message: {
+      success: false,
+      error: 'Scan limit reached. Please wait a few minutes and try again.',
+    },
     handler: sendRateLimited,
   });
   const batchLimiter = rateLimit({
@@ -242,7 +252,10 @@ export function createApp(options: AppOptions = {}): express.Express {
     max: 10,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, error: 'Batch scan limit reached. Please wait a few minutes and try again.' },
+    message: {
+      success: false,
+      error: 'Batch scan limit reached. Please wait a few minutes and try again.',
+    },
     handler: sendRateLimited,
   });
 
@@ -290,7 +303,8 @@ export function createApp(options: AppOptions = {}): express.Express {
     } catch (error) {
       const { status, message } = describeError(error);
       if (status === 500) console.error(`Scan error for ${url}:`, error);
-      else if (status >= 500) console.warn(`Scan of ${url} failed (${status}):`, describeCause(error));
+      else if (status >= 500)
+        console.warn(`Scan of ${url} failed (${status}):`, describeCause(error));
       if (status === 503) res.setHeader('Retry-After', String(BUSY_RETRY_AFTER_SECONDS));
       res.status(status).json({ success: false, error: message });
     }
@@ -352,7 +366,9 @@ export function createApp(options: AppOptions = {}): express.Express {
   app.post('/api/scan/batch', batchLimiter, async (req: express.Request, res: express.Response) => {
     const raw = req.body?.urls;
     if (!Array.isArray(raw) || raw.length === 0) {
-      return res.status(400).json({ success: false, error: 'Provide a urls array with at least one URL' });
+      return res
+        .status(400)
+        .json({ success: false, error: 'Provide a urls array with at least one URL' });
     }
     if (raw.length > MAX_BATCH_URLS) {
       return res
@@ -360,7 +376,10 @@ export function createApp(options: AppOptions = {}): express.Express {
         .json({ success: false, error: `A batch can contain at most ${MAX_BATCH_URLS} URLs` });
     }
 
-    const urls = raw.filter((u: unknown): u is string => typeof u === 'string').map((u) => u.trim()).filter(Boolean);
+    const urls = raw
+      .filter((u: unknown): u is string => typeof u === 'string')
+      .map((u) => u.trim())
+      .filter(Boolean);
     if (urls.length === 0) {
       return res.status(400).json({ success: false, error: 'No valid URLs supplied' });
     }
@@ -422,7 +441,8 @@ export function createApp(options: AppOptions = {}): express.Express {
     const raw = err as Error & { status?: number; statusCode?: number; type?: string };
     const status = Number(raw.status ?? raw.statusCode) || 500;
     if (status >= 500) console.error('Server error:', err);
-    const clientMessage = describeBodyError(raw) ?? (status >= 500 ? 'Internal server error' : err.message);
+    const clientMessage =
+      describeBodyError(raw) ?? (status >= 500 ? 'Internal server error' : err.message);
     res.status(status).json({
       success: false,
       error: clientMessage,

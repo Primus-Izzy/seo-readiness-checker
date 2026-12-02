@@ -27,18 +27,27 @@ function head(inner: string): string {
 
 describe('twitter:card vocabulary', () => {
   test('a typo warns instead of passing', () => {
-    const check = checkOf(build(head('<meta name="twitter:card" content="summry_large_image">')), 'twitter-card');
+    const check = checkOf(
+      build(head('<meta name="twitter:card" content="summry_large_image">')),
+      'twitter-card'
+    );
     assert.equal(check.status, 'warning');
     assert.match(check.message, /summary_large_image/);
   });
 
   test('summary_large_image passes', () => {
-    const check = checkOf(build(head('<meta name="twitter:card" content="summary_large_image">')), 'twitter-card');
+    const check = checkOf(
+      build(head('<meta name="twitter:card" content="summary_large_image">')),
+      'twitter-card'
+    );
     assert.equal(check.status, 'pass');
   });
 
   test('player passes', () => {
-    assert.equal(checkOf(build(head('<meta name="twitter:card" content="player">')), 'twitter-card').status, 'pass');
+    assert.equal(
+      checkOf(build(head('<meta name="twitter:card" content="player">')), 'twitter-card').status,
+      'pass'
+    );
   });
 
   test('a missing card still fails', () => {
@@ -54,11 +63,17 @@ describe('og:type vocabulary', () => {
   });
 
   test('website passes', () => {
-    assert.equal(checkOf(build(head('<meta property="og:type" content="website">')), 'og-type').status, 'pass');
+    assert.equal(
+      checkOf(build(head('<meta property="og:type" content="website">')), 'og-type').status,
+      'pass'
+    );
   });
 
   test('a music subtype passes', () => {
-    assert.equal(checkOf(build(head('<meta property="og:type" content="music.song">')), 'og-type').status, 'pass');
+    assert.equal(
+      checkOf(build(head('<meta property="og:type" content="music.song">')), 'og-type').status,
+      'pass'
+    );
   });
 
   test('a missing og:type still fails', () => {
@@ -129,7 +144,10 @@ describe('attribute matching follows HTML rules', () => {
 describe('og:type covers the object types platforms document', () => {
   for (const type of ['product', 'product.item', 'place', 'restaurant.restaurant']) {
     test(`"${type}" passes`, () => {
-      assert.equal(checkOf(build(head(`<meta property="og:type" content="${type}">`)), 'og-type').status, 'pass');
+      assert.equal(
+        checkOf(build(head(`<meta property="og:type" content="${type}">`)), 'og-type').status,
+        'pass'
+      );
     });
   }
 });

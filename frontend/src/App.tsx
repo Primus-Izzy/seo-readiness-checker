@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BatchScanItem, SeoReport } from './types/seo';
 import { analyzeHtml, ApiError, isCancelled, scanUrl, type ApiErrorKind } from './lib/api';
-import { clearHistory, loadHistory, previousScoreFor, recordScan, safeHost, type HistoryEntry } from './lib/history';
+import {
+  clearHistory,
+  loadHistory,
+  previousScoreFor,
+  recordScan,
+  safeHost,
+  type HistoryEntry,
+} from './lib/history';
 import Header, { type ViewId } from './components/Header';
 import ScanForm from './components/ScanForm';
 import PasteScan, { type PasteState } from './components/PasteScan';
@@ -90,7 +97,10 @@ function useElapsedSeconds(): number {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
-    const id = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    const id = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
+      1000
+    );
     return () => window.clearInterval(id);
   }, []);
   return seconds;
@@ -211,7 +221,15 @@ function FrozenWhileBusy({ busy, children }: { busy: boolean; children: ReactNod
   );
 }
 
-function StaleReportBanner({ mode, host, onCancel }: { mode: ReportSource; host: string; onCancel: () => void }) {
+function StaleReportBanner({
+  mode,
+  host,
+  onCancel,
+}: {
+  mode: ReportSource;
+  host: string;
+  onCancel: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   // Freezing the report can strand focus on the button that started the
@@ -326,7 +344,8 @@ function failureCopy(failure: Failure): FailureCopy {
     case 'offline':
       return {
         title: 'Could not reach the scanner',
-        cause: 'The request never left this browser, or the server did not answer. Check your connection, then run it again.',
+        cause:
+          'The request never left this browser, or the server did not answer. Check your connection, then run it again.',
         action: 'retry',
         actionLabel: 'Try again',
       };
@@ -347,14 +366,16 @@ function failureCopy(failure: Failure): FailureCopy {
     case 'too-large':
       return {
         title: 'That document is too large',
-        cause: 'The scanner reads up to 2 MB of HTML. Save the page source and strip any inlined images or data before pasting it.',
+        cause:
+          'The scanner reads up to 2 MB of HTML. Save the page source and strip any inlined images or data before pasting it.',
         action: 'edit',
         actionLabel: 'Edit the HTML',
       };
     default:
       return {
         title: 'The scan did not finish',
-        cause: 'The scanner stopped partway through and nothing was saved. This is usually temporary.',
+        cause:
+          'The scanner stopped partway through and nothing was saved. This is usually temporary.',
         action: 'retry',
         actionLabel: 'Try again',
       };
@@ -362,7 +383,15 @@ function failureCopy(failure: Failure): FailureCopy {
 }
 
 /** Counts down to the moment the rate limit lifts, then becomes the door. */
-function RetryCountdown({ seconds, label, onRetry }: { seconds: number; label: string; onRetry: () => void }) {
+function RetryCountdown({
+  seconds,
+  label,
+  onRetry,
+}: {
+  seconds: number;
+  label: string;
+  onRetry: () => void;
+}) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
     setLeft(seconds);
@@ -414,7 +443,11 @@ function FailureCard({ failure, onRetry, onPaste, onEdit }: FailureCardProps) {
       <p className="mt-3 max-w-prose text-base text-ink2">{copy.cause}</p>
       <div className="mt-6">
         {copy.action === 'wait' ? (
-          <RetryCountdown seconds={failure.retryAfterSeconds ?? 0} label={copy.actionLabel} onRetry={onRetry} />
+          <RetryCountdown
+            seconds={failure.retryAfterSeconds ?? 0}
+            label={copy.actionLabel}
+            onRetry={onRetry}
+          />
         ) : (
           <button
             type="button"
@@ -509,7 +542,10 @@ export default function App() {
     setScannedUrl(url);
 
     try {
-      const result = await scanUrl(url, { noCache: opts.noCache === true, signal: controller.signal });
+      const result = await scanUrl(url, {
+        noCache: opts.noCache === true,
+        signal: controller.signal,
+      });
       if (id !== scanRequest.current) return;
       setScanReport(result);
       setScannedUrl(result.finalUrl);
@@ -769,7 +805,12 @@ export default function App() {
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       />
 
-      <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 sm:px-8">
+      <main
+        ref={mainRef}
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-content flex-1 px-4 sm:px-8"
+      >
         {/* One live region for outcomes. Progress is announced by ScanProgress. */}
         <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {status}
@@ -801,7 +842,11 @@ export default function App() {
 
             {!scanReport && !scanLoading && (
               <div className="pb-16 pt-12">
-                <HistoryPanel entries={history} onSelect={openReport} onClear={() => setHistory(clearHistory())} />
+                <HistoryPanel
+                  entries={history}
+                  onSelect={openReport}
+                  onClear={() => setHistory(clearHistory())}
+                />
               </div>
             )}
           </>
@@ -836,7 +881,12 @@ export default function App() {
         {/* Kept mounted so a running batch survives a trip to another tab. */}
         <div hidden={view !== 'batch'}>
           <ErrorBoundary label="Batch results">
-            <BatchPanel state={batch} onChange={setBatch} onOpenReport={openReport} active={view === 'batch'} />
+            <BatchPanel
+              state={batch}
+              onChange={setBatch}
+              onOpenReport={openReport}
+              active={view === 'batch'}
+            />
           </ErrorBoundary>
         </div>
 

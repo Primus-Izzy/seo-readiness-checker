@@ -23,7 +23,10 @@ describe('normalizeUrl', () => {
   });
 
   test('accepts explicit standard ports, paths, and query strings', () => {
-    assert.equal(normalizeUrl('https://example.com:443/a_b/c?x=1&y=2').href, 'https://example.com/a_b/c?x=1&y=2');
+    assert.equal(
+      normalizeUrl('https://example.com:443/a_b/c?x=1&y=2').href,
+      'https://example.com/a_b/c?x=1&y=2'
+    );
     assert.equal(normalizeUrl('http://example.com:80/a?x=1').href, 'http://example.com/a?x=1');
   });
 

@@ -43,7 +43,11 @@ function stamp(url: string): string {
 }
 
 export function exportReportJson(report: SeoReport): void {
-  download(`seo-report-${stamp(report.finalUrl)}.json`, JSON.stringify(report, null, 2), 'application/json');
+  download(
+    `seo-report-${stamp(report.finalUrl)}.json`,
+    JSON.stringify(report, null, 2),
+    'application/json'
+  );
 }
 
 export function exportReportCsv(report: SeoReport): void {
@@ -71,7 +75,8 @@ export function exportBatchCsv(items: BatchScanItem[]): void {
   const rows: unknown[][] = [
     ['URL', 'Status', 'Score', 'Rating', 'Failed', 'Warnings', 'Top issue', 'Response (ms)'],
     ...items.map((item) => {
-      if (!item.ok || !item.report) return [item.url, 'error', '', '', '', '', item.error ?? '', ''];
+      if (!item.ok || !item.report)
+        return [item.url, 'error', '', '', '', '', item.error ?? '', ''];
       const top = item.report.recommendations[0];
       return [
         item.report.finalUrl,
@@ -85,5 +90,9 @@ export function exportBatchCsv(items: BatchScanItem[]): void {
       ];
     }),
   ];
-  download(`seo-batch-${new Date().toISOString().slice(0, 10)}.csv`, withBom(toCsv(rows)), 'text/csv');
+  download(
+    `seo-batch-${new Date().toISOString().slice(0, 10)}.csv`,
+    withBom(toCsv(rows)),
+    'text/csv'
+  );
 }

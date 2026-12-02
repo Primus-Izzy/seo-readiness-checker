@@ -27,7 +27,10 @@ describe('image alt text', () => {
     );
     assert.equal(result.status, 'fail');
     assert.equal(result.value, 3);
-    assert.match(result.message, /3 of 4 images have no alt text, including 2 whose alt is only whitespace/);
+    assert.match(
+      result.message,
+      /3 of 4 images have no alt text, including 2 whose alt is only whitespace/
+    );
   });
 
   test('an empty alt is decorative and still passes', () => {
@@ -56,9 +59,15 @@ describe('heading order', () => {
   });
 
   test('several skips are listed so each one can be found', () => {
-    const result = check('<h1>Home</h1><h3>Plans</h3><h2>FAQ</h2><h5>Refunds</h5>', 'heading-order');
+    const result = check(
+      '<h1>Home</h1><h3>Plans</h3><h2>FAQ</h2><h5>Refunds</h5>',
+      'heading-order'
+    );
     assert.equal(result.status, 'warning');
-    assert.equal(result.message, '2 skipped heading levels: H1 to H3 ("Plans"), H2 to H5 ("Refunds")');
+    assert.equal(
+      result.message,
+      '2 skipped heading levels: H1 to H3 ("Plans"), H2 to H5 ("Refunds")'
+    );
   });
 
   test('more than three skips end with a count', () => {
@@ -96,7 +105,10 @@ describe('form labels', () => {
   });
 
   test('a label pointing at the control counts, but only when it says something', () => {
-    assert.equal(check('<label for="q">Search</label><input id="q">', 'form-labels').status, 'pass');
+    assert.equal(
+      check('<label for="q">Search</label><input id="q">', 'form-labels').status,
+      'pass'
+    );
     assert.equal(check('<label for="q"></label><input id="q">', 'form-labels').status, 'fail');
   });
 
@@ -107,7 +119,10 @@ describe('form labels', () => {
   });
 
   test('aria-labelledby pointing at real text is a label', () => {
-    assert.equal(check('<span id="lbl">Search</span><input aria-labelledby="lbl">', 'form-labels').status, 'pass');
+    assert.equal(
+      check('<span id="lbl">Search</span><input aria-labelledby="lbl">', 'form-labels').status,
+      'pass'
+    );
   });
 
   test('an empty aria-label is not a label', () => {
@@ -115,7 +130,10 @@ describe('form labels', () => {
   });
 
   test('an image button is named by its alt', () => {
-    assert.equal(check('<input type="image" src="go.png" alt="Search">', 'form-labels').status, 'pass');
+    assert.equal(
+      check('<input type="image" src="go.png" alt="Search">', 'form-labels').status,
+      'pass'
+    );
     assert.equal(check('<input type="image" src="go.png">', 'form-labels').status, 'fail');
     assert.equal(check('<input type="image" src="go.png" alt="">', 'form-labels').status, 'fail');
   });
@@ -128,13 +146,19 @@ describe('form labels', () => {
 
   test('submit, reset and hidden fields are not counted', () => {
     assert.equal(
-      check('<input type="submit"><input type="reset"><input type="hidden" name="csrf">', 'form-labels').status,
+      check(
+        '<input type="submit"><input type="reset"><input type="hidden" name="csrf">',
+        'form-labels'
+      ).status,
       'info'
     );
   });
 
   test('fields inside a template are inert and are not counted', () => {
-    assert.equal(check('<template><input name="q"></template><p>hi</p>', 'form-labels').status, 'info');
+    assert.equal(
+      check('<template><input name="q"></template><p>hi</p>', 'form-labels').status,
+      'info'
+    );
   });
 });
 
@@ -159,7 +183,10 @@ describe('table headers', () => {
   });
 
   test('a table marked as presentation is not asked for headers', () => {
-    assert.equal(check('<table role="presentation"><tr><td>x</td></tr></table>', 'table-headers').status, 'info');
+    assert.equal(
+      check('<table role="presentation"><tr><td>x</td></tr></table>', 'table-headers').status,
+      'info'
+    );
   });
 
   test('a page with no tables reports nothing to measure', () => {
@@ -169,20 +196,35 @@ describe('table headers', () => {
 
 describe('iframe titles', () => {
   test('aria-label names the frame as well as title does', () => {
-    assert.equal(check('<iframe src="/a" aria-label="Sales video"></iframe>', 'iframe-title').status, 'pass');
-    assert.equal(check('<iframe src="/a" title="Sales video"></iframe>', 'iframe-title').status, 'pass');
+    assert.equal(
+      check('<iframe src="/a" aria-label="Sales video"></iframe>', 'iframe-title').status,
+      'pass'
+    );
+    assert.equal(
+      check('<iframe src="/a" title="Sales video"></iframe>', 'iframe-title').status,
+      'pass'
+    );
   });
 
   test('aria-labelledby counts only when the id it points at exists', () => {
     assert.equal(
-      check('<h2 id="cap">Sales video</h2><iframe src="/a" aria-labelledby="cap"></iframe>', 'iframe-title').status,
+      check(
+        '<h2 id="cap">Sales video</h2><iframe src="/a" aria-labelledby="cap"></iframe>',
+        'iframe-title'
+      ).status,
       'pass'
     );
-    assert.equal(check('<iframe src="/a" aria-labelledby="gone"></iframe>', 'iframe-title').status, 'warning');
+    assert.equal(
+      check('<iframe src="/a" aria-labelledby="gone"></iframe>', 'iframe-title').status,
+      'warning'
+    );
   });
 
   test('an unnamed frame is reported with both attributes named', () => {
-    const result = check('<iframe src="/a"></iframe><iframe src="/b" title="Map"></iframe>', 'iframe-title');
+    const result = check(
+      '<iframe src="/a"></iframe><iframe src="/b" title="Map"></iframe>',
+      'iframe-title'
+    );
     assert.equal(result.status, 'warning');
     assert.equal(result.message, '1 of 2 iframe(s) have no title or aria-label');
   });
@@ -194,10 +236,18 @@ describe('iframe titles', () => {
 
 describe('inert template markup', () => {
   test('a skipped level inside a template is not a skipped level on the page', () => {
-    assert.equal(check('<h1>Title</h1><h2>Section</h2><template><h5>Card</h5></template>', 'heading-order').status, 'pass');
+    assert.equal(
+      check('<h1>Title</h1><h2>Section</h2><template><h5>Card</h5></template>', 'heading-order')
+        .status,
+      'pass'
+    );
   });
 
   test('an unlabelled image inside a template does not fail image alt', () => {
-    assert.equal(check('<img src="a.png" alt="Chart"><template><img src="t.png"></template>', 'image-alt').status, 'pass');
+    assert.equal(
+      check('<img src="a.png" alt="Chart"><template><img src="t.png"></template>', 'image-alt')
+        .status,
+      'pass'
+    );
   });
 });

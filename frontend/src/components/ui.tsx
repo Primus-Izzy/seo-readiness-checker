@@ -74,13 +74,29 @@ export function ScoreRing({ score, label }: ScoreRingProps) {
   const color = scoreColor(score);
 
   return (
-    <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Score ${score} out of 100`}>
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={`Score ${score} out of 100`}
+      >
         {/*
           The track has its own neutral, so the unfilled remainder of a low
           score is never drawn in the reassuring hue.
         */}
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--gauge-track)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--gauge-track)"
+          strokeWidth={stroke}
+        />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -109,10 +125,21 @@ export function ScoreRing({ score, label }: ScoreRingProps) {
 }
 
 /** Single value bar, used for a category score. */
-export function ScoreBar({ score, height = 6, delayMs = 0 }: { score: number; height?: number; delayMs?: number }) {
+export function ScoreBar({
+  score,
+  height = 6,
+  delayMs = 0,
+}: {
+  score: number;
+  height?: number;
+  delayMs?: number;
+}) {
   const shown = useMountedValue(Math.max(0, Math.min(100, score)));
   return (
-    <div className="w-full overflow-hidden rounded-full" style={{ height, backgroundColor: 'var(--gauge-track)' }}>
+    <div
+      className="w-full overflow-hidden rounded-full"
+      style={{ height, backgroundColor: 'var(--gauge-track)' }}
+    >
       <div
         className="h-full rounded-full"
         style={{
@@ -138,7 +165,12 @@ export function StackedBar({
 }) {
   const total = summary.passed + summary.warnings + summary.failed;
   if (total === 0) {
-    return <div className="w-full rounded-full" style={{ height, backgroundColor: 'var(--gauge-track)' }} />;
+    return (
+      <div
+        className="w-full rounded-full"
+        style={{ height, backgroundColor: 'var(--gauge-track)' }}
+      />
+    );
   }
 
   const segments = [
@@ -150,16 +182,34 @@ export function StackedBar({
   return (
     <div className="flex w-full overflow-hidden rounded-full" style={{ height }} aria-hidden="true">
       {segments.map((segment) => (
-        <div key={segment.key} style={{ width: `${(segment.value / total) * 100}%`, backgroundColor: segment.color }} />
+        <div
+          key={segment.key}
+          style={{ width: `${(segment.value / total) * 100}%`, backgroundColor: segment.color }}
+        />
       ))}
     </div>
   );
 }
 
 const IMPACT = {
-  high: { label: 'High impact', tone: 'var(--fail)', bg: 'var(--fail-bg)', border: 'var(--fail-border)' },
-  medium: { label: 'Medium impact', tone: 'var(--warn)', bg: 'var(--warn-bg)', border: 'var(--warn-border)' },
-  low: { label: 'Low impact', tone: 'var(--muted)', bg: 'var(--muted-bg)', border: 'var(--muted-border)' },
+  high: {
+    label: 'High impact',
+    tone: 'var(--fail)',
+    bg: 'var(--fail-bg)',
+    border: 'var(--fail-border)',
+  },
+  medium: {
+    label: 'Medium impact',
+    tone: 'var(--warn)',
+    bg: 'var(--warn-bg)',
+    border: 'var(--warn-border)',
+  },
+  low: {
+    label: 'Low impact',
+    tone: 'var(--muted)',
+    bg: 'var(--muted-bg)',
+    border: 'var(--muted-border)',
+  },
 } as const;
 
 export function ImpactPill({ impact }: { impact: 'high' | 'medium' | 'low' }) {
@@ -188,10 +238,16 @@ export function Spinner({ className = '' }: { className?: string }) {
 /** Placeholder block used while a scan runs, so the wait has shape. */
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-lg bg-sunken ${className}`} aria-hidden="true">
+    <div
+      className={`relative overflow-hidden rounded-lg bg-sunken ${className}`}
+      aria-hidden="true"
+    >
       <div
         className="absolute inset-y-0 w-1/3 animate-sweep"
-        style={{ background: 'linear-gradient(90deg, transparent, var(--surface), transparent)', opacity: 0.7 }}
+        style={{
+          background: 'linear-gradient(90deg, transparent, var(--surface), transparent)',
+          opacity: 0.7,
+        }}
       />
     </div>
   );

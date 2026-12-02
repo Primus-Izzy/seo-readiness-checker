@@ -6,7 +6,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import type express from 'express';
-import { createApp, APP_VERSION, cacheControlFor, describeError, type AppOptions } from './server.js';
+import {
+  createApp,
+  APP_VERSION,
+  cacheControlFor,
+  describeError,
+  type AppOptions,
+} from './server.js';
 import { SeoScanner } from './services/seoScanner.js';
 import { ServerBusyError } from './services/cache.js';
 import { UnsafeUrlError, UpstreamError } from './services/urlGuard.js';
@@ -20,7 +26,10 @@ const FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
  * Builds an app with a specific environment and puts the previous values back,
  * so each scenario gets its own rate limit buckets and its own proxy setting.
  */
-function appWithEnv(env: Record<string, string | undefined>, options: AppOptions = {}): express.Express {
+function appWithEnv(
+  env: Record<string, string | undefined>,
+  options: AppOptions = {}
+): express.Express {
   const saved: Record<string, string | undefined> = {};
   const full = { NODE_ENV: undefined, TRUST_PROXY: undefined, CORS_ORIGIN: undefined, ...env };
   for (const [key, value] of Object.entries(full)) {
@@ -332,9 +341,13 @@ describe('rate limiting and forged client addresses', () => {
       let retryAfter: string | null = null;
       for (let i = 0; i < 11; i += 1) {
         // Body fails validation, so nothing is scanned, but the limiter still counts.
-        const res = await server.post('/api/scan/batch', { urls: [] }, {
-          'x-forwarded-for': `203.0.113.${i + 1}`,
-        });
+        const res = await server.post(
+          '/api/scan/batch',
+          { urls: [] },
+          {
+            'x-forwarded-for': `203.0.113.${i + 1}`,
+          }
+        );
         statuses.push(res.status);
         retryAfter = res.headers.get('retry-after');
         await res.arrayBuffer();
@@ -353,9 +366,13 @@ describe('rate limiting and forged client addresses', () => {
     try {
       const statuses: number[] = [];
       for (let i = 0; i < 11; i += 1) {
-        const res = await server.post('/api/scan/batch', { urls: [] }, {
-          'x-forwarded-for': `203.0.113.${i + 1}`,
-        });
+        const res = await server.post(
+          '/api/scan/batch',
+          { urls: [] },
+          {
+            'x-forwarded-for': `203.0.113.${i + 1}`,
+          }
+        );
         statuses.push(res.status);
         await res.arrayBuffer();
       }
@@ -445,13 +462,17 @@ describe('static frontend and the SPA fallback', () => {
     await res.arrayBuffer();
   });
 
-  test('a page navigation gets the SPA shell with a no-cache header', { skip: !distBuilt }, async () => {
-    const res = await server.get('/some/deep/route', { accept: 'text/html' });
-    assert.equal(res.status, 200);
-    assert.match(res.headers.get('content-type') ?? '', /text\/html/);
-    assert.equal(res.headers.get('cache-control'), 'no-cache');
-    await res.arrayBuffer();
-  });
+  test(
+    'a page navigation gets the SPA shell with a no-cache header',
+    { skip: !distBuilt },
+    async () => {
+      const res = await server.get('/some/deep/route', { accept: 'text/html' });
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.equal(res.headers.get('cache-control'), 'no-cache');
+      await res.arrayBuffer();
+    }
+  );
 
   test('hashed assets are served immutable', { skip: !distBuilt }, async () => {
     const assets = fs.readdirSync(path.join(FRONTEND_DIST, 'assets'));
@@ -465,9 +486,13 @@ describe('static frontend and the SPA fallback', () => {
 
 describe('version and static caching', () => {
   test('/health reports the version in backend/package.json', async () => {
-    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as { version: string };
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as {
+      version: string;
+    };
     assert.equal(APP_VERSION, pkg.version);
-    const root = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as {
+    const root = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')
+    ) as {
       version: string;
     };
     assert.equal(root.version, pkg.version, 'the root and backend package versions should agree');
@@ -483,14 +508,32 @@ describe('version and static caching', () => {
 
 describe('error classification', () => {
   test('each failure class gets its own status and a message written here', () => {
-    const connectionRefused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
-    const badCertificate = Object.assign(new TypeError('fetch failed'), { cause: { code: 'CERT_HAS_EXPIRED' } });
-    const reset = Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET' } });
+    const connectionRefused = Object.assign(new TypeError('fetch failed'), {
+      cause: { code: 'ECONNREFUSED' },
+    });
+    const badCertificate = Object.assign(new TypeError('fetch failed'), {
+      cause: { code: 'CERT_HAS_EXPIRED' },
+    });
+    const reset = Object.assign(new TypeError('fetch failed'), {
+      cause: { code: 'UND_ERR_SOCKET' },
+    });
     const cases: Array<[unknown, number, string | RegExp]> = [
-      [new UnsafeUrlError('Only ports 80 and 443 can be scanned'), 400, 'Only ports 80 and 443 can be scanned'],
+      [
+        new UnsafeUrlError('Only ports 80 and 443 can be scanned'),
+        400,
+        'Only ports 80 and 443 can be scanned',
+      ],
       [new ServerBusyError(), 503, /busy/],
-      [new UpstreamError('Failed to fetch page: HTTP 404 Not Found'), 502, 'Failed to fetch page: HTTP 404 Not Found'],
-      [new DOMException('The operation timed out.', 'TimeoutError'), 504, 'The site took too long to respond'],
+      [
+        new UpstreamError('Failed to fetch page: HTTP 404 Not Found'),
+        502,
+        'Failed to fetch page: HTTP 404 Not Found',
+      ],
+      [
+        new DOMException('The operation timed out.', 'TimeoutError'),
+        504,
+        'The site took too long to respond',
+      ],
       [connectionRefused, 502, 'The site refused the connection'],
       [badCertificate, 502, /TLS certificate could not be verified \(CERT_HAS_EXPIRED\)/],
       [reset, 502, 'Could not connect to the site'],
@@ -593,7 +636,15 @@ describe('scan routes under load and failure', () => {
         fetches++;
         await new Promise((resolve) => setTimeout(resolve, 20));
         const finalUrl = new URL(url.startsWith('http') ? url : `https://${url}`).href;
-        return { html, finalUrl, loadTime: 50, size: html.length, statusCode: 200, headers: {}, redirectChain: [finalUrl] };
+        return {
+          html,
+          finalUrl,
+          loadTime: 50,
+          size: html.length,
+          statusCode: 200,
+          headers: {},
+          redirectChain: [finalUrl],
+        };
       },
       fetchSite: async () => ({
         robotsTxt: { found: false, text: '', outcome: 'absent' },
@@ -605,8 +656,12 @@ describe('scan routes under load and failure', () => {
     const server = new TestServer();
     await server.start(appWithEnv({}, { scanner }));
     try {
-      const res = await server.post('/api/scan/batch', { urls: Array(10).fill('https://dup.example/') });
-      const body = (await res.json()) as { data: { results: Array<{ ok: boolean }>; scanned: number } };
+      const res = await server.post('/api/scan/batch', {
+        urls: Array(10).fill('https://dup.example/'),
+      });
+      const body = (await res.json()) as {
+        data: { results: Array<{ ok: boolean }>; scanned: number };
+      };
       assert.equal(body.data.results.length, 10);
       assert.equal(body.data.scanned, 10);
       assert.equal(fetches, 1);

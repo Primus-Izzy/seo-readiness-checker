@@ -41,7 +41,10 @@ describe('blocksAllCrawlers', () => {
   });
 
   test('a bot specific disallow does not block everyone', () => {
-    assert.equal(blocksAllCrawlers('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /'), false);
+    assert.equal(
+      blocksAllCrawlers('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /'),
+      false
+    );
   });
 
   test('an explicit Allow: / in the same group reopens the site', () => {
@@ -68,7 +71,9 @@ describe('isAgentBlocked', () => {
 
 describe('blockedAiCrawlers', () => {
   test('names each blocked AI crawler', () => {
-    const blocked = blockedAiCrawlers('User-agent: GPTBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /');
+    const blocked = blockedAiCrawlers(
+      'User-agent: GPTBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /'
+    );
     assert.ok(blocked.some((b) => b.includes('GPTBot')));
     assert.ok(blocked.some((b) => b.includes('ClaudeBot')));
     assert.equal(blocked.length, 2);
@@ -186,7 +191,10 @@ describe('group merging and precedence', () => {
 
   test('the matched rule is reported so the check can quote it', () => {
     const parsed = parseRobots('User-agent: *\nDisallow: /admin/');
-    assert.deepEqual(matchedRule(parsed, 'anybot', '/admin/users'), { type: 'disallow', path: '/admin/' });
+    assert.deepEqual(matchedRule(parsed, 'anybot', '/admin/users'), {
+      type: 'disallow',
+      path: '/admin/',
+    });
     assert.equal(matchedRule(parsed, 'anybot', '/'), undefined);
   });
 

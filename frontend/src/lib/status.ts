@@ -7,10 +7,31 @@ import type { CheckStatus } from '../types/seo';
  * is never sufficient on its own, which matters for an audience that includes
  * plenty of people who cannot separate red from green.
  */
-const STATUS: Record<CheckStatus, { label: string; glyph: string; tone: string; bg: string; border: string }> = {
-  fail: { label: 'Issue', glyph: '✕', tone: 'var(--fail)', bg: 'var(--fail-bg)', border: 'var(--fail-border)' },
-  warning: { label: 'Warning', glyph: '!', tone: 'var(--warn)', bg: 'var(--warn-bg)', border: 'var(--warn-border)' },
-  pass: { label: 'Pass', glyph: '✓', tone: 'var(--pass)', bg: 'var(--pass-bg)', border: 'var(--pass-border)' },
+const STATUS: Record<
+  CheckStatus,
+  { label: string; glyph: string; tone: string; bg: string; border: string }
+> = {
+  fail: {
+    label: 'Issue',
+    glyph: '✕',
+    tone: 'var(--fail)',
+    bg: 'var(--fail-bg)',
+    border: 'var(--fail-border)',
+  },
+  warning: {
+    label: 'Warning',
+    glyph: '!',
+    tone: 'var(--warn)',
+    bg: 'var(--warn-bg)',
+    border: 'var(--warn-border)',
+  },
+  pass: {
+    label: 'Pass',
+    glyph: '✓',
+    tone: 'var(--pass)',
+    bg: 'var(--pass-bg)',
+    border: 'var(--pass-border)',
+  },
   info: {
     label: 'Not applicable',
     glyph: '–',

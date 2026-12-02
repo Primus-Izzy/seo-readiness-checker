@@ -34,7 +34,9 @@ export function truncateValue(value: string | number | undefined): string | numb
  * unavailable_after date, so they get the same ceiling as values.
  */
 function truncateMessage(message: string): string {
-  return message.length <= MAX_VALUE_CHARS ? message : `${message.slice(0, MAX_VALUE_CHARS)}... (truncated)`;
+  return message.length <= MAX_VALUE_CHARS
+    ? message
+    : `${message.slice(0, MAX_VALUE_CHARS)}... (truncated)`;
 }
 
 /** Merge raw check results with their catalog definitions. */
@@ -131,7 +133,10 @@ function recoverablePoints(check: SeoCheck): number {
  */
 export function buildRecommendations(checks: SeoCheck[]): Recommendation[] {
   return checks
-    .filter((c): c is SeoCheck & { status: 'fail' | 'warning' } => c.status === 'fail' || c.status === 'warning')
+    .filter(
+      (c): c is SeoCheck & { status: 'fail' | 'warning' } =>
+        c.status === 'fail' || c.status === 'warning'
+    )
     .sort((a, b) => {
       const diff = recoverablePoints(b) - recoverablePoints(a);
       if (diff !== 0) return diff;

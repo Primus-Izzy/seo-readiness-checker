@@ -211,7 +211,9 @@ function CheckRow({
           )}
         </p>
         {blockValue && (
-          <pre className="code-block mt-2 w-fit max-w-full whitespace-pre-wrap break-words">{value}</pre>
+          <pre className="code-block mt-2 w-fit max-w-full whitespace-pre-wrap break-words">
+            {value}
+          </pre>
         )}
         {needsFix && (
           <p className="mt-2 max-w-prose text-base text-ink2">
@@ -330,7 +332,10 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
     return map;
   }, [report.checks]);
 
-  const topFixes = useMemo(() => report.recommendations.slice(0, TOP_FIXES), [report.recommendations]);
+  const topFixes = useMemo(
+    () => report.recommendations.slice(0, TOP_FIXES),
+    [report.recommendations]
+  );
 
   const priorityRanks = useMemo(() => {
     const map = new Map<string, number>();
@@ -423,7 +428,9 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
       else updated.delete(id);
       return updated;
     });
-    announce(next ? `${label} expanded, ${plural(count, 'check', 'checks')} shown.` : `${label} collapsed.`);
+    announce(
+      next ? `${label} expanded, ${plural(count, 'check', 'checks')} shown.` : `${label} collapsed.`
+    );
   };
 
   return (
@@ -459,7 +466,8 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
               {report.finalUrl}
             </a>
             <p className="mt-4 max-w-prose text-base text-ink2">
-              <span className="font-semibold text-ink">{report.rating.label}.</span> {report.rating.summary}
+              <span className="font-semibold text-ink">{report.rating.label}.</span>{' '}
+              {report.rating.summary}
             </p>
             {delta !== null && delta !== 0 && (
               <p
@@ -487,7 +495,9 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             <span className="font-semibold" style={{ color: 'var(--fail)' }}>
               {plural(report.summary.failed, 'issue', 'issues')}
             </span>
-            <span className="text-ink3">{plural(report.summary.total, 'check run', 'checks run')}</span>
+            <span className="text-ink3">
+              {plural(report.summary.total, 'check run', 'checks run')}
+            </span>
           </p>
         </div>
 
@@ -498,7 +508,9 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             <> · AI crawlers blocked: {report.details.blockedAiCrawlers.join(', ')}</>
           )}
         </p>
-        <p className="mt-2 text-caption text-ink3">Scanned {new Date(report.scannedAt).toLocaleString()}</p>
+        <p className="mt-2 text-caption text-ink3">
+          Scanned {new Date(report.scannedAt).toLocaleString()}
+        </p>
 
         {cachedAge && (
           <p className="no-print mt-3 flex flex-wrap items-center gap-3 text-caption text-ink2">
@@ -563,8 +575,8 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             </p>
           </div>
           <p className="mt-2 max-w-prose text-base text-ink2">
-            Ordered by the points each fix gives back, and grouped by where the change goes so you open one file
-            at a time.
+            Ordered by the points each fix gives back, and grouped by where the change goes so you
+            open one file at a time.
           </p>
 
           {fixGroups.map((group) => (
@@ -616,7 +628,9 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
                           <span className="font-semibold text-ink">Fix: </span>
                           {rec.fix}
                         </p>
-                        {snippet && <SnippetPanel snippet={snippet} name={rec.label} onAnnounce={announce} />}
+                        {snippet && (
+                          <SnippetPanel snippet={snippet} name={rec.label} onAnnounce={announce} />
+                        )}
                       </div>
                     </li>
                   );
@@ -627,7 +641,8 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
 
           {report.recommendations.length > topFixes.length && (
             <p className="mt-6 max-w-prose text-caption text-ink3">
-              {report.recommendations.length - topFixes.length} more items are waiting in the categories below.
+              {report.recommendations.length - topFixes.length} more items are waiting in the
+              categories below.
             </p>
           )}
         </section>
@@ -640,8 +655,8 @@ export default function ReportView({ report, previousScore, onRescan }: ReportVi
             Every check, by category
           </h2>
           <p className="mt-2 max-w-prose text-base text-ink2">
-            {plural(report.checks.length, 'check', 'checks')} across {report.categories.length} categories.
-            The category with the most issues is open. Open any other to see its checks.
+            {plural(report.checks.length, 'check', 'checks')} across {report.categories.length}{' '}
+            categories. The category with the most issues is open. Open any other to see its checks.
           </p>
         </div>
 

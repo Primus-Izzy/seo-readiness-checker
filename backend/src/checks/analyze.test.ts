@@ -16,7 +16,10 @@ function isoDaysAgo(days: number): string {
 }
 
 const RICH_SITE: SiteResources = {
-  robotsTxt: { found: true, text: 'User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml' },
+  robotsTxt: {
+    found: true,
+    text: 'User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml',
+  },
   sitemap: { found: true, url: 'https://example.com/sitemap.xml', source: 'robots' },
   faviconFallback: true,
   llmsTxt: { found: true },
@@ -67,7 +70,10 @@ const GOOD_HTML = `<!doctype html>
 </body>
 </html>`;
 
-function build(html: string, overrides: Partial<Parameters<typeof analyzePage>[0]> = {}): SeoReport {
+function build(
+  html: string,
+  overrides: Partial<Parameters<typeof analyzePage>[0]> = {}
+): SeoReport {
   return analyzePage({
     html,
     finalUrl: 'https://example.com/page',
@@ -101,12 +107,18 @@ describe('report structure', () => {
 
   test('no check id is emitted twice', () => {
     const ids = build(GOOD_HTML).checks.map((c) => c.id);
-    assert.equal(new Set(ids).size, ids.length, 'duplicate check ids would be counted twice in the score');
+    assert.equal(
+      new Set(ids).size,
+      ids.length,
+      'duplicate check ids would be counted twice in the score'
+    );
   });
 
   test('every catalog check is emitted exactly once', () => {
     // Deleting a whole check module used to leave the suite green.
-    const ids = build(GOOD_HTML).checks.map((c) => c.id).sort();
+    const ids = build(GOOD_HTML)
+      .checks.map((c) => c.id)
+      .sort();
     assert.deepEqual(ids, Object.keys(CHECK_DEFS).sort());
   });
 
@@ -117,7 +129,9 @@ describe('report structure', () => {
     assert.equal(report.score, 99);
     assert.equal(report.rating.band, 'good');
     assert.deepEqual(report.summary, { passed: 55, warnings: 1, failed: 0, info: 3, total: 59 });
-    const notPassing = report.checks.filter((c) => c.status !== 'pass').map((c) => `${c.id}:${c.status}`);
+    const notPassing = report.checks
+      .filter((c) => c.status !== 'pass')
+      .map((c) => `${c.id}:${c.status}`);
     assert.deepEqual(notPassing.sort(), [
       'answer-schema:warning',
       'form-labels:info',
@@ -137,7 +151,8 @@ describe('report structure', () => {
     // buckets add up, which held however wrong the bucketing was.
     for (const html of [GOOD_HTML, '<html><head></head><body><p>short</p></body></html>']) {
       const report = build(html);
-      const count = (status: CheckStatus) => report.checks.filter((c) => c.status === status).length;
+      const count = (status: CheckStatus) =>
+        report.checks.filter((c) => c.status === status).length;
       assert.deepEqual(report.summary, {
         passed: count('pass'),
         warnings: count('warning'),
@@ -155,7 +170,10 @@ describe('report structure', () => {
       return check.weight * (check.status === 'fail' ? 1 : 0.5);
     });
     for (let i = 1; i < points.length; i++) {
-      assert.ok(points[i - 1] >= points[i], `recommendation ${i} recovers more than the one before it`);
+      assert.ok(
+        points[i - 1] >= points[i],
+        `recommendation ${i} recovers more than the one before it`
+      );
     }
   });
 
@@ -175,7 +193,8 @@ describe('meta checks', () => {
   });
 
   test('a canonical pointing elsewhere is flagged', () => {
-    const html = '<html><head><link rel="canonical" href="https://other.com/x"></head><body></body></html>';
+    const html =
+      '<html><head><link rel="canonical" href="https://other.com/x"></head><body></body></html>';
     assert.equal(statusOf(build(html), 'canonical-self'), 'warning');
   });
 
@@ -209,7 +228,8 @@ describe('meta checks', () => {
   });
 
   test('meta keywords is flagged as obsolete', () => {
-    const html = '<html><head><meta name="keywords" content="seo, tools"></head><body></body></html>';
+    const html =
+      '<html><head><meta name="keywords" content="seo, tools"></head><body></body></html>';
     assert.equal(statusOf(build(html), 'meta-keywords'), 'warning');
   });
 
@@ -226,7 +246,10 @@ describe('crawlability and headers', () => {
   });
 
   test('a robots.txt that is genuinely absent is a warning, not a failure', () => {
-    const absent = { ...RICH_SITE, robotsTxt: { found: false, text: '', outcome: 'absent' as const } };
+    const absent = {
+      ...RICH_SITE,
+      robotsTxt: { found: false, text: '', outcome: 'absent' as const },
+    };
     assert.equal(statusOf(build(GOOD_HTML, { site: absent }), 'robots-txt'), 'warning');
   });
 
@@ -269,7 +292,13 @@ describe('technical checks', () => {
 
   test('long redirect chains fail', () => {
     const report = build(GOOD_HTML, {
-      redirectChain: ['http://a.com/', 'https://a.com/', 'https://www.a.com/', 'https://www.a.com/x', 'https://www.a.com/y'],
+      redirectChain: [
+        'http://a.com/',
+        'https://a.com/',
+        'https://www.a.com/',
+        'https://www.a.com/x',
+        'https://www.a.com/y',
+      ],
     });
     assert.equal(statusOf(report, 'redirects'), 'fail');
   });
@@ -280,7 +309,8 @@ describe('technical checks', () => {
   });
 
   test('invalid JSON-LD is reported', () => {
-    const html = '<html><head><script type="application/ld+json">{nope}</script></head><body></body></html>';
+    const html =
+      '<html><head><script type="application/ld+json">{nope}</script></head><body></body></html>';
     const report = build(html);
     assert.equal(statusOf(report, 'structured-data'), 'warning');
     assert.match(report.checks.find((c) => c.id === 'structured-data')!.message, /invalid JSON/);
@@ -326,7 +356,8 @@ describe('content checks', () => {
 
 describe('accessibility checks', () => {
   test('images without alt are counted', () => {
-    const html = '<html><body><img src="a.png"><img src="b.png" alt="ok"><img src="c.png"><img src="d.png"></body></html>';
+    const html =
+      '<html><body><img src="a.png"><img src="b.png" alt="ok"><img src="c.png"><img src="d.png"></body></html>';
     const report = build(html);
     assert.equal(report.details.images.withoutAlt, 3);
     assert.equal(statusOf(report, 'image-alt'), 'fail');
@@ -449,9 +480,15 @@ describe('GEO and AEO checks', () => {
 describe('what a hostile page can put into a report', () => {
   test('20,000 unique JSON-LD types leave a small report with a short type list', () => {
     const types = Array.from({ length: 20_000 }, (_, i) => `"CustomType${i}"`).join(',');
-    const html = GOOD_HTML.replace('</head>', `<script type="application/ld+json">{"@type":[${types}]}</script></head>`);
+    const html = GOOD_HTML.replace(
+      '</head>',
+      `<script type="application/ld+json">{"@type":[${types}]}</script></head>`
+    );
     const report = build(html);
-    assert.ok(report.details.schemaTypes.length <= 20, `got ${report.details.schemaTypes.length} types`);
+    assert.ok(
+      report.details.schemaTypes.length <= 20,
+      `got ${report.details.schemaTypes.length} types`
+    );
     const bytes = JSON.stringify(report).length;
     assert.ok(bytes < 256 * 1024, `report is ${bytes} bytes`);
   });
@@ -461,7 +498,8 @@ describe('what a hostile page can put into a report', () => {
       '</head>',
       `<script type="application/ld+json">{"@type":"${'T'.repeat(5000)}"}</script></head>`
     );
-    for (const type of build(html).details.schemaTypes) assert.ok(type.length <= 81, `${type.length} chars`);
+    for (const type of build(html).details.schemaTypes)
+      assert.ok(type.length <= 81, `${type.length} chars`);
   });
 
   test('page text quoted in a message is capped like a value', () => {

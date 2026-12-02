@@ -73,7 +73,8 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
     const id = ($el.attr('id') || '').trim();
     // First id wins, the way getElementById resolves a duplicate.
     if (!id || textById.has(id)) return;
-    const own = clean($el.text()) || ($el.attr('alt') || '').trim() || ($el.attr('value') || '').trim();
+    const own =
+      clean($el.text()) || ($el.attr('alt') || '').trim() || ($el.attr('value') || '').trim();
     textById.set(id, own);
   });
 
@@ -147,7 +148,9 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
       const curr = headingSequence[i];
       if (curr <= prev + 1) continue;
       const text = clean(headingTexts[i] || '');
-      skips.push(text ? `H${prev} to H${curr} ("${short(text)}")` : `H${prev} to H${curr}, which has no text`);
+      skips.push(
+        text ? `H${prev} to H${curr} ("${short(text)}")` : `H${prev} to H${curr}, which has no text`
+      );
     }
 
     const listed = listOf(skips, MAX_LISTED_SKIPS);
@@ -217,7 +220,11 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
 
     out.push(
       unlabelled === 0
-        ? { id: 'form-labels', status: 'pass', message: `All ${fields.length} form field(s) are labelled` }
+        ? {
+            id: 'form-labels',
+            status: 'pass',
+            message: `All ${fields.length} form field(s) are labelled`,
+          }
         : {
             id: 'form-labels',
             status: 'fail',
@@ -251,7 +258,11 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
 
     out.push(
       without === 0
-        ? { id: 'table-headers', status: 'pass', message: `All ${tables.length} table(s) use header cells` }
+        ? {
+            id: 'table-headers',
+            status: 'pass',
+            message: `All ${tables.length} table(s) use header cells`,
+          }
         : {
             id: 'table-headers',
             status: 'warning',
@@ -277,7 +288,11 @@ export function accessibilityChecks(ctx: ScanContext): CheckResult[] {
 
     out.push(
       without === 0
-        ? { id: 'iframe-title', status: 'pass', message: `All ${iframes.length} iframe(s) have a title` }
+        ? {
+            id: 'iframe-title',
+            status: 'pass',
+            message: `All ${iframes.length} iframe(s) have a title`,
+          }
         : {
             id: 'iframe-title',
             status: 'warning',

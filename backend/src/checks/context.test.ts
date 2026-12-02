@@ -20,9 +20,14 @@ function ctx(body: string, finalUrl = FINAL_URL) {
 }
 
 // A little over 1,000 characters of Chinese prose, repeated from one sentence.
-const CHINESE = '搜索引擎优化是一门关于内容结构和技术细节的学问，需要长期投入才能看到效果。'.repeat(30);
-const JAPANESE = '検索エンジン最適化は、内容と構造と技術的な細部に関わる長期的な取り組みです。'.repeat(30);
-const THAI = 'การทำเอสอีโอคือการปรับปรุงเนื้อหาโครงสร้างและรายละเอียดทางเทคนิคของเว็บไซต์'.repeat(20);
+const CHINESE = '搜索引擎优化是一门关于内容结构和技术细节的学问，需要长期投入才能看到效果。'.repeat(
+  30
+);
+const JAPANESE =
+  '検索エンジン最適化は、内容と構造と技術的な細部に関わる長期的な取り組みです。'.repeat(30);
+const THAI = 'การทำเอสอีโอคือการปรับปรุงเนื้อหาโครงสร้างและรายละเอียดทางเทคนิคของเว็บไซต์'.repeat(
+  20
+);
 
 function wordCountStatus(text: string): string {
   const context = ctx(`<p>${text}</p>`);
@@ -93,7 +98,10 @@ describe('word counting (T15)', () => {
 describe('image dimensions (T16)', () => {
   test('the responsive image rule does not count as reserved space', () => {
     assert.equal(styleReservesSpace('max-width:100%;height:auto'), false);
-    assert.equal(ctx('<img src="a.png" style="max-width:100%;height:auto">').images.withDimensions, 0);
+    assert.equal(
+      ctx('<img src="a.png" style="max-width:100%;height:auto">').images.withDimensions,
+      0
+    );
   });
 
   test('an unrelated declaration containing "height" does not count', () => {
@@ -105,7 +113,10 @@ describe('image dimensions (T16)', () => {
   test('a concrete width and height pair counts', () => {
     assert.equal(styleReservesSpace('width:600px;height:400px'), true);
     assert.equal(styleReservesSpace('WIDTH: 30REM ; HEIGHT: 20rem'), true);
-    assert.equal(ctx('<img src="a.png" style="width:600px;height:400px">').images.withDimensions, 1);
+    assert.equal(
+      ctx('<img src="a.png" style="width:600px;height:400px">').images.withDimensions,
+      1
+    );
   });
 
   test('one concrete side on its own is not enough', () => {
@@ -181,7 +192,7 @@ describe('internal host matching (audit item 4)', () => {
   test('the same host and its subdomains are internal', () => {
     const context = ctx(
       '<a href="/local">A local page here</a><a href="https://blog.example.com/post">Read the blog post</a>',
-      'https://www.example.com/page',
+      'https://www.example.com/page'
     );
     assert.equal(context.links.internal, 2);
     assert.equal(context.links.external, 0);
@@ -195,7 +206,10 @@ describe('internal host matching (audit item 4)', () => {
   });
 
   test('a subdomain page linking up to its parent is counted as external', () => {
-    const context = ctx('<a href="https://example.com/">Main site</a>', 'https://blog.example.com/post');
+    const context = ctx(
+      '<a href="https://example.com/">Main site</a>',
+      'https://blog.example.com/post'
+    );
     assert.equal(context.links.internal, 0);
     assert.equal(context.links.external, 1);
   });
@@ -207,7 +221,14 @@ describe('internal host matching (audit item 4)', () => {
 });
 
 describe('decorated generic anchors (T20)', () => {
-  for (const label of ['Read more →', 'Learn more ›', '» Details', 'Click here!', 'Read more…', '❯ Continue']) {
+  for (const label of [
+    'Read more →',
+    'Learn more ›',
+    '» Details',
+    'Click here!',
+    'Read more…',
+    '❯ Continue',
+  ]) {
     test(`"${label}" counts as a generic anchor`, () => {
       assert.equal(ctx(`<a href="/a">${label}</a>`).links.generic, 1);
     });
@@ -251,7 +272,9 @@ describe('inert template markup is not page content (T14)', () => {
 
 describe('image alt totals agree with the image-alt check (T20)', () => {
   test('a whitespace alt is counted as missing, an empty alt as present', () => {
-    const context = ctx('<img src="a.png" alt="   "><img src="b.png" alt=""><img src="c.png" alt="Chart">');
+    const context = ctx(
+      '<img src="a.png" alt="   "><img src="b.png" alt=""><img src="c.png" alt="Chart">'
+    );
     assert.equal(context.images.withAlt, 2);
     assert.equal(context.images.withoutAlt, 1);
   });
@@ -266,17 +289,23 @@ describe('schema nesting (T17)', () => {
   }
 
   test('an FAQPage nested through hasPart is found', () => {
-    const found = types('{"@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Q?"}]}}');
+    const found = types(
+      '{"@type":"WebPage","hasPart":{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Q?"}]}}'
+    );
     assert.ok(found.includes('FAQPage'), found.join(', '));
     assert.ok(found.includes('Question'), found.join(', '));
   });
 
   test('an FAQPage nested through mainEntityOfPage is found', () => {
-    assert.ok(types('{"@type":"Article","mainEntityOfPage":{"@type":"FAQPage"}}').includes('FAQPage'));
+    assert.ok(
+      types('{"@type":"Article","mainEntityOfPage":{"@type":"FAQPage"}}').includes('FAQPage')
+    );
   });
 
   test('a Question carries its Answer through acceptedAnswer', () => {
-    const found = types('{"@type":"QAPage","mainEntity":{"@type":"Question","acceptedAnswer":{"@type":"Answer","text":"A"}}}');
+    const found = types(
+      '{"@type":"QAPage","mainEntity":{"@type":"Question","acceptedAnswer":{"@type":"Answer","text":"A"}}}'
+    );
     assert.ok(found.includes('Answer'), found.join(', '));
   });
 

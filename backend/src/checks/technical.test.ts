@@ -4,14 +4,20 @@ import { buildContext, type ContextInput, type SiteResources } from './context.j
 import { technicalChecks } from './technical.js';
 import type { CheckResult, CheckStatus } from '../types/seo.js';
 
-const HTML = '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
+const HTML =
+  '<!doctype html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>';
 
 /** Big enough that compression would genuinely save something. */
 const LARGE_HTML = `<!doctype html><html><head><title>T</title></head><body><p>${'filler '.repeat(400)}</p></body></html>`;
 
 const SITE: SiteResources = {
   robotsTxt: { found: true, text: 'User-agent: *\nAllow: /', outcome: 'found' },
-  sitemap: { found: true, url: 'https://example.com/sitemap.xml', source: 'robots', outcome: 'found' },
+  sitemap: {
+    found: true,
+    url: 'https://example.com/sitemap.xml',
+    source: 'robots',
+    outcome: 'found',
+  },
   faviconFallback: true,
   llmsTxt: { found: true, outcome: 'found' },
 };
@@ -94,7 +100,10 @@ describe('hsts', () => {
   });
 
   test('a max-age shorter than a day is a warning', () => {
-    assert.equal(statusOf(run({ headers: { 'strict-transport-security': 'max-age=600' } }), 'hsts'), 'warning');
+    assert.equal(
+      statusOf(run({ headers: { 'strict-transport-security': 'max-age=600' } }), 'hsts'),
+      'warning'
+    );
   });
 
   test('max-age is matched whatever its case, and extra directives do not break it', () => {
@@ -126,7 +135,11 @@ describe('compression', () => {
   test('an encoding this check has not heard of still counts as compressed', () => {
     for (const encoding of ['zstd', 'exi', 'pack200-gzip', 'x-gzip']) {
       const results = run({ html: LARGE_HTML, headers: { 'content-encoding': encoding } });
-      assert.equal(statusOf(results, 'compression'), 'pass', `${encoding} should count as compressed`);
+      assert.equal(
+        statusOf(results, 'compression'),
+        'pass',
+        `${encoding} should count as compressed`
+      );
     }
   });
 
@@ -168,14 +181,20 @@ describe('mixed content', () => {
 
   test('a prefetch link is counted as insecure', () => {
     assert.equal(
-      statusOf(run({ html: head('<link rel="prefetch" href="http://cdn.example/next.js">') }), 'mixed-content'),
+      statusOf(
+        run({ html: head('<link rel="prefetch" href="http://cdn.example/next.js">') }),
+        'mixed-content'
+      ),
       'fail'
     );
   });
 
   test('a stylesheet declared with several rel tokens is still scanned', () => {
     assert.equal(
-      statusOf(run({ html: head('<link rel="preload stylesheet" href="http://cdn.example/a.css">') }), 'mixed-content'),
+      statusOf(
+        run({ html: head('<link rel="preload stylesheet" href="http://cdn.example/a.css">') }),
+        'mixed-content'
+      ),
       'fail'
     );
   });
@@ -187,7 +206,13 @@ describe('mixed content', () => {
   });
 
   test('an http:// hyperlink is not a subresource', () => {
-    assert.equal(statusOf(run({ html: body('<a href="http://example.org/">Other site</a>') }), 'mixed-content'), 'pass');
+    assert.equal(
+      statusOf(
+        run({ html: body('<a href="http://example.org/">Other site</a>') }),
+        'mixed-content'
+      ),
+      'pass'
+    );
   });
 
   test('the reported value stays short even for very long URLs', () => {
@@ -199,11 +224,17 @@ describe('mixed content', () => {
 
 describe('favicon', () => {
   test('rel="shortcut icon" is detected', () => {
-    assert.equal(statusOf(run({ html: head('<link rel="shortcut icon" href="/f.ico">') }), 'favicon'), 'pass');
+    assert.equal(
+      statusOf(run({ html: head('<link rel="shortcut icon" href="/f.ico">') }), 'favicon'),
+      'pass'
+    );
   });
 
   test('a rel token in another case is detected', () => {
-    assert.equal(statusOf(run({ html: head('<link rel="ICON" href="/f.svg">') }), 'favicon'), 'pass');
+    assert.equal(
+      statusOf(run({ html: head('<link rel="ICON" href="/f.svg">') }), 'favicon'),
+      'pass'
+    );
   });
 
   test('an apple touch icon counts as a declared favicon', () => {
@@ -214,7 +245,10 @@ describe('favicon', () => {
   });
 
   test('a rel with no href is not a favicon', () => {
-    const results = run({ html: head('<link rel="icon">'), site: { ...SITE, faviconFallback: false } });
+    const results = run({
+      html: head('<link rel="icon">'),
+      site: { ...SITE, faviconFallback: false },
+    });
     assert.equal(statusOf(results, 'favicon'), 'warning');
   });
 
@@ -275,7 +309,9 @@ describe('structured data', () => {
 
   test('an @graph container is read', () => {
     const results = run({
-      html: jsonLd('{"@context":"https://schema.org","@graph":[{"@type":"Organization"},{"@type":"WebPage"}]}'),
+      html: jsonLd(
+        '{"@context":"https://schema.org","@graph":[{"@type":"Organization"},{"@type":"WebPage"}]}'
+      ),
     });
     assert.equal(statusOf(results, 'structured-data'), 'pass');
     assert.match(checkFor(results, 'schema-core-types').message, /Organization/);
@@ -307,11 +343,17 @@ describe('structured data', () => {
   });
 
   test('a schema: prefixed @type counts as a core type', () => {
-    assert.equal(statusOf(run({ html: jsonLd('{"@type":"schema:WebSite"}') }), 'schema-core-types'), 'pass');
+    assert.equal(
+      statusOf(run({ html: jsonLd('{"@type":"schema:WebSite"}') }), 'schema-core-types'),
+      'pass'
+    );
   });
 
   test('schema with no core type is a warning', () => {
-    assert.equal(statusOf(run({ html: jsonLd('{"@type":"Recipe"}') }), 'schema-core-types'), 'warning');
+    assert.equal(
+      statusOf(run({ html: jsonLd('{"@type":"Recipe"}') }), 'schema-core-types'),
+      'warning'
+    );
   });
 });
 

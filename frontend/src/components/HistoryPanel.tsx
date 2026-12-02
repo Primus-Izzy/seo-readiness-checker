@@ -90,7 +90,12 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
   return (
     <section className="card-raised no-print p-6" aria-labelledby="history-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="history-heading" ref={headingRef} tabIndex={-1} className="text-section font-semibold text-ink">
+        <h2
+          id="history-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-section font-semibold text-ink"
+        >
           Recent scans
         </h2>
 
@@ -153,9 +158,9 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
             Every page you scan is listed here, so you can reopen one without retyping the address.
           </p>
           <p className="mt-2 max-w-prose text-caption text-ink3">
-            The list is written to this browser and read back by nobody else. The server only holds a finished report
-            in memory for five minutes, so a repeat scan does not hit the site again. Run a scan above and the first
-            entry appears here.
+            The list is written to this browser and read back by nobody else. The server only holds
+            a finished report in memory for five minutes, so a repeat scan does not hit the site
+            again. Run a scan above and the first entry appears here.
           </p>
         </div>
       ) : (
@@ -177,8 +182,8 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
                   >
                     <span className="sr-only">
                       Scan {label} again. Last scored {entry.score} out of 100 on{' '}
-                      {new Date(entry.scannedAt).toLocaleString()}, with {entry.failed} issues and {entry.warnings}{' '}
-                      warnings.
+                      {new Date(entry.scannedAt).toLocaleString()}, with {entry.failed} issues and{' '}
+                      {entry.warnings} warnings.
                     </span>
 
                     <span
@@ -193,7 +198,8 @@ export default function HistoryPanel({ entries, onSelect, onClear }: HistoryPane
                         {label}
                       </span>
                       <span className="block text-caption text-ink3">
-                        {new Date(entry.scannedAt).toLocaleString()} · {entry.failed} issues, {entry.warnings} warnings
+                        {new Date(entry.scannedAt).toLocaleString()} · {entry.failed} issues,{' '}
+                        {entry.warnings} warnings
                       </span>
                     </span>
                     <span aria-hidden="true" className="shrink-0 text-ink3">

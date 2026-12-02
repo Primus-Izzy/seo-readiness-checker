@@ -97,7 +97,9 @@ export function analyzePage(input: ContextInput): SeoReport {
       // so the list is capped like every other value taken from the page.
       schemaTypes: ctx.schema.types
         .slice(0, MAX_DETAIL_SCHEMA_TYPES)
-        .map((type) => (type.length > MAX_DETAIL_TYPE_CHARS ? `${type.slice(0, MAX_DETAIL_TYPE_CHARS)}…` : type)),
+        .map((type) =>
+          type.length > MAX_DETAIL_TYPE_CHARS ? `${type.slice(0, MAX_DETAIL_TYPE_CHARS)}…` : type
+        ),
       blockedAiCrawlers:
         ctx.site.robotsTxt.found && ctx.site.robotsTxt.text
           ? blockedAiCrawlers(ctx.site.robotsTxt.text, ctx.pageUrl.pathname + ctx.pageUrl.search)
@@ -148,7 +150,10 @@ export function sitemapOutcome(probe: ProbeResult, url: string): ProbeOutcome {
   return 'absent';
 }
 
-export async function fetchSiteResources(finalUrl: string, signal: AbortSignal): Promise<SiteResources> {
+export async function fetchSiteResources(
+  finalUrl: string,
+  signal: AbortSignal
+): Promise<SiteResources> {
   const origin = new URL(finalUrl).origin;
   const defaultSitemap = `${origin}/sitemap.xml`;
 
@@ -164,11 +169,20 @@ export async function fetchSiteResources(finalUrl: string, signal: AbortSignal):
   const faviconIsHtml = faviconProbe.ok && /text\/html/i.test(faviconProbe.contentType || '');
 
   const site: SiteResources = {
-    robotsTxt: { found: robots === 'found', text: robotsText, outcome: robots, truncated: robotsProbe.truncated },
+    robotsTxt: {
+      found: robots === 'found',
+      text: robotsText,
+      outcome: robots,
+      truncated: robotsProbe.truncated,
+    },
     sitemap: { found: false, source: 'none', outcome: 'absent' },
     // true once read, false after a real 404 or 410 (or an HTML catch-all),
     // null when the probe could not tell.
-    faviconFallback: faviconProbe.ok ? !faviconIsHtml : faviconProbe.outcome === 'absent' ? false : null,
+    faviconFallback: faviconProbe.ok
+      ? !faviconIsHtml
+      : faviconProbe.outcome === 'absent'
+        ? false
+        : null,
     llmsTxt: { found: llms === 'found', outcome: llms },
   };
 
@@ -185,7 +199,14 @@ export async function fetchSiteResources(finalUrl: string, signal: AbortSignal):
       declaredOutcome = 'absent';
     }
     if (declaredOutcome === 'found') {
-      site.sitemap = { found: true, url: declared, source: 'robots', outcome: 'found', declared, declaredOutcome };
+      site.sitemap = {
+        found: true,
+        url: declared,
+        source: 'robots',
+        outcome: 'found',
+        declared,
+        declaredOutcome,
+      };
       return site;
     }
   }
@@ -198,7 +219,14 @@ export async function fetchSiteResources(finalUrl: string, signal: AbortSignal):
       : sitemapOutcome(await safeProbe(defaultSitemap, { signal }), defaultSitemap);
   site.sitemap =
     fallbackOutcome === 'found'
-      ? { found: true, url: defaultSitemap, source: 'default', outcome: 'found', declared, declaredOutcome }
+      ? {
+          found: true,
+          url: defaultSitemap,
+          source: 'default',
+          outcome: 'found',
+          declared,
+          declaredOutcome,
+        }
       : { found: false, source: 'none', outcome: fallbackOutcome, declared, declaredOutcome };
   return site;
 }

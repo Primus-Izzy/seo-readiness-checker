@@ -128,7 +128,8 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
       out.push({
         id: 'robots-txt',
         status: 'warning',
-        message: 'robots.txt is larger than the 500 KB crawlers read, so later rules were not evaluated',
+        message:
+          'robots.txt is larger than the 500 KB crawlers read, so later rules were not evaluated',
       });
     } else {
       out.push({
@@ -171,7 +172,8 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'sitemap',
       status: 'fail',
-      message: 'robots.txt names a sitemap, but nothing readable is at that address and /sitemap.xml is missing too',
+      message:
+        'robots.txt names a sitemap, but nothing readable is at that address and /sitemap.xml is missing too',
       value: declared,
     });
   } else if (site.sitemap.found) {
@@ -204,7 +206,11 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
       message: 'No response headers were captured, so the X-Robots-Tag header was not checked',
     });
   } else if (!xRobots) {
-    out.push({ id: 'x-robots-tag', status: 'pass', message: 'No X-Robots-Tag header restricting indexing' });
+    out.push({
+      id: 'x-robots-tag',
+      status: 'pass',
+      message: 'No X-Robots-Tag header restricting indexing',
+    });
   } else {
     const directives = readXRobotsTag(xRobots);
     if (directives.noindex) {
@@ -225,11 +231,17 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
       out.push({
         id: 'x-robots-tag',
         status: 'warning',
-        message: 'X-Robots-Tag header allows indexing but tells crawlers to ignore every link on the page',
+        message:
+          'X-Robots-Tag header allows indexing but tells crawlers to ignore every link on the page',
         value: xRobots,
       });
     } else {
-      out.push({ id: 'x-robots-tag', status: 'pass', message: 'X-Robots-Tag header allows indexing', value: xRobots });
+      out.push({
+        id: 'x-robots-tag',
+        status: 'pass',
+        message: 'X-Robots-Tag header allows indexing',
+        value: xRobots,
+      });
     }
   }
 
@@ -237,7 +249,10 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
   const alternates = linkByRel($, 'alternate')
     .toArray()
     .filter((el) => el.attribs.hreflang !== undefined)
-    .map((el) => ({ code: (el.attribs.hreflang || '').trim(), href: (el.attribs.href || '').trim() }));
+    .map((el) => ({
+      code: (el.attribs.hreflang || '').trim(),
+      href: (el.attribs.href || '').trim(),
+    }));
 
   if (alternates.length === 0) {
     out.push({
@@ -261,7 +276,9 @@ export function crawlChecks(ctx: ScanContext): CheckResult[] {
 
     if (invalid.length > 0 || withoutHref > 0) {
       const problems = [
-        invalid.length > 0 ? `${listed(invalid)} ${invalid.length === 1 ? 'is not a valid language code' : 'are not valid language codes'}` : '',
+        invalid.length > 0
+          ? `${listed(invalid)} ${invalid.length === 1 ? 'is not a valid language code' : 'are not valid language codes'}`
+          : '',
         withoutHref > 0 ? `${withoutHref} alternate(s) have no usable href` : '',
       ].filter(Boolean);
       out.push({

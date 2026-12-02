@@ -100,7 +100,12 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
   const subheadings = counts.h2 + counts.h3 + counts.h4 + counts.h5 + counts.h6;
 
   if (counts.h1 > 0 && counts.h2 > 0) {
-    out.push({ id: 'heading-structure', status: 'pass', message: 'Content is divided into sections', value: summary });
+    out.push({
+      id: 'heading-structure',
+      status: 'pass',
+      message: 'Content is divided into sections',
+      value: summary,
+    });
   } else if (counts.h1 > 0) {
     out.push({
       id: 'heading-structure',
@@ -112,11 +117,17 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'heading-structure',
       status: 'fail',
-      message: 'Subheadings start below H1, so nothing tells a crawler what the page as a whole covers',
+      message:
+        'Subheadings start below H1, so nothing tells a crawler what the page as a whole covers',
       value: summary,
     });
   } else {
-    out.push({ id: 'heading-structure', status: 'fail', message: 'No headings at all on the page', value: 'none' });
+    out.push({
+      id: 'heading-structure',
+      status: 'fail',
+      message: 'No headings at all on the page',
+      value: 'none',
+    });
   }
 
   // Word count
@@ -145,7 +156,8 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
     out.push({
       id: 'word-count',
       status: 'fail',
-      message: 'No visible text at all. If the content is rendered by JavaScript, crawlers see an empty page.',
+      message:
+        'No visible text at all. If the content is rendered by JavaScript, crawlers see an empty page.',
       value: 0,
     });
   }
@@ -167,9 +179,19 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
     const pct = (textBytes / htmlBytes) * 100;
     const shown = formatPercent(pct);
     if (pct >= 10) {
-      out.push({ id: 'text-ratio', status: 'pass', message: `Text is ${shown} of the HTML payload`, value: shown });
+      out.push({
+        id: 'text-ratio',
+        status: 'pass',
+        message: `Text is ${shown} of the HTML payload`,
+        value: shown,
+      });
     } else if (pct >= 3) {
-      out.push({ id: 'text-ratio', status: 'warning', message: `Text is only ${shown} of the HTML payload`, value: shown });
+      out.push({
+        id: 'text-ratio',
+        status: 'warning',
+        message: `Text is only ${shown} of the HTML payload`,
+        value: shown,
+      });
     } else {
       out.push({
         id: 'text-ratio',
@@ -232,7 +254,9 @@ export function contentChecks(ctx: ScanContext): CheckResult[] {
       id: 'anchor-quality',
       status: 'pass',
       message:
-        totalLinks === 1 ? 'The only link carries descriptive text' : `All ${totalLinks} links carry descriptive text`,
+        totalLinks === 1
+          ? 'The only link carries descriptive text'
+          : `All ${totalLinks} links carry descriptive text`,
       value: 0,
     });
   } else if (problems <= 3 || problems / totalLinks <= 0.25) {

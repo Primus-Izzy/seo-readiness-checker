@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { CategoryId, CheckStatus, SeoCheck, SeoReport } from '../types/seo';
-import { SNIPPET_IDS, escapeAttr, escapeHtmlText, snippetFor, suggestedTitle, toJsonLd } from './snippets';
+import {
+  SNIPPET_IDS,
+  escapeAttr,
+  escapeHtmlText,
+  snippetFor,
+  suggestedTitle,
+  toJsonLd,
+} from './snippets';
 
 /** A check with only the fields the snippet builders read. */
 function check(id: string, status: CheckStatus, value?: string | number): SeoCheck {
@@ -228,7 +235,9 @@ test('the llms.txt starter uses the brand, the summary and the page headings', (
 
 test('the hreflang block names the page itself and x-default', () => {
   const code = snippetFor({ id: 'hreflang' }, typicalReport())?.code ?? '';
-  assert.ok(code.includes('<link rel="alternate" hreflang="en-GB" href="https://www.acme.example/pricing">'));
+  assert.ok(
+    code.includes('<link rel="alternate" hreflang="en-GB" href="https://www.acme.example/pricing">')
+  );
   assert.ok(code.includes('hreflang="x-default" href="https://www.acme.example/pricing"'));
   assert.equal(code.split('\n').length, 3);
 });
@@ -275,7 +284,9 @@ test('toJsonLd escapes the characters that could end the script block', () => {
 });
 
 test('a hostile page title cannot close the JSON-LD script block', () => {
-  const hostile = report([check('title', 'pass', 'Shop </script><script>alert(1)</script> | Acme')]);
+  const hostile = report([
+    check('title', 'pass', 'Shop </script><script>alert(1)</script> | Acme'),
+  ]);
   for (const id of ['structured-data', 'answer-schema']) {
     const code = snippetFor({ id }, hostile)?.code ?? '';
     const inner = code.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
@@ -293,7 +304,10 @@ test('a multi-line value cannot forge extra lines in a text file', () => {
   // line of the generated file starts with a directive the page supplied.
   const llms = snippetFor({ id: 'llms-txt' }, hostile)?.code ?? '';
   for (const line of llms.split('\n')) {
-    assert.ok(!/^(user-agent|disallow|allow|sitemap):/i.test(line), `forged directive line: ${line}`);
+    assert.ok(
+      !/^(user-agent|disallow|allow|sitemap):/i.test(line),
+      `forged directive line: ${line}`
+    );
   }
   const robots = snippetFor({ id: 'sitemap' }, hostile)?.code ?? '';
   assert.equal(robots.split('\n').length, 1);
