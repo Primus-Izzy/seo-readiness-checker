@@ -64,6 +64,10 @@ export default defineConfig(({ mode }) => {
   if (!siteUrl) {
     throw new Error('VITE_SITE_URL is not set. Set it in frontend/.env before building.');
   }
+  // Vite fills %VITE_SITE_URL% in index.html from its own copy of the env,
+  // where process.env wins. Without this, "https://site.example/" set on a
+  // hosting dashboard produced "https://site.example//" as the canonical URL.
+  process.env.VITE_SITE_URL = siteUrl;
 
   return {
     plugins: [react(), siteUrlPublicFiles(siteUrl)],
