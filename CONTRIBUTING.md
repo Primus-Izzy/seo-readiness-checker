@@ -6,7 +6,7 @@ produced them, and pull requests are all welcome. Security problems go through
 
 ## Setup
 
-You need Node.js 20 or newer (CI runs 20 and 22) and npm 9 or newer.
+You need Node.js 22 or newer (CI runs 22 and 24) and npm 9 or newer.
 
 ```bash
 git clone https://github.com/Primus-Izzy/seo-readiness-checker.git
@@ -29,7 +29,7 @@ npm run build         # TypeScript build and the production bundle
 npm run format:check  # Prettier
 ```
 
-CI runs the same commands on Node 20 and 22, plus the end-to-end suite.
+CI runs the same commands on Node 22 and 24, plus the end-to-end suite.
 
 `npm test` type-checks the test files as well as the source, then runs the
 backend and frontend suites on Node's built-in test runner. There is no watch

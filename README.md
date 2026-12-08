@@ -49,7 +49,7 @@ back. It runs as a single Node service with no database.
 
 ## Quick start
 
-Requires Node.js 20.3 or newer.
+Requires Node.js 22 or newer (Node 20 reached end of life in April 2026).
 
 ```bash
 npm ci
